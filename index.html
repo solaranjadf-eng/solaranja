@@ -12030,7 +12030,9 @@ function analisarColar(){
     }
     l=normalizarFormato(l);
     // separa os itens pelo "+" com ou sem espaço: "300 + (5)300", "300 +(5)300", "300+(5)300"
-    const segs=l.split(/\s+\+\s+|\s*\+\s*(?=\(\s*\d)/);
+    // Cada item "(quantidade)" vira um trecho próprio, com ou sem "+" entre eles: assim um sabor
+    // escrito depois ("(5)5L (3)5L Morango") vale só para o item logo antes dele, e não para todos.
+    const segs=l.split(/\s+\+\s+|\s*\+\s*(?=\(\s*\d)|\s+(?=\(\s*\d+\s*\))/);
     // Abreviações de sabor aceitas no pedido: "(2)AB" = 2 de abacaxi, "(2)UV" = 2 de uva (no tamanho anterior)
     const ABREV=Object.fromEntries(Object.entries(SABOR_ABREV).filter(([,id])=>_saboresList.some(s=>s.id===id)));
     const abvAlt=Object.keys(ABREV).join('|')||'ab';
