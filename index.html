@@ -12116,7 +12116,8 @@ function colarExistente(cli,dataKey,local){
 }
 function colarPreco(cli,tam,sabor){const p=cli.precos||{};if(sabor&&sabor!=='laranja')return Number(p[precoKey(tam,sabor)]||0);return Number(p[tam+'_laranja']||p[tam]||0);}
 function colarPrecoItem(cli,x){return x.brinde?0:colarPreco(cli,x.tam,x.sabor);}
-function colarItemTxt(x){return x.qtd+'× '+(TL[x.tam]||x.tam)+((x.sabor&&x.sabor!=='laranja')?' '+(SL[x.sabor]||x.sabor):'')+(x.brinde?' 🎁 brinde':'');}
+// Mostra o sabor de todos os itens (inclusive "Laranja") quando o pedido mistura sabores; só laranja fica sem nome, como no resto do sistema
+function colarItemTxt(x,itens){const s=x.sabor||'laranja';const mistura=new Set((itens||[x]).map(i=>i.sabor||'laranja')).size>1;return x.qtd+'× '+(TL[x.tam]||x.tam)+((s!=='laranja'||mistura)?' '+(SL[s]||s):'')+(x.brinde?' 🎁 brinde':'');}
 function colarStatus(l,dataKey){
   if(l.estado==='ok'||l.estado==='run')return {tipo:l.estado};
   if(l.estado==='err')return {tipo:'err'};
@@ -12146,7 +12147,7 @@ function colarRender(){
     const opts='<option value="">— escolher cliente —</option>'+rank.map(r=>`<option value="${cobEsc(r.c.id)}" ${l.cli&&String(l.cli.id)===String(r.c.id)?'selected':''}>${cobEsc(r.c.apelido?r.c.apelido+' ('+r.c.nome+')':r.c.nome)}</option>`).join('');
     const locs=l.cli?(Array.isArray(l.cli.locais)?l.cli.locais:[]).filter(x=>x&&x.nome):[];
     const locSel=locs.length?`<select onchange="colarLinhas[${i}].local=this.value;colarRender()" style="margin-top:4px;padding:5px;border:1px solid var(--border);border-radius:6px;font-size:12px;width:100%"><option value="">— local de entrega —</option><option value="__principal__" ${l.local==='__principal__'?'selected':''}>Endereço principal</option>${locs.map(x=>`<option value="${cobEsc(x.nome)}" ${l.local===x.nome?'selected':''}>${cobEsc(x.nome)}</option>`).join('')}</select>`:'';
-    const itensTxt=l.itens.map(colarItemTxt).join(' · ');
+    const itensTxt=l.itens.map(x=>colarItemTxt(x,l.itens)).join(' · ');
     const total=l.cli?l.itens.reduce((s,x)=>s+colarPrecoItem(l.cli,x)*x.qtd,0):0;
     const estadoTxt=l.estado==='ok'?'<div style="font-size:11px;font-weight:600;color:#16a34a">✅ Lançado</div>':l.estado==='run'?'<div style="font-size:11px;font-weight:600;color:var(--orange)">⏳ Lançando...</div>':l.estado==='err'?`<div style="font-size:11px;font-weight:600;color:#dc2626">❌ ${cobEsc(l.det)}</div>`:'';
     const aviso=st.txt&&!l.estado?`<div style="font-size:11px;color:${st.tipo==='dup'?'#9A3412':'#dc2626'}">${cobEsc(st.txt)}</div>`:'';
