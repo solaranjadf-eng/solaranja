@@ -2793,9 +2793,11 @@ const TL={'copo200ml':'Copo 200ml','200ml':'200 ml','300ml':'300 ml','500ml':'50
 const LITROS={'copo200ml':0.2,'200ml':0.2,'300ml':0.3,'500ml':0.5,'1L':1.0,'5L':5.0};
 // Sabores dinâmicos — editáveis pelo usuário via localStorage
 // Abreviações de sabor que o "colar pedidos" entende (sem acento, minúsculas)
-const SABOR_ABREV={ab:'abacaxi',uv:'uva'};
-const SABORES_PADRAO=[{id:'laranja',nome:'Laranja'},{id:'uva',nome:'Uva'},{id:'goiaba',nome:'Goiaba'},{id:'acerola',nome:'Acerola'},{id:'abacaxi',nome:'Abacaxi'},{id:'caju',nome:'Caju'},{id:'maracuja',nome:'Maracujá'}];
+const SABOR_ABREV={ab:'abacaxi',uv:'uva',mor:'morango'};
+const SABORES_PADRAO=[{id:'laranja',nome:'Laranja'},{id:'uva',nome:'Uva'},{id:'goiaba',nome:'Goiaba'},{id:'acerola',nome:'Acerola'},{id:'abacaxi',nome:'Abacaxi'},{id:'caju',nome:'Caju'},{id:'maracuja',nome:'Maracujá'},{id:'morango',nome:'Morango'}];
 let _saboresList=JSON.parse(localStorage.getItem('slj_sabores')||'null')||SABORES_PADRAO;
+// garante que os sabores usados pelas abreviações existam também em navegadores com lista própria salva
+[['morango','Morango']].forEach(([id,nome])=>{if(!_saboresList.some(x=>x.id===id))_saboresList.push({id,nome});});
 const SABORES=_saboresList.map(s=>s.id);
 const SL=Object.fromEntries(_saboresList.map(s=>[s.id,s.nome]));
 function precoKey(tam,sabor){return tam+'_'+sabor;}
