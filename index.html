@@ -776,27 +776,8 @@ a{color:var(--orange);text-decoration:none}
     <button class="btn btn-primary btn-full" onclick="gerarRelatorioMensal()">📄 Gerar Relatório PDF</button>
   </div>
 
-  <!-- RESULTADO DO MÊS (extrato: entrou − saiu = sobrou) -->
-  <div class="card" style="margin-bottom:12px" id="res-card">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
-      <div>
-        <div class="card-title" style="margin-bottom:2px">💰 Resultado do mês</div>
-        <div style="font-size:11px;color:var(--text3)" id="res-periodo">Quanto entrou, quanto saiu e quanto sobrou</div>
-      </div>
-      <div style="text-align:right">
-        <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em">Sobrou (já com imposto)</div>
-        <div style="font-size:26px;font-weight:800;line-height:1.1" id="res-sobra">R$ 0</div>
-        <div style="font-size:11px;color:var(--text3)" id="res-sobra-sub"></div>
-      </div>
-    </div>
-    <div id="res-barra" style="display:flex;height:14px;border-radius:7px;overflow:hidden;margin:14px 0 4px;background:var(--bg2)"></div>
-    <div id="res-legenda" style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:10px;color:var(--text3);margin-bottom:12px"></div>
-    <div id="res-linhas"></div>
-    <div id="res-obs" style="font-size:11px;color:var(--text3);margin-top:10px;line-height:1.6"></div>
-  </div>
-
-  <!-- (antigo) Resultado do mês: escondido, mantido só para compatibilidade dos IDs -->
-  <div class="card" style="display:none" aria-hidden="true">
+  <!-- GRÁFICO: Resultado do mês -->
+  <div class="card" style="margin-bottom:12px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
       <div class="card-title" style="margin-bottom:0">💰 Resultado do mês</div>
       <div id="dash-lucro-badge" style="font-size:16px;font-weight:700;color:var(--green)">R$ 0</div>
@@ -825,7 +806,7 @@ a{color:var(--orange);text-decoration:none}
         <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Imposto do Mês</div>
         <div style="font-size:15px;font-weight:700;color:var(--red)" id="dash-lucro-pos-imposto">R$ 0</div>
         <div style="font-size:10px;color:var(--text3);margin-top:3px;display:flex;align-items:center;justify-content:center;gap:4px">
-          <input type="number" id="dash-valor-imposto-antigo" step="0.01" min="0" placeholder="0,00"
+          <input type="number" id="dash-valor-imposto" step="0.01" min="0" placeholder="0,00"
             style="width:80px;height:20px;font-size:11px;border:1px solid var(--border2);border-radius:3px;padding:0 4px;text-align:center"
             onchange="recalcularImpostoLucro()">
         </div>
@@ -3425,47 +3406,9 @@ function getMesDashKey(){
   return hojeKey.slice(0,7);
 }
 
-// ── RESULTADO DO MÊS: extrato fácil de ler ───────────────────────────────
-function dashResultadoRender(){
-  const d=window._resDados;const box=document.getElementById('res-linhas');if(!d||!box)return;
-  const fat=d.fat||0,imp=d.imposto||0,sobra=(d.lucro||0)-imp;
-  const pct=v=>fat>0?Math.round(v*100/fat):0;
-  const corSobra=sobra>=0?'var(--green)':'var(--red)';
-  const set=(id,h)=>{const e=document.getElementById(id);if(e)e.innerHTML=h;};
-  set('res-sobra','<span style="color:'+corSobra+'">'+moeda(sobra)+'</span>');
-  set('res-sobra-sub',fat>0?(sobra>=0?'✓ ':'⚠ ')+'sobram R$ '+(sobra*100/fat/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' de cada R$ 1,00 vendido ('+pct(sobra)+'%)':'');
-  const per=d.periodo==='ano'?'Resultado do ano':d.periodo==='mesant'?'Mês anterior':'Mês atual';
-  set('res-periodo',per+' · quanto entrou, quanto saiu e quanto sobrou');
-  // barra: para onde foi cada real
-  const partes=[['Produção',d.prod.total,'#F97316'],['Equipe',d.equipe.total,'#8B5CF6'],['Fábrica e despesas',d.fabrica.total,'#0EA5E9'],['Imposto',imp,'#EF4444'],['Sobrou',Math.max(sobra,0),'#16A34A']];
-  const base=Math.max(fat,partes.slice(0,4).reduce((t,p)=>t+Math.max(p[1],0),0))||1;
-  set('res-barra',partes.filter(p=>p[1]>0).map(p=>'<div title="'+p[0]+': '+moeda(p[1])+'" style="width:'+(p[1]*100/base)+'%;background:'+p[2]+'"></div>').join(''));
-  set('res-legenda',partes.filter(p=>p[1]>0).map(p=>'<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:'+p[2]+';margin-right:4px"></span>'+p[0]+' '+pct(p[1])+'%</span>').join(''));
-  const sub=(nome,v,extra)=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:12px;color:var(--text2)"><span>'+nome+(extra?' <span style="color:var(--text3);font-size:11px">'+extra+'</span>':'')+'</span><span>'+moeda(v)+'</span></div>';
-  const grupo=(icone,titulo,expl,v,cor,itens)=>'<details style="border-top:1px solid var(--border);padding:9px 0"><summary style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;list-style:none">'+
-    '<span><span style="font-size:13px;font-weight:700">'+icone+' '+titulo+'</span><span style="display:block;font-size:11px;color:var(--text3)">'+expl+' · toque para ver</span></span>'+
-    '<span style="font-size:15px;font-weight:700;color:'+cor+';white-space:nowrap">− '+moeda(v)+' <span style="font-size:10px;color:var(--text3);font-weight:600">'+pct(v)+'%</span></span></summary>'+
-    '<div style="margin:6px 0 2px 22px">'+itens+'</div></details>';
-  const p=d.prod,e=d.equipe,f=d.fabrica;
-  const itProd=sub('Laranja',p.laranja,'(custo por garrafa vendida)')+sub('Garrafas',p.garrafas)+sub('Adesivos',p.adesivos)+
-    '<div style="font-size:11px;color:var(--text3);margin-top:4px">Compras de laranja lançadas no período: '+moeda(p.comprasLar)+' ('+(Math.round(p.sacos*10)/10)+' sacos). O resultado usa o custo cadastrado por garrafa (Produção › Custo por embalagem).</div>';
-  const itEquipe=(e.diaristas||[]).map(x=>sub(x.nome,x.valor,x.dias+' dia(s)')).join('')+(e.mensalistas?sub('Mensalistas',e.mensalistas):'')+(e.colabOp?sub('Colaboradores (custos lançados)',e.colabOp):'')+sub('Entregador',e.entregador);
-  const itFab=sub('Aluguel',f.aluguel)+sub('Energia',f.energia)+sub('Gasolina',f.gasolina)+sub('Resíduo',f.residuo)+(Math.abs(f.outros)>0.004?sub('Outros gastos',f.outros):'');
-  const anoRO=d.periodo==='ano';
-  box.innerHTML=
-    '<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0"><span><span style="font-size:13px;font-weight:700">🟢 Entrou</span><span style="display:block;font-size:11px;color:var(--text3)">Faturamento dos pedidos</span></span><span style="font-size:15px;font-weight:700;color:var(--green)">'+moeda(fat)+'</span></div>'+
-    grupo('🍊','Produção','laranja, garrafas e adesivos',p.total,'#C2410C',itProd)+
-    grupo('👥','Equipe','colaboradores e entregador',e.total,'#6D28D9',itEquipe)+
-    grupo('🏭','Fábrica e despesas','aluguel, energia, gasolina, resíduo',f.total,'#0369A1',itFab)+
-    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--border);padding:9px 0"><span><span style="font-size:13px;font-weight:700">🧾 Imposto</span><span style="display:block;font-size:11px;color:var(--text3)">'+(anoRO?'soma dos meses do ano':'digite o valor pago no mês')+'</span></span>'+
-      '<span style="display:flex;align-items:center;gap:6px"><span style="color:var(--red);font-weight:700">− R$</span><input type="number" id="dash-valor-imposto" step="0.01" min="0" placeholder="0,00" value="'+(imp>0?imp:'')+'" '+(anoRO?'readonly style="opacity:.6;':'style="')+'width:110px;height:30px;font-size:14px;font-weight:700;color:var(--red);border:1px solid var(--border2);border-radius:6px;padding:0 8px;text-align:right" onchange="recalcularImpostoLucro()"></span></div>'+
-    '<div style="display:flex;justify-content:space-between;align-items:center;border-top:2px solid var(--text);padding:11px 0 2px"><span style="font-size:14px;font-weight:800">= Sobrou</span><span style="font-size:18px;font-weight:800;color:'+corSobra+'">'+moeda(sobra)+'</span></div>';
-  set('res-obs',d.parcelas>0?'💳 <strong>Parcelas de compras</strong> (máquina, liquidificador, logo etc.): '+moeda(d.parcelas)+' neste período — <strong>não estão descontadas</strong> do resultado acima.':'');
-}
 function recalcularImpostoLucro(){
   if(dashPeriodo==='ano') return; // no modo ano o campo é somente-leitura, soma automática
   const imposto=parseFloat(document.getElementById('dash-valor-imposto')?.value)||0;
-  if(window._resDados){window._resDados.imposto=imposto;setTimeout(dashResultadoRender,0);}
   lsave('slj_valor_imposto_'+getMesDashKey(),imposto);
   const lucro=parseFloat(document.getElementById('dash-lucro-mes')?.dataset.valor)||0;
   const lucroReal=lucro-imposto;
@@ -3763,7 +3706,7 @@ function renderDash(){
   // Imposto e lucro real após imposto
   // Para ano: soma imposto de todos os meses do ano; para custom: soma por mês do período; para período único: carrega chave do mês
   let valorImposto=0;
-  const impostoInp=document.getElementById('dash-valor-imposto-antigo');
+  const impostoInp=document.getElementById('dash-valor-imposto');
   if(dashPeriodo==='ano'){
     // Soma todos os 12 meses do ano atual
     const anoNav=dashMesNav.getFullYear();
@@ -3835,19 +3778,6 @@ function renderDash(){
   const gastoResiduoColab=pagamentosColab.filter(p=>p.dataSemana&&p.dataSemana.startsWith(mesAtual)).reduce((s,p)=>s+(p.residuo||0),0);
   if(el('dash-custo-residuo'))    el('dash-custo-residuo').textContent=moeda(gastoResiduoColab||gastoResiduo);
   if(el('dash-custo-aleatorio'))   el('dash-custo-aleatorio').textContent=moeda(gastoAleatorio);
-  // Quadro "Resultado do mês" em formato de extrato (mesmas contas de cima, só organizadas)
-  try{
-    const residuoOp=gastoResiduo;
-    const fabrica=custoOpMes-gastoColab-gastoEntregador;
-    window._resDados={
-      periodo:dashPeriodo,fat:fatMes,lucro:lucroLiquido,imposto:impostoAtual,
-      prod:{total:custoProdMes,laranja:custoProdMes-gastoGarrafas-gastoAdesivos,garrafas:gastoGarrafas,adesivos:gastoAdesivos,comprasLar:gastoLar,sacos:sacosMes},
-      equipe:{total:gastoColab+gastoDiaristasCalc+gastoMensalistasCalc+gastoEntregador+gastoFabio,diaristas:_detColab,mensalistas:gastoMensalistasCalc,colabOp:gastoColab,entregador:gastoEntregador+gastoFabio},
-      fabrica:{total:fabrica,aluguel:gastoAluguel,energia:gastoEnergia,gasolina:gastoGas,residuo:residuoOp,outros:fabrica-gastoAluguel-gastoEnergia-gastoGas-residuoOp},
-      parcelas:gastoParcelasMes
-    };
-    dashResultadoRender();
-  }catch(e){console.warn('[resultado do mês]',e);}
 
   // Margem de lucro por embalagem — usa preço real de cada pedido (varia por cliente)
   if(el('dash-margem-lista')){
