@@ -334,7 +334,7 @@ a{color:var(--orange);text-decoration:none}
   .main-content{height:calc(100vh - 48px);overflow-y:auto}
 }
 
-/* ══ TEMA CLARO E LIMPO (v11/30-t) ══ */
+/* ══ TEMA CLARO E LIMPO (v11/30-u) ══ */
 :root{--orange:#E8731A;--ol:#FDEEDD;--od:#C4631A;--bg:#F6F5F2;--bg2:#EEEDE9;--border:#E7E5E0;--border2:#D6D3CC;--text3:#6B7280;--radius:14px;--radius-sm:10px;--radius-xs:8px;--shadow:0 1px 2px rgba(20,20,20,.05)}
 html,body{background:var(--bg)}
 .sidebar{background:#fff;border-bottom:1px solid var(--border)}
@@ -1447,7 +1447,7 @@ textarea{height:74px}
 
   <!-- SEGUNDA SEÇÃO: Acompanhamento semanal -->
   <div style="margin-top:20px;padding-top:16px;border-top:2px solid var(--border)">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-t)</span></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-u)</span></div>
 
     <div class="card" style="margin-bottom:12px">
       <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">+ Adicionar cliente</div>
@@ -11648,6 +11648,17 @@ const LOTE_LS='slj_cob_lote';
 let loteItens=[], loteRodando=false, loteParou=false;
 function emailsLista(txt){return [...new Set(String(txt||'').split(/[\s,;]+/).map(e=>e.trim().toLowerCase()).filter(Boolean))];}
 function emailsValidos(txt){const l=emailsLista(txt);return l.length>0&&l.length<=6&&l.every(e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));}
+function loteNormNome(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+// acha a entrada da aba Cobranças de um cliente: por id, nome igual ou nome parecido (ex.: "B HOTEL" ~ "Brasilia Empreendimentos ... - B Hotel")
+function loteCobDe(cli){
+  const n=loteNormNome(cli.nome),a=loteNormNome(cli.apelido);
+  const ativas=cobrancas.filter(c=>c.ativo!==false);
+  let c=ativas.find(c=>c.clienteId&&String(c.clienteId)===String(cli.id));
+  if(c)return c;
+  c=ativas.find(c=>{const x=loteNormNome(c.nome);return x&&(x===n||x===a);});
+  if(c)return c;
+  return ativas.find(c=>{const x=loteNormNome(c.nome);if(x.length<4)return false;return (n&&(n.endsWith(' '+x)||n.startsWith(x+' ')||n.includes(' '+x+' ')))||(a&&a.length>=4&&(x.endsWith(' '+a)||x.startsWith(a+' ')));})||null;
+}
 function loteEmailsDe(cli){
   const reg=cobrancas.find(c=>(c.clienteId&&String(c.clienteId)===String(cli.id))||(c.nome||'').toLowerCase().trim()===(cli.nome||'').toLowerCase().trim()||(c.nome||'').toLowerCase().trim()===(cli.apelido||'').toLowerCase().trim());
   const bruto=(cli.email||'')+' '+((reg&&reg.email)||'');
@@ -11721,7 +11732,7 @@ async function abrirCobrancaLote(){
   const _estab=new Set(cobrancas.filter(c=>c.ativo!==false).map(c=>(c.nome||'').toLowerCase().trim()).filter(Boolean));
   loteItens=Object.entries(porCli).map(([cid,peds])=>{
     const cli=clientes.find(c=>String(c.id)===cid);if(!cli)return null;
-    if(!_estab.has((cli.nome||'').toLowerCase().trim())&&!_estab.has((cli.apelido||'').toLowerCase().trim()))return null;
+    if(!loteCobDe(cli))return null;
     const cc=cobCicloAtual(cli);
     let pedsUsar=peds;
     if(cc&&cc.periodo)pedsUsar=peds.filter(p=>p.data>=cc.ini&&p.data<=cc.fim);
@@ -11760,7 +11771,7 @@ async function abrirCobrancaLote(){
     loteTodosLocais().filter(p=>p.entregue&&!p.pago&&!p.troca&&!p.parceria&&(p.total||0)>0).forEach(p=>{(abertosPorCli[String(p.clienteId)]=abertosPorCli[String(p.clienteId)]||[]).push(p);});
     const extras=[];
     cobrancas.filter(c=>c.ativo!==false).forEach(c=>{
-      const cli=clientes.find(x=>(c.clienteId&&String(x.id)===String(c.clienteId))||norm(x.nome)===norm(c.nome)||norm(x.apelido)===norm(c.nome));
+      const cli=clientes.find(x=>(c.clienteId&&String(x.id)===String(c.clienteId))||loteNormNome(x.nome)===loteNormNome(c.nome)||loteNormNome(x.apelido)===loteNormNome(c.nome))||clientes.find(x=>loteCobDe(x)===c);
       const cid=cli?String(cli.id):'c_'+norm(c.nome);
       if(jaNaLista.has(cid)||extras.some(x=>x.cid===cid))return;
       let motivo='Sem pedidos entregues em aberto';
@@ -11769,7 +11780,7 @@ async function abrirCobrancaLote(){
         const ab=abertosPorCli[cid]||[];
         if(ab.length){
           const cob=ab.filter(p=>cobradosMap[String(p.id)]);
-          if(cob.length===ab.length){const n=[...new Set(cob.map(p=>cobradosMap[String(p.id)].nfe).filter(Boolean))];motivo='Já cobrado: '+ab.length+' pedido(s) com NF-e'+(n.length?' nº '+n.join(', '):'')+' (ver se falta boleto ou envio)';}
+          if(cob.length===ab.length)return; // já cobrado: não precisa aparecer
           else motivo=ab.length+' pedido(s) em aberto, mas fora do ciclo atual';
         }
       }
