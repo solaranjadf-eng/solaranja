@@ -334,7 +334,7 @@ a{color:var(--orange);text-decoration:none}
   .main-content{height:calc(100vh - 48px);overflow-y:auto}
 }
 
-/* ══ TEMA CLARO E LIMPO (v11/30-n) ══ */
+/* ══ TEMA CLARO E LIMPO (v11/30-o) ══ */
 :root{--orange:#E8731A;--ol:#FDEEDD;--od:#C4631A;--bg:#F6F5F2;--bg2:#EEEDE9;--border:#E7E5E0;--border2:#D6D3CC;--text3:#6B7280;--radius:14px;--radius-sm:10px;--radius-xs:8px;--shadow:0 1px 2px rgba(20,20,20,.05)}
 html,body{background:var(--bg)}
 .sidebar{background:#fff;border-bottom:1px solid var(--border)}
@@ -1446,7 +1446,7 @@ textarea{height:74px}
 
   <!-- SEGUNDA SEÇÃO: Acompanhamento semanal -->
   <div style="margin-top:20px;padding-top:16px;border-top:2px solid var(--border)">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-n)</span></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-o)</span></div>
 
     <div class="card" style="margin-bottom:12px">
       <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">+ Adicionar cliente</div>
@@ -2254,7 +2254,7 @@ textarea{height:74px}
     <input type="text" id="lote-busca" placeholder="🔍 Buscar cliente..." oninput="loteRender()" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;margin-bottom:8px;box-sizing:border-box">
     <div id="lote-lista" style="flex:1;overflow-y:auto;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;min-height:120px"></div>
     <div id="lote-opcoes">
-      <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:6px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;color:var(--text)"><input type="checkbox" id="lote-enviar" checked style="width:16px;height:16px;accent-color:var(--orange)"> Enviar o e-mail automaticamente (NF-e, boleto e extrato em anexo)</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:6px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;color:var(--text)"><input type="checkbox" id="lote-enviar" style="width:16px;height:16px;accent-color:var(--orange)"> Enviar o e-mail ao cliente já (desmarcado = só prepara a NF-e, o boleto e o extrato para você revisar antes)</label>
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:10px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;color:var(--text)"><input type="checkbox" id="lote-anexar" checked style="width:16px;height:16px;accent-color:var(--orange)"> Anexar o PDF da NF-e (clientes com nota ainda não emitida ficam "aguardando")</label>
     </div>
     <div id="lote-resumo" style="font-size:12px;margin-bottom:8px"></div>
@@ -11759,7 +11759,7 @@ function loteRender(){
         ${avisos.length?`<div style="font-size:11px;color:#9A3412">${avisos.map(cobEsc).join(' · ')}</div>`:''}
         ${it.estado!=='pend'?`<div style="font-size:11px;font-weight:600;color:${cor[it.estado]}">${ic[it.estado]} ${cobEsc(it.det)}</div>`:''}
       </div>
-      <div style="font-size:13px;font-weight:700;white-space:nowrap">${moeda(it.valor)}</div></div>`;}).join('');
+      <div style="text-align:right"><div style="font-size:13px;font-weight:700;white-space:nowrap">${moeda(it.valor)}</div>${it.prep?`<button class="btn btn-primary" style="height:28px;font-size:11px;margin-top:4px" onclick="loteRevisar(${i})">Revisar e enviar</button>`:''}</div></div>`;}).join('');
   loteResumo();
 }
 function loteResumo(){
@@ -11849,9 +11849,11 @@ async function loteRodarCliente(it,opts){
       loteRemoverFx(cli.id);it.retoma=null;
       loteSet(it,'ok','Enviado para '+fx.para+(fx.nfe.numero?' · NF-e nº '+fx.nfe.numero:'')+' · boleto nosso nº '+fx.boleto.nossoNum);
     }else{
-      fx.status='ok';fx.erro=null;lotePersistir(fx);
-      loteRemoverFx(cli.id);it.retoma=null;
-      loteSet(it,'ok','Documentos gerados (sem envio) · NF-e nº '+(fx.nfe.numero||'—')+' · boleto nosso nº '+fx.boleto.nossoNum);
+      // PREPARADO PARA REVISÃO: nada é enviado. O status não é 'ok', então não dispara lembretes nem baixa;
+      // o cliente continua "retomável" e você revisa e envia em "Revisar e enviar".
+      fx.status='preparado';fx.erro=null;lotePersistir(fx);
+      it.retoma=fx;it.prep=true;
+      loteSet(it,'ok','Preparado para revisão (NÃO enviado) · NF-e nº '+(fx.nfe.numero||'—')+' · boleto nosso nº '+fx.boleto.nossoNum);
     }
   }catch(e){
     const msg=String((e&&e.message)||e);
@@ -11860,6 +11862,15 @@ async function loteRodarCliente(it,opts){
     loteSet(it,'err',msg.slice(0,200));
   }
 }
+function loteRevisar(i){
+  const it=loteItens[i];if(!it||loteRodando)return;
+  document.getElementById('modal-cob-lote').style.display='none';
+  try{setTab('financeiro');setFinAba('cliente',document.getElementById('fin-aba-cliente'));}catch(e){}
+  selecionarClienteFin(it.cli.id);
+  const ids=new Set(it.peds.map(p=>String(p.id)));
+  document.querySelectorAll('.fin-sel-ped').forEach(cb=>{cb.checked=ids.has(String(cb.dataset.id));});
+  abrirCobrancaAuto();
+}
 async function loteExecutar(){
   if(loteRodando)return;
   const alvo=loteItens.filter(i=>i.sel&&i.estado!=='ok');
@@ -11867,7 +11878,7 @@ async function loteExecutar(){
   const enviar=document.getElementById('lote-enviar').checked;
   const anexar=document.getElementById('lote-anexar').checked;
   const totalSel=alvo.reduce((s,i)=>s+i.valor,0);
-  if(!confirm('Vai criar '+alvo.length+' NF-e(s) no Bling e '+alvo.length+' boleto(s), somando '+moeda(totalSel)+(enviar?', e enviar os e-mails aos clientes':'')+'.\n\nA nota fiscal não tem volta. Continuar?'))return;
+  if(!confirm('Vai criar '+alvo.length+' NF-e(s) no Bling e '+alvo.length+' boleto(s), somando '+moeda(totalSel)+(enviar?', e enviar os e-mails aos clientes':'. Nada será enviado: você revisa antes')+'.\n\nA nota fiscal não tem volta. Continuar?'))return;
   const btn=document.getElementById('lote-btn');
   if(enviar){
     const t=await cobChamarFn('enviar-cobranca',{teste:true});
