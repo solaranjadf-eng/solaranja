@@ -334,7 +334,7 @@ a{color:var(--orange);text-decoration:none}
   .main-content{height:calc(100vh - 48px);overflow-y:auto}
 }
 
-/* ══ TEMA CLARO E LIMPO (v11/30-s) ══ */
+/* ══ TEMA CLARO E LIMPO (v11/30-t) ══ */
 :root{--orange:#E8731A;--ol:#FDEEDD;--od:#C4631A;--bg:#F6F5F2;--bg2:#EEEDE9;--border:#E7E5E0;--border2:#D6D3CC;--text3:#6B7280;--radius:14px;--radius-sm:10px;--radius-xs:8px;--shadow:0 1px 2px rgba(20,20,20,.05)}
 html,body{background:var(--bg)}
 .sidebar{background:#fff;border-bottom:1px solid var(--border)}
@@ -1447,7 +1447,7 @@ textarea{height:74px}
 
   <!-- SEGUNDA SEÇÃO: Acompanhamento semanal -->
   <div style="margin-top:20px;padding-top:16px;border-top:2px solid var(--border)">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-s)</span></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-t)</span></div>
 
     <div class="card" style="margin-bottom:12px">
       <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">+ Adicionar cliente</div>
@@ -11752,10 +11752,36 @@ async function abrirCobrancaLote(){
         det:'Preparado para revisão (NÃO enviado) · NF-e nº '+(e.nfe_numero||'—')+(e.boleto_nosso_numero?' · boleto nosso nº '+e.boleto_nosso_numero:'')});
     });
   }catch(er){console.warn('[preparados]',er);}
+  // todos os estabelecimentos da aba Cobranças aparecem; quem não tem nada a cobrar fica cinza, com o motivo
+  try{
+    const jaNaLista=new Set(loteItens.map(x=>String(x.cid)));
+    const norm=t=>(t||'').toLowerCase().trim();
+    const abertosPorCli={};
+    loteTodosLocais().filter(p=>p.entregue&&!p.pago&&!p.troca&&!p.parceria&&(p.total||0)>0).forEach(p=>{(abertosPorCli[String(p.clienteId)]=abertosPorCli[String(p.clienteId)]||[]).push(p);});
+    const extras=[];
+    cobrancas.filter(c=>c.ativo!==false).forEach(c=>{
+      const cli=clientes.find(x=>(c.clienteId&&String(x.id)===String(c.clienteId))||norm(x.nome)===norm(c.nome)||norm(x.apelido)===norm(c.nome));
+      const cid=cli?String(cli.id):'c_'+norm(c.nome);
+      if(jaNaLista.has(cid)||extras.some(x=>x.cid===cid))return;
+      let motivo='Sem pedidos entregues em aberto';
+      if(!cli)motivo='Sem cadastro em Clientes (nome diferente do da aba Cobranças)';
+      else{
+        const ab=abertosPorCli[cid]||[];
+        if(ab.length){
+          const cob=ab.filter(p=>cobradosMap[String(p.id)]);
+          if(cob.length===ab.length){const n=[...new Set(cob.map(p=>cobradosMap[String(p.id)].nfe).filter(Boolean))];motivo='Já cobrado: '+ab.length+' pedido(s) com NF-e'+(n.length?' nº '+n.join(', '):'')+' (ver se falta boleto ou envio)';}
+          else motivo=ab.length+' pedido(s) em aberto, mas fora do ciclo atual';
+        }
+      }
+      extras.push({cid,cli:cli||{id:cid,nome:c.nome,apelido:c.nome,email:c.email||''},peds:[],valor:0,ja:[],ciclo:null,auto:null,retoma:null,sel:false,estado:'skip',nada:true,det:motivo});
+    });
+    loteItens=loteItens.concat(extras);
+  }catch(er){console.warn('[lote extras]',er);}
   loteRender();
   btn.disabled=false;
 }
 function loteRender(){
+  loteItens.sort((a,b)=>((a.nada?1:0)-(b.nada?1:0)));
   const el=document.getElementById('lote-lista');
   if(!loteItens.length){el.innerHTML='<div style="padding:20px;text-align:center;color:var(--text3);font-size:13px">Nenhum estabelecimento da aba Cobranças com débito em aberto. 🎉</div>';document.getElementById('lote-info').textContent='';return;}
   const ic={pend:'',run:'⏳',ok:'✅',wait:'⏸',err:'❌',skip:'➖'};
@@ -11771,8 +11797,8 @@ function loteRender(){
     if(it.ciclo&&(it.ciclo.periodo||it.ciclo.temRegra))avisos.push('📅 Ciclo dia '+it.ciclo.dia+(it.ciclo.periodo?' ('+cobDataBR(it.ciclo.ini)+' a '+cobDataBR(it.ciclo.fim)+')':'')+(it.ciclo.temRegra?' · vence '+it.ciclo.venc.toLocaleDateString('pt-BR'):''));
     if(it.retoma)avisos.push('↩ continua: NF-e nº '+(it.retoma.nfe?it.retoma.nfe.numero:'—')+' já criada'+(it.retoma.boleto?', boleto já gerado':''));
     return `<div style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid var(--border)">
-      <input type="checkbox" ${it.sel?'checked':''} ${loteRodando?'disabled':''} onchange="loteItens[${i}].sel=this.checked;loteResumo()" style="width:16px;height:16px;margin-top:2px;accent-color:var(--orange);flex-shrink:0">
-      <div style="flex:1;min-width:0;cursor:pointer" title="Abrir os pedidos deste cliente em outra aba" onclick="window.open(location.pathname+'?cliente='+encodeURIComponent(loteItens[${i}].cli.id),'_blank')"><div style="font-size:13px;font-weight:700;text-decoration:underline;text-decoration-color:var(--border2)">${nome} ↗ <span style="font-weight:400;color:var(--text3);font-size:11px">· ${it.peds.length} pedido(s) · desde ${cobFmtData(it.peds[0].data)}</span></div>
+      <input type="checkbox" ${it.sel?'checked':''} ${(loteRodando||it.nada)?'disabled':''} onchange="loteItens[${i}].sel=this.checked;loteResumo()" style="width:16px;height:16px;margin-top:2px;accent-color:var(--orange);flex-shrink:0">
+      <div style="flex:1;min-width:0;cursor:pointer" title="Abrir os pedidos deste cliente em outra aba" onclick="window.open(location.pathname+'?cliente='+encodeURIComponent(loteItens[${i}].cli.id),'_blank')"><div style="font-size:13px;font-weight:700;text-decoration:underline;text-decoration-color:var(--border2)">${nome} ↗ <span style="font-weight:400;color:var(--text3);font-size:11px">${it.nada?'':'· '+it.peds.length+' pedido(s) · desde '+cobFmtData(it.peds[0].data)}</span></div>
         ${avisos.length?`<div style="font-size:11px;color:#9A3412">${avisos.map(cobEsc).join(' · ')}</div>`:''}
         ${it.estado!=='pend'?`<div style="font-size:11px;font-weight:600;color:${cor[it.estado]}">${ic[it.estado]} ${cobEsc(it.det)}</div>`:''}
       </div>
@@ -11785,7 +11811,7 @@ function loteResumo(){
   document.getElementById('lote-info').textContent=loteItens.length+' cliente(s) da aba Cobranças com débito em aberto — '+moeda(loteItens.reduce((s,i)=>s+i.valor,0))+(loteItens.some(i=>i.auto)?' · '+loteItens.filter(i=>i.auto).length+' do ciclo já marcado(s) (confira e clique em Gerar)':'');
   document.getElementById('lote-resumo').innerHTML='Selecionados: <strong>'+sel.length+'</strong> cliente(s) · <strong>'+moeda(tot)+'</strong> · vencimento dos boletos em 7 dias (B HOTEL: 15) <a onclick="loteMarcar(true)" style="margin-left:10px;cursor:pointer;color:var(--blue)">marcar todos</a> · <a onclick="loteMarcar(false)" style="cursor:pointer;color:var(--blue)">desmarcar</a>';
 }
-function loteMarcar(v){if(loteRodando)return;const q=((document.getElementById('lote-busca')||{}).value||'').toLowerCase().trim();loteItens.forEach(i=>{if(!q||((i.cli.apelido||'')+' '+i.cli.nome).toLowerCase().includes(q))i.sel=v;});loteRender();}
+function loteMarcar(v){if(loteRodando)return;const q=((document.getElementById('lote-busca')||{}).value||'').toLowerCase().trim();loteItens.forEach(i=>{if(!q||((i.cli.apelido||'')+' '+i.cli.nome).toLowerCase().includes(q))i.sel=v&&!i.nada;});loteRender();}
 function loteParar(){loteParou=true;document.getElementById('lote-parar').textContent='Parando...';}
 function fecharCobrancaLote(){
   if(loteRodando&&!confirm('A cobrança em lote está em andamento. Fechar não cancela o que já foi feito. Fechar mesmo assim?'))return;
@@ -11891,7 +11917,7 @@ function loteRevisar(i){
 }
 async function loteExecutar(){
   if(loteRodando)return;
-  const alvo=loteItens.filter(i=>i.sel&&i.estado!=='ok');
+  const alvo=loteItens.filter(i=>i.sel&&i.estado!=='ok'&&!i.nada&&i.peds.length);
   if(!alvo.length){toast('Selecione ao menos um cliente.');return;}
   const enviar=document.getElementById('lote-enviar').checked;
   const anexar=document.getElementById('lote-anexar').checked;
