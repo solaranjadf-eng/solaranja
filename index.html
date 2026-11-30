@@ -1402,7 +1402,7 @@ a{color:var(--orange);text-decoration:none}
 
   <!-- SEGUNDA SEÇÃO: Acompanhamento semanal -->
   <div style="margin-top:20px;padding-top:16px;border-top:2px solid var(--border)">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-i)</span></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-j)</span></div>
 
     <div class="card" style="margin-bottom:12px">
       <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">+ Adicionar cliente</div>
@@ -7971,7 +7971,7 @@ function renderExtratocliente(){
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
       <label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px;cursor:pointer">
         <input type="checkbox" id="sel-todos-fin" onchange="selecionarTodosFin(this.checked)" style="width:14px;height:14px;cursor:pointer;accent-color:var(--orange)">
-        Selecionar todos para o PDF
+        Selecionar todos não pagos
       </label>
       <span style="font-size:11px;color:var(--text3)">(marque os pedidos que deseja incluir no PDF)</span>
       <button onclick="finMarcarCobrados()" title="Marca os pedidos selecionados como já cobrados (nota emitida fora do sistema)" style="margin-left:auto;font-size:11px;font-weight:700;color:#991B1B;background:#FEE2E2;border:1px solid #FCA5A5;border-radius:6px;padding:5px 10px;cursor:pointer">🧾 Marcar selecionados como já cobrados</button>
@@ -8028,7 +8028,7 @@ function renderExtratocliente(){
             : `<button onclick="toggleEntregueFinItem(${p.id})" style="font-size:11px;color:var(--od);background:var(--ol);border:1px solid rgba(224,122,47,.3);border-radius:3px;padding:3px 8px;cursor:pointer;font-weight:700">Marcar Entregue</button>`;
           const rowBg = (cobradosMap[String(p.id)]&&!p.pago&&!p.brinde&&!p.troca&&!p.parceria) ? 'background:#FEF2F2' : p.brinde ? 'background:#FFF7ED' : p.parceria ? 'background:#EFF6FF' : p.troca ? 'background:#F5F3FF' : idx%2===1 ? 'background:#F8F9FC' : '';
           return `<tr style="border-bottom:1px solid var(--border);${rowBg}">
-            <td style="padding:8px;text-align:center"><input type="checkbox" class="fin-sel-ped" data-id="${p.id}" style="width:14px;height:14px;cursor:pointer;accent-color:var(--orange)" ${(p.troca||p.parceria)?'disabled':''}></td>
+            <td style="padding:8px;text-align:center"><input type="checkbox" class="fin-sel-ped" data-id="${p.id}" data-pago="${p.pago?1:0}" style="width:14px;height:14px;cursor:pointer;accent-color:var(--orange)" ${(p.troca||p.parceria)?'disabled':''}></td>
             <td style="padding:8px 10px;color:var(--text3);font-weight:600">${num}</td>
             <td style="padding:8px 10px;white-space:nowrap">${dataFmt}</td>
             <td style="padding:8px 10px;color:var(--text2)">${p.localEntrega?`<div style="font-size:10px;font-weight:700;color:#C2410C;margin-bottom:2px">📍 ${escLoc(p.localEntrega)}</div>`:''}${p.itens.map(it=>itemLabelPedido(it,p.itens)+'×'+it.qtd).join(' · ')}</td>
@@ -8116,7 +8116,7 @@ function togglePagoFin(pedidoId){
 
 // ── PDF DO EXTRATO DO CLIENTE ──────────────────────────────────────────────
 function selecionarTodosFin(checked){
-  document.querySelectorAll('.fin-sel-ped').forEach(cb=>{cb.checked=checked&&!cobradosMap[String(cb.dataset.id)];});
+  document.querySelectorAll('.fin-sel-ped').forEach(cb=>{cb.checked=checked&&!cobradosMap[String(cb.dataset.id)]&&cb.dataset.pago!=='1';});
   const cb1=document.getElementById('sel-todos-fin');
   const cb2=document.getElementById('sel-todos-fin2');
   if(cb1) cb1.checked=checked;
