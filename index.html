@@ -334,7 +334,7 @@ a{color:var(--orange);text-decoration:none}
   .main-content{height:calc(100vh - 48px);overflow-y:auto}
 }
 
-/* ══ TEMA CLARO E LIMPO (v11/30-r) ══ */
+/* ══ TEMA CLARO E LIMPO (v11/30-s) ══ */
 :root{--orange:#E8731A;--ol:#FDEEDD;--od:#C4631A;--bg:#F6F5F2;--bg2:#EEEDE9;--border:#E7E5E0;--border2:#D6D3CC;--text3:#6B7280;--radius:14px;--radius-sm:10px;--radius-xs:8px;--shadow:0 1px 2px rgba(20,20,20,.05)}
 html,body{background:var(--bg)}
 .sidebar{background:#fff;border-bottom:1px solid var(--border)}
@@ -1447,7 +1447,7 @@ textarea{height:74px}
 
   <!-- SEGUNDA SEÇÃO: Acompanhamento semanal -->
   <div style="margin-top:20px;padding-top:16px;border-top:2px solid var(--border)">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-r)</span></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-s)</span></div>
 
     <div class="card" style="margin-bottom:12px">
       <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">+ Adicionar cliente</div>
@@ -11197,7 +11197,9 @@ async function abrirCobrancaAuto(){
 }
 function fecharCobrancaAuto(){
   if(cobRodando&&!confirm('A cobrança está em andamento. Fechar agora não cancela o que já foi feito. Fechar mesmo assim?'))return;
+  const _voltar=window._voltarLote;window._voltarLote=false;
   document.getElementById('modal-cob-auto').style.display='none';
+  if(_voltar){setTimeout(()=>{try{setTab('cobrancas');abrirCobrancaLote();}catch(e){}},150);}
 }
 
 function cobMontarPayloadNF(cli,peds){
@@ -11736,6 +11738,20 @@ async function abrirCobrancaLote(){
     const retoma=salvo&&(salvo.nfe||salvo.boleto)&&salvo.status!=='ok'&&JSON.stringify(salvo.pedIds.map(String).sort())===JSON.stringify(peds.map(p=>String(p.id)).sort());
     return {cid,cli,peds,valor,ja,ciclo:cc,auto:ca,retoma:retoma?salvo:null,sel:!!ca&&loteEmailsDe(cli).length>0,estado:'pend',det:''};
   }).filter(Boolean).sort((a,b)=>a.peds[0].data.localeCompare(b.peds[0].data));
+  // cobranças já PREPARADAS (NF-e + boleto criados, ainda não enviadas): continuam na lista para revisar e enviar
+  try{
+    const prep=await sbGet('cobranca_envios','?status=eq.preparado&order=created_at.asc&limit=100&select=*')||[];
+    const todosLocais=loteTodosLocais();
+    prep.forEach(e=>{
+      const cli=clientes.find(c=>String(c.id)===String(e.cliente_id));if(!cli)return;
+      const ids=new Set((e.pedidos_ids||[]).map(String));
+      const peds=todosLocais.filter(p=>ids.has(String(p.id))).sort((a,b)=>a.data.localeCompare(b.data));
+      if(!peds.length)return;
+      loteItens=loteItens.filter(x=>String(x.cid)!==String(cli.id));
+      loteItens.unshift({cid:String(cli.id),cli,peds,valor:Number(e.valor)||0,ja:[],ciclo:null,auto:null,retoma:null,sel:false,estado:'ok',prep:true,
+        det:'Preparado para revisão (NÃO enviado) · NF-e nº '+(e.nfe_numero||'—')+(e.boleto_nosso_numero?' · boleto nosso nº '+e.boleto_nosso_numero:'')});
+    });
+  }catch(er){console.warn('[preparados]',er);}
   loteRender();
   btn.disabled=false;
 }
@@ -11870,6 +11886,7 @@ function loteRevisar(i){
   selecionarClienteFin(it.cli.id);
   const ids=new Set(it.peds.map(p=>String(p.id)));
   document.querySelectorAll('.fin-sel-ped').forEach(cb=>{cb.checked=ids.has(String(cb.dataset.id));});
+  window._voltarLote=true;
   abrirCobrancaAuto();
 }
 async function loteExecutar(){
