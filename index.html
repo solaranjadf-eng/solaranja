@@ -1402,7 +1402,7 @@ a{color:var(--orange);text-decoration:none}
 
   <!-- SEGUNDA SEÇÃO: Acompanhamento semanal -->
   <div style="margin-top:20px;padding-top:16px;border-top:2px solid var(--border)">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-g)</span></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-h)</span></div>
 
     <div class="card" style="margin-bottom:12px">
       <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">+ Adicionar cliente</div>
@@ -13078,13 +13078,6 @@ function gerarTextoWhatsappCliente(){
   const area=document.getElementById('wpp-area');
   if(area){area.style.display='block';area.scrollIntoView({behavior:'smooth',block:'nearest'});}
 
-  // Abrir WhatsApp direto com o número do cliente
-  const tel=(finCliSelecionado.tel||'').replace(/\D/g,'');
-  if(tel){
-    const msg=encodeURIComponent(texto);
-    const numBR=tel.length===10?'55'+tel.slice(0,2)+'9'+tel.slice(2):'55'+tel;
-    window.open('https://wa.me/'+numBR+'?text='+msg,'_blank');
-  }
 }
 
 // ── COBRANÇA PELO WHATSAPP: texto padrão + extrato (PDF) dos pedidos selecionados, sem boleto nem NF ──
