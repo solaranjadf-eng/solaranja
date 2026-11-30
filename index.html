@@ -1402,7 +1402,7 @@ a{color:var(--orange);text-decoration:none}
 
   <!-- SEGUNDA SEÇÃO: Acompanhamento semanal -->
   <div style="margin-top:20px;padding-top:16px;border-top:2px solid var(--border)">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-f)</span></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-g)</span></div>
 
     <div class="card" style="margin-bottom:12px">
       <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">+ Adicionar cliente</div>
@@ -13127,15 +13127,16 @@ function cobWhatsapp(){
    +'<div style="display:flex;flex-direction:column;gap:8px">'
    +(podeShare?'<button class="btn btn-primary" id="cw-share" style="background:#25D366;border-color:#25D366">📤 Compartilhar PDF + texto (escolher contato)</button>':'')
    +'<button class="btn '+(podeShare?'btn-outline':'btn-primary')+'" id="cw-abrir" style="'+(podeShare?'':'background:#25D366;border-color:#25D366')+'">💬 Abrir conversa com o cliente + baixar PDF</button>'
-   +'<button class="btn btn-outline" id="cw-pixwpp" style="color:#25D366;border-color:#25D366">💠 2ª mensagem: abrir conversa só com a chave PIX</button><button class="btn btn-outline" id="cw-pixcp">📋 Copiar chave PIX</button><button class="btn btn-outline" id="cw-pdf">📄 Só baixar o extrato</button></div></div>';
+   +'<button class="btn btn-outline" id="cw-txtcp">📋 Copiar texto (com os ícones)</button><button class="btn btn-outline" id="cw-pixwpp" style="color:#25D366;border-color:#25D366">💠 2ª mensagem: abrir conversa só com a chave PIX</button><button class="btn btn-outline" id="cw-pixcp">📋 Copiar chave PIX</button><button class="btn btn-outline" id="cw-pdf">📄 Só baixar o extrato</button></div></div>';
   document.body.appendChild(m);
   const T=()=>document.getElementById('cw-txt');T().value=texto;
   const baixar=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(arq);a.download=arq.name;document.body.appendChild(a);a.click();a.remove();};
   document.getElementById('cw-x').onclick=()=>m.remove();
   document.getElementById('cw-pdf').onclick=baixar;
-  document.getElementById('cw-pixwpp').onclick=()=>window.open('https://wa.me/'+num+'?text='+encodeURIComponent(COB_PIX_CHAVE),'_blank');
+  document.getElementById('cw-txtcp').onclick=()=>{try{navigator.clipboard.writeText(T().value);}catch(e){}toast('✓ Texto copiado!');};
+  document.getElementById('cw-pixwpp').onclick=()=>window.open('https://api.whatsapp.com/send?phone='+num+'&text='+encodeURIComponent(COB_PIX_CHAVE),'_blank');
   document.getElementById('cw-pixcp').onclick=()=>{try{navigator.clipboard.writeText(COB_PIX_CHAVE);}catch(e){}toast('✓ Chave PIX copiada!');};
-  document.getElementById('cw-abrir').onclick=()=>{baixar();window.open('https://wa.me/'+num+'?text='+encodeURIComponent(T().value),'_blank');};
+  document.getElementById('cw-abrir').onclick=()=>{baixar();window.open('https://api.whatsapp.com/send?phone='+num+'&text='+encodeURIComponent(T().value),'_blank');};
   const sh=document.getElementById('cw-share');
   if(sh)sh.onclick=async()=>{try{await navigator.share({files:[arq],text:T().value});}catch(e){}};
 }
