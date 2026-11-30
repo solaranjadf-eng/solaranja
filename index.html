@@ -334,7 +334,7 @@ a{color:var(--orange);text-decoration:none}
   .main-content{height:calc(100vh - 48px);overflow-y:auto}
 }
 
-/* ══ TEMA CLARO E LIMPO (v11/30-l) ══ */
+/* ══ TEMA CLARO E LIMPO (v11/30-m) ══ */
 :root{--orange:#E8731A;--ol:#FDEEDD;--od:#C4631A;--bg:#F6F5F2;--bg2:#EEEDE9;--border:#E7E5E0;--border2:#D6D3CC;--text3:#6B7280;--radius:14px;--radius-sm:10px;--radius-xs:8px;--shadow:0 1px 2px rgba(20,20,20,.05)}
 html,body{background:var(--bg)}
 .sidebar{background:#fff;border-bottom:1px solid var(--border)}
@@ -1446,7 +1446,7 @@ textarea{height:74px}
 
   <!-- SEGUNDA SEÇÃO: Acompanhamento semanal -->
   <div style="margin-top:20px;padding-top:16px;border-top:2px solid var(--border)">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-l)</span></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-m)</span></div>
 
     <div class="card" style="margin-bottom:12px">
       <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">+ Adicionar cliente</div>
@@ -12698,6 +12698,26 @@ async function divCarregar(){
       else if(!boletoPago&&nPagos>0)tipo='parcial';
       if(tipo)divItens.push({e,tipo,nPagos,nPeds:pids.length});
     });
+    // AUTOMÁTICO: o banco deu baixa no boleto => os pedidos dele só podem estar pagos. Marca sozinho.
+    const auto=divItens.filter(d=>d.tipo==='boletoPago');
+    if(auto.length){
+      let nBol=0;
+      for(const d of auto){
+        const faltam=(d.e.pedidos_ids||[]).map(String).filter(x=>x in pagos&&!pagos[x]);
+        let ok=true;
+        for(const id of faltam){
+          try{await sbPatch('pedidos',`?id=eq.${id}`,{pago:true,pago_auto:true});const p=acharPedidoPorId(id);if(p){p.pago=true;p.pagoAuto=true;}}catch(er){ok=false;console.warn('[auto baixa]',er);}
+        }
+        if(ok)nBol++;
+      }
+      if(nBol){
+        divItens=divItens.filter(d=>d.tipo!=='boletoPago');
+        try{lsave('slj_ped_bk',pedidos);lsave('slj_hist_bk',historico);}catch(e){}
+        try{atualizarBadges();}catch(e){}
+        try{if(typeof renderFinanceiro==='function')renderFinanceiro();}catch(e){}
+        toast('✓ '+nBol+' boleto(s) pago(s) no banco: pedidos marcados como pagos automaticamente.');
+      }
+    }
   }catch(er){console.warn('[divergencias]',er);divItens=[];}
   divRender();
 }
