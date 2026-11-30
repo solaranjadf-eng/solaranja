@@ -1402,7 +1402,7 @@ a{color:var(--orange);text-decoration:none}
 
   <!-- SEGUNDA SEÇÃO: Acompanhamento semanal -->
   <div style="margin-top:20px;padding-top:16px;border-top:2px solid var(--border)">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-a)</span></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-b)</span></div>
 
     <div class="card" style="margin-bottom:12px">
       <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">+ Adicionar cliente</div>
@@ -13089,9 +13089,17 @@ function gerarTextoWhatsappCliente(){
 
 // ── COBRANÇA PELO WHATSAPP: texto padrão + extrato (PDF) dos pedidos selecionados, sem boleto nem NF ──
 function cobWhatsappTexto(cli,peds){
+  const nome=cli.apelido||cli.nome;
   const total=peds.reduce((t,p)=>t+(p.total||0),0);
   const h=new Date().getHours();const sd=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
-  return sd+'! 🍊\n\nSegue em anexo o extrato dos pedidos referentes ao fornecimento de suco natural de laranja da Só Laranja.\n\n*Total: '+moeda(total)+'*\n\nAgradecemos pela parceria e pela confiança no melhor suco natural de laranja de Brasília.\n\nEm caso de dúvida, ou para enviar o comprovante de pagamento, é só responder por aqui.\n\nAtenciosamente,\nXavier Filho - Financeiro\nSó Laranja';
+  let t='🍊 SÓ LARANJA 🍊\n'+sd+'! Segue o resumo das entregas realizadas:\n\n📍 '+nome.toUpperCase()+'\n';
+  peds.forEach(p=>{
+    const dt=new Date(p.data+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+    const sab=new Set(p.itens.map(x=>x.sabor||'laranja'));
+    const itens=p.itens.map(it=>it.qtd+(it.qtd===1?' unidade':' unidades')+' ('+itemLabel(it,sab.size>1)+')').join(', ');
+    t+='🗓️ '+dt+' – '+itens+': '+moeda(p.total||0)+'\n';
+  });
+  return t+'\n*Total: '+moeda(total)+'*';
 }
 function cobWhatsapp(){
   const cli=finCliSelecionado;if(!cli){toast('Selecione um cliente primeiro.');return;}
