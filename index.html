@@ -334,7 +334,7 @@ a{color:var(--orange);text-decoration:none}
   .main-content{height:calc(100vh - 48px);overflow-y:auto}
 }
 
-/* ══ TEMA CLARO E LIMPO (v11/30-o) ══ */
+/* ══ TEMA CLARO E LIMPO (v11/30-p) ══ */
 :root{--orange:#E8731A;--ol:#FDEEDD;--od:#C4631A;--bg:#F6F5F2;--bg2:#EEEDE9;--border:#E7E5E0;--border2:#D6D3CC;--text3:#6B7280;--radius:14px;--radius-sm:10px;--radius-xs:8px;--shadow:0 1px 2px rgba(20,20,20,.05)}
 html,body{background:var(--bg)}
 .sidebar{background:#fff;border-bottom:1px solid var(--border)}
@@ -1254,6 +1254,7 @@ textarea{height:74px}
           <button class="btn btn-outline" style="height:34px;font-size:12px;color:#0066cc;border-color:#0066cc" onclick="emitirNFeCliente()">🧾 Emitir NF-e</button>
           <button class="btn btn-outline" style="height:34px;font-size:12px;color:#ea4335;border-color:#ea4335" onclick="enviarEmailCliente()">📧 E-mail</button>
           <button class="btn btn-outline" style="height:34px;font-size:12px;color:#f5a623;border-color:#f5a623" onclick="gerarBoletoBB()">🏦 Boleto BB</button>
+          <button class="btn btn-outline" style="height:34px;font-size:12px" onclick="cobEnviarGerados()">✉ Enviar e-mail (NF-e + boleto já gerados)</button>
           <button class="btn btn-primary" style="height:34px;font-size:12px;background:#25D366;border-color:#25D366" onclick="cobWhatsapp()">💬 Cobrar no WhatsApp (extrato)</button>
           <button class="btn btn-primary" style="height:34px;font-size:12px" onclick="abrirCobrancaAuto()">🚀 Cobrar: NF + Boleto + E-mail</button>
           <button class="btn btn-outline" style="height:34px;font-size:12px" onclick="limparClienteFin()">✕ Fechar</button>
@@ -1446,7 +1447,7 @@ textarea{height:74px}
 
   <!-- SEGUNDA SEÇÃO: Acompanhamento semanal -->
   <div style="margin-top:20px;padding-top:16px;border-top:2px solid var(--border)">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-o)</span></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-p)</span></div>
 
     <div class="card" style="margin-bottom:12px">
       <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">+ Adicionar cliente</div>
@@ -13355,6 +13356,73 @@ async function nfeRegistrarAvulsa(cli,peds,total,nfeId,numero,link){
     try{if(finCliSelecionado)renderExtratocliente();}catch(e){}
   }catch(er){console.warn('[registro NF avulsa]',er);toast('⚠ Nota emitida, mas não foi marcada nos pedidos. Use "Marcar como cobrado".');}
 }
+// ── ENVIAR POR E-MAIL O QUE JÁ FOI GERADO SEPARADO (NF-e avulsa + boleto avulso) ──
+async function cobEnviarGerados(){
+  const cli=finCliSelecionado;if(!cli){toast('Selecione um cliente primeiro.');return;}
+  const peds=cobPedidosSel();if(!peds.length){toast('Marque os pedidos que entraram na nota e no boleto.');return;}
+  const ids=new Set(peds.map(p=>String(p.id)));
+  const total=Math.round(peds.reduce((t,p)=>t+(p.total||0),0)*100)/100;
+  toast('Procurando a nota e o boleto já gerados...');
+  let env=[];
+  try{env=await sbGet('cobranca_envios','?cliente_id=eq.'+encodeURIComponent(String(cli.id))+'&created_at=gte.'+new Date(Date.now()-60*86400000).toISOString()+'&order=created_at.desc&limit=100&select=*')||[];}catch(e){toast('Não consegui consultar as cobranças.');return;}
+  const toca=e=>(e.pedidos_ids||[]).some(i=>ids.has(String(i)));
+  const mesmos=e=>{const a=(e.pedidos_ids||[]).map(String).sort().join(),b=[...ids].sort().join();return a===b;};
+  const cand=env.filter(e=>e.status!=='cancelado'&&toca(e));
+  const nf=cand.filter(e=>e.nfe_numero&&e.nfe_numero!=='s/n'&&!e.boleto_nosso_numero).sort((a,b)=>(mesmos(b)-mesmos(a)))[0]||cand.find(e=>e.nfe_numero&&e.nfe_numero!=='s/n');
+  const bol=cand.filter(e=>e.boleto_nosso_numero&&!e.pago_em&&e.linha_digitavel).sort((a,b)=>(mesmos(b)-mesmos(a)))[0];
+  if(!bol&&!nf){alert('Não encontrei nota nem boleto gerados para estes pedidos. Confira se marcou os pedidos certos.');return;}
+  const avisos=[];
+  if(!bol)avisos.push('Nenhum boleto em aberto encontrado para estes pedidos: o e-mail irá sem boleto.');
+  if(!nf)avisos.push('Nenhuma nota fiscal encontrada para estes pedidos: o e-mail irá sem NF-e.');
+  if(bol&&Math.abs(Number(bol.valor)-total)>0.01)avisos.push('O valor do boleto ('+moeda(Number(bol.valor))+') é diferente do total dos pedidos marcados ('+moeda(total)+').');
+  if(nf&&Math.abs(Number(nf.valor)-total)>0.01)avisos.push('O valor da NF-e ('+moeda(Number(nf.valor))+') é diferente do total dos pedidos marcados ('+moeda(total)+').');
+  if(nf&&!nf.nfe_link)avisos.push('A NF-e nº '+nf.nfe_numero+' ainda não tem link (talvez não emitida no Bling): o e-mail irá sem o arquivo da nota.');
+  const vencStr=bol?(bol.vencimento||cobVencimentoStr(cli)):'';
+  const bloco='\n\nDados do pagamento:\n'+(bol?'Vencimento: '+vencStr+'\nValor: '+moeda(Number(bol.valor))+'\nLinha digitável: '+bol.linha_digitavel:'Valor: '+moeda(total))+(nf?'\nNF-e nº '+nf.nfe_numero:'');
+  let texto=cobInserirPagamento(COB_TEXTO_PADRAO,bloco);
+  if(!bol&&nf)texto=texto.replace('o boleto, a nota fiscal e o extrato','a nota fiscal e o extrato');
+  if(bol&&!nf)texto=texto.replace('o boleto, a nota fiscal e o extrato','o boleto e o extrato');
+  const old=document.getElementById('modal-cob-ger');if(old)old.remove();
+  const m=document.createElement('div');m.id='modal-cob-ger';
+  m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';
+  const emails=loteEmailsDe(cli);
+  m.innerHTML='<div style="background:var(--white);border-radius:var(--radius);padding:16px;width:100%;max-width:560px;max-height:92vh;overflow-y:auto">'
+   +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>✉ Enviar e-mail com o que já foi gerado</strong><button id="cg-x" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button></div>'
+   +'<div style="font-size:12px;margin-bottom:8px"><b>'+escLoc(cli.apelido||cli.nome)+'</b> · '+peds.length+' pedido(s) · '+moeda(total)+'</div>'
+   +'<div style="font-size:12px;border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:8px;line-height:1.7">'
+   +'🧾 NF-e: '+(nf?'nº <b>'+escLoc(nf.nfe_numero)+'</b> · '+moeda(Number(nf.valor))+(nf.nfe_link?' (arquivo anexado)':' (sem arquivo)'):'<b style="color:#b91c1c">não encontrada</b>')
+   +'<br>🏦 Boleto: '+(bol?'nosso nº <b>'+escLoc(bol.boleto_nosso_numero)+'</b> · '+moeda(Number(bol.valor))+' · venc. '+escLoc(bol.vencimento||'—'):'<b style="color:#b91c1c">não encontrado</b>')
+   +'<br>📄 Extrato dos '+peds.length+' pedido(s): será gerado e anexado</div>'
+   +(avisos.length?'<div style="font-size:12px;background:#FFF7ED;border:1px solid #FDBA74;border-radius:8px;padding:8px;margin-bottom:8px;color:#9A3412">'+avisos.map(a=>'⚠ '+escLoc(a)).join('<br>')+'</div>':'')
+   +'<label style="font-size:11px;font-weight:600">Enviar para (separe por espaço)</label><input id="cg-para" type="text" style="width:100%;box-sizing:border-box;margin:3px 0 8px" value="'+escLoc(emails.join(' '))+'">'
+   +'<label style="font-size:11px;font-weight:600">Mensagem</label><textarea id="cg-txt" style="width:100%;box-sizing:border-box;height:200px;margin-top:3px;font-size:12px"></textarea>'
+   +'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary" id="cg-ok" style="flex:1">✉ Enviar e-mail agora</button><button class="btn btn-outline" id="cg-x2">Cancelar</button></div></div>';
+  document.body.appendChild(m);
+  document.getElementById('cg-txt').value=texto;
+  const fechar=()=>m.remove();
+  document.getElementById('cg-x').onclick=fechar;document.getElementById('cg-x2').onclick=fechar;
+  document.getElementById('cg-ok').onclick=async()=>{
+    const btn=document.getElementById('cg-ok');
+    const para=document.getElementById('cg-para').value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
+    if(!para.length){alert('Informe ao menos um e-mail válido.');return;}
+    if(!confirm('Enviar este e-mail para '+para.join(', ')+'?'))return;
+    btn.disabled=true;btn.textContent='Enviando...';
+    try{
+      const anexos=[];
+      if(nf&&nf.nfe_link)anexos.push({filename:'NF-e '+nf.nfe_numero,url:nf.nfe_link});
+      if(bol){const bp=gerarBoletoPDF(cli,{nossoNum:bol.boleto_nosso_numero,linha:bol.linha_digitavel,link:bol.boleto_link||null,pix:null,emv:null},Number(bol.valor),vencStr,peds.map(p=>cobFmtData(p.data)).join(', '));anexos.push({filename:bp.filename,base64:bp.base64});}
+      const ex=gerarPDFCliente({ids:peds.map(p=>p.id),retornar:true});anexos.push({filename:ex.filename,base64:ex.base64});
+      const assunto=(bol&&nf?'BOLETO E NOTA FISCAL':bol?'BOLETO':'NOTA FISCAL')+' SUCO NATURAL DE LARANJA - Só Laranja';
+      const r=await cobChamarFn('enviar-cobranca',{para:para.join(' '),assunto,texto:document.getElementById('cg-txt').value,anexos});
+      if(!r.success)throw new Error(r.erro||'erro desconhecido');
+      const agora=new Date().toISOString();
+      if(bol)await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(bol.id),{email_para:para.join(' '),enviado_em:agora});
+      if(nf&&(!bol||nf.id!==bol.id))await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(nf.id),{email_para:para.join(' '),enviado_em:agora});
+      toast('✓ E-mail enviado para '+para.join(', '));fechar();
+    }catch(er){btn.disabled=false;btn.textContent='✉ Enviar e-mail agora';alert('Não foi possível enviar: '+er.message);}
+  };
+}
+
 async function emitirNFeCliente(){
   if(!finCliSelecionado){toast('Selecione um cliente no financeiro.');return;}
 
