@@ -334,7 +334,7 @@ a{color:var(--orange);text-decoration:none}
   .main-content{height:calc(100vh - 48px);overflow-y:auto}
 }
 
-/* ══ TEMA CLARO E LIMPO (v11/30-q) ══ */
+/* ══ TEMA CLARO E LIMPO (v11/30-r) ══ */
 :root{--orange:#E8731A;--ol:#FDEEDD;--od:#C4631A;--bg:#F6F5F2;--bg2:#EEEDE9;--border:#E7E5E0;--border2:#D6D3CC;--text3:#6B7280;--radius:14px;--radius-sm:10px;--radius-xs:8px;--shadow:0 1px 2px rgba(20,20,20,.05)}
 html,body{background:var(--bg)}
 .sidebar{background:#fff;border-bottom:1px solid var(--border)}
@@ -1447,7 +1447,7 @@ textarea{height:74px}
 
   <!-- SEGUNDA SEÇÃO: Acompanhamento semanal -->
   <div style="margin-top:20px;padding-top:16px;border-top:2px solid var(--border)">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-q)</span></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-r)</span></div>
 
     <div class="card" style="margin-bottom:12px">
       <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">+ Adicionar cliente</div>
@@ -11756,7 +11756,7 @@ function loteRender(){
     if(it.retoma)avisos.push('↩ continua: NF-e nº '+(it.retoma.nfe?it.retoma.nfe.numero:'—')+' já criada'+(it.retoma.boleto?', boleto já gerado':''));
     return `<div style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid var(--border)">
       <input type="checkbox" ${it.sel?'checked':''} ${loteRodando?'disabled':''} onchange="loteItens[${i}].sel=this.checked;loteResumo()" style="width:16px;height:16px;margin-top:2px;accent-color:var(--orange);flex-shrink:0">
-      <div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700">${nome} <span style="font-weight:400;color:var(--text3);font-size:11px">· ${it.peds.length} pedido(s) · desde ${cobFmtData(it.peds[0].data)}</span></div>
+      <div style="flex:1;min-width:0;cursor:pointer" title="Abrir os pedidos deste cliente em outra aba" onclick="window.open(location.pathname+'?cliente='+encodeURIComponent(loteItens[${i}].cli.id),'_blank')"><div style="font-size:13px;font-weight:700;text-decoration:underline;text-decoration-color:var(--border2)">${nome} ↗ <span style="font-weight:400;color:var(--text3);font-size:11px">· ${it.peds.length} pedido(s) · desde ${cobFmtData(it.peds[0].data)}</span></div>
         ${avisos.length?`<div style="font-size:11px;color:#9A3412">${avisos.map(cobEsc).join(' · ')}</div>`:''}
         ${it.estado!=='pend'?`<div style="font-size:11px;font-weight:600;color:${cor[it.estado]}">${ic[it.estado]} ${cobEsc(it.det)}</div>`:''}
       </div>
