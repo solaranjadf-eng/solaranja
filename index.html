@@ -1402,7 +1402,7 @@ a{color:var(--orange);text-decoration:none}
 
   <!-- SEGUNDA SEÇÃO: Acompanhamento semanal -->
   <div style="margin-top:20px;padding-top:16px;border-top:2px solid var(--border)">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-c)</span></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v11/30-d)</span></div>
 
     <div class="card" style="margin-bottom:12px">
       <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">+ Adicionar cliente</div>
@@ -13099,7 +13099,7 @@ function cobWhatsappTexto(cli,peds){
     const itens=p.itens.map(it=>it.qtd+(it.qtd===1?' unidade':' unidades')+' ('+itemLabel(it,sab.size>1)+')').join(', ');
     t+='🗓️ '+dt+' – '+itens+': '+moeda(p.total||0)+'\n';
   });
-  return t+'\n*Total: '+moeda(total)+'*\n\nPagamento via PIX (CNPJ). A chave vai na próxima mensagem 👇';
+  return t+'\n*Total: '+moeda(total)+'*';
 }
 const COB_PIX_CHAVE='40776530000140';
 function cobWhatsapp(){
