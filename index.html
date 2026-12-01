@@ -334,7 +334,7 @@ a{color:var(--orange);text-decoration:none}
   .main-content{height:calc(100vh - 48px);overflow-y:auto}
 }
 
-/* ══ TEMA CLARO E LIMPO (v12/01-b) ══ */
+/* ══ TEMA CLARO E LIMPO (v12/01-c) ══ */
 :root{--orange:#E8731A;--ol:#FDEEDD;--od:#C4631A;--bg:#F6F5F2;--bg2:#EEEDE9;--border:#E7E5E0;--border2:#D6D3CC;--text3:#6B7280;--radius:14px;--radius-sm:10px;--radius-xs:8px;--shadow:0 1px 2px rgba(20,20,20,.05)}
 html,body{background:var(--bg)}
 .sidebar{background:#fff;border-bottom:1px solid var(--border)}
@@ -1448,7 +1448,7 @@ textarea{height:74px}
 
   <!-- SEGUNDA SEÇÃO: Acompanhamento semanal -->
   <div style="margin-top:20px;padding-top:16px;border-top:2px solid var(--border)">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v12/01-b)</span></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v12/01-c)</span></div>
 
     <div class="card" style="margin-bottom:12px">
       <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">+ Adicionar cliente</div>
@@ -13414,6 +13414,12 @@ async function nfeRegistrarAvulsa(cli,peds,total,nfeId,numero,link){
   }catch(er){console.warn('[registro NF avulsa]',er);toast('⚠ Nota emitida, mas não foi marcada nos pedidos. Use "Marcar como cobrado".');}
 }
 // ── BAIXAR DEPOIS: NF-e, boleto e extrato dos pedidos marcados (já emitidos) ──
+function cobConfere(valor,nome,total){
+  if(!valor||!isFinite(valor))return '';
+  return Math.abs(valor-total)<=0.01
+    ?'<br><span style="color:#15803D;font-weight:600">✓ Confere com a '+nome+' ('+moeda(valor)+')</span>'
+    :'<br><span style="color:#B91C1C;font-weight:600">⚠ Não confere com a '+nome+': '+moeda(valor)+' (diferença de '+moeda(Math.abs(valor-total))+')</span>';
+}
 async function cobBaixarDocs(){
   const cli=finCliSelecionado;if(!cli){toast('Selecione um cliente primeiro.');return;}
   const marcados=cobPedidosSel();
@@ -13452,7 +13458,7 @@ async function cobBaixarDocs(){
    +'<div style="font-size:12px;margin-bottom:10px"><b>'+escLoc(nome)+'</b> · '+peds.length+' pedido(s) · '+moeda(total)+'</div>'
    +linha('🧾','Nota fiscal (NF-e)',nf?('nº '+escLoc(nf.nfe_numero)+' · '+moeda(Number(nf.valor))+(nfLink?'':' · <span style="color:#b91c1c">sem arquivo: '+escLoc(nfMotivo||'indisponível')+'</span>')):'<span style="color:#b91c1c">não encontrada para estes pedidos</span>','cd-nf',!!nfLink)
    +linha('🏦','Boleto',bol?('nosso nº '+escLoc(bol.boleto_nosso_numero)+' · '+moeda(Number(bol.valor))+' · venc. '+escLoc(bol.vencimento||'—')):'<span style="color:#b91c1c">não encontrado para estes pedidos</span>','cd-bol',!!bol)
-   +linha('📄','Extrato dos pedidos',peds.length+' pedido(s)'+(nf?' da NF-e nº '+escLoc(nf.nfe_numero):'')+': '+peds.map(p=>cobFmtData(p.data)).join(', '),'cd-ext',true)
+   +linha('📄','Extrato dos pedidos',peds.length+' pedido(s)'+(nf?' da NF-e nº '+escLoc(nf.nfe_numero):'')+': '+peds.map(p=>cobFmtData(p.data)+' '+moeda(p.total||0)).join(' · ')+'<br><b style="font-size:13px;color:var(--text)">Total do extrato: '+moeda(total)+'</b>'+cobConfere(nf&&Number(nf.valor),'NF-e',total)+cobConfere(bol&&Number(bol.valor),'boleto',total),'cd-ext',true)
    +(bol&&Math.abs(Number(bol.valor)-total)>0.01?'<div style="font-size:11px;color:#9A3412;background:#FFF7ED;border:1px solid #FDBA74;border-radius:8px;padding:6px 8px">⚠ O valor do boleto ('+moeda(Number(bol.valor))+') é diferente do total dos pedidos da nota ('+moeda(total)+').</div>':'')
    +'<div style="margin-top:8px"><button class="btn btn-outline" id="cd-x2" style="width:100%">Fechar</button></div></div>';
   document.body.appendChild(m);
