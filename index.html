@@ -449,7 +449,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-j</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-k</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -692,6 +692,11 @@ textarea{height:74px}
       <div class="stat-label" id="dash-lbl-arec">A receber hoje</div>
       <div class="stat-val" id="dash-arec" style="color:var(--red)">R$ 0</div>
       <div class="stat-sub" id="dash-arec-sub"></div>
+    </div>
+    <div class="stat-card sand" onclick="setTab('cobrancas')" style="cursor:pointer">
+      <div class="stat-label" id="dash-lbl-nfe">NF-e emitidas</div>
+      <div class="stat-val" id="dash-nfe">R$ 0</div>
+      <div class="stat-sub" id="dash-nfe-sub"></div>
     </div>
   </div>
 
@@ -3605,7 +3610,7 @@ function dashAtualizarRotulos(){
     }
   }catch(e){}
   const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t;};
-  set('dash-lbl-fat','Faturamento '+suf);set('dash-lbl-ped','Pedidos '+suf);set('dash-lbl-lit','Litros '+suf);set('dash-lbl-arec','A receber '+suf);
+  set('dash-lbl-fat','Faturamento '+suf);set('dash-lbl-ped','Pedidos '+suf);set('dash-lbl-lit','Litros '+suf);set('dash-lbl-arec','A receber '+suf);set('dash-lbl-nfe','NF-e emitidas '+suf);
 }
 function dashAbrirParcerias(){
   const ids=(window._dashParcIds||[]);
@@ -3622,7 +3627,37 @@ function finParcMostrar(){
     <button onclick="finParcIds=null;renderFinanceiro()" style="font-size:11px;background:var(--white);border:1px solid var(--border);border-radius:4px;padding:4px 10px;cursor:pointer">✕ Voltar ao financeiro</button>
   </div>`+(ps.length?ps.map(p=>renderFinItem(p,p.data)).join(''):'<div class="empty"><p>Carregando pedidos...</p></div>');
 }
+let _nfeCache={t:0,rows:null};
+async function dashNotasFiscais(){
+  const el=id=>document.getElementById(id);
+  if(!el('dash-nfe'))return;
+  try{
+    if(!_nfeCache.rows||Date.now()-_nfeCache.t>60000){
+      const r=await sbGetAll('cobranca_envios','?nfe_numero=not.is.null&select=nfe_numero,valor,status,created_at,enviado_em&order=created_at.asc');
+      if(r)_nfeCache={t:Date.now(),rows:r};
+    }
+    const rows=_nfeCache.rows||[];
+    const seen={};
+    const key=r=>{const d=new Date(r.enviado_em||r.created_at);return isNaN(d)?'':new Date(d.getTime()-3*3600e3).toISOString().slice(0,10);};
+    let pref,exato=null;
+    if(dashPeriodo==='hoje')exato=hojeKey;
+    else if(dashPeriodo==='custom')exato=el('dash-data-custom')?.value||hojeKey;
+    else if(dashPeriodo==='ano')pref=hojeKey.slice(0,4);
+    else pref=getMesDashKey();
+    let tot=0,qtd=0;
+    rows.forEach(r=>{
+      const n=String(r.nfe_numero||'').trim();
+      if(!n||/^s\/?n$/i.test(n)||['cancelado','erro'].includes(r.status)||seen[n])return;
+      const k=key(r);
+      if(exato?k!==exato:!k.startsWith(pref))return;
+      seen[n]=1;tot+=Number(r.valor)||0;qtd++;
+    });
+    el('dash-nfe').textContent='R$ '+tot.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+    el('dash-nfe-sub').textContent=qtd+(qtd===1?' nota fiscal':' notas fiscais');
+  }catch(e){}
+}
 function renderDash(){
+  try{dashNotasFiscais();}catch(e){}
   try{renderAlertaBoletos();}catch(e){}
   try{dashCarregarAntigos();}catch(e){}
   try{dashReceberInit();}catch(e){}
