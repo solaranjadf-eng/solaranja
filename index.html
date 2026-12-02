@@ -334,7 +334,7 @@ a{color:var(--orange);text-decoration:none}
   .main-content{height:calc(100vh - 48px);overflow-y:auto}
 }
 
-/* ══ TEMA CLARO E LIMPO (v12/01-d) ══ */
+/* ══ TEMA CLARO E LIMPO (v12/02-a) ══ */
 :root{--orange:#E8731A;--ol:#FDEEDD;--od:#C4631A;--bg:#F6F5F2;--bg2:#EEEDE9;--border:#E7E5E0;--border2:#D6D3CC;--text3:#6B7280;--radius:14px;--radius-sm:10px;--radius-xs:8px;--shadow:0 1px 2px rgba(20,20,20,.05)}
 html,body{background:var(--bg)}
 .sidebar{background:#fff;border-bottom:1px solid var(--border)}
@@ -1448,7 +1448,7 @@ textarea{height:74px}
 
   <!-- SEGUNDA SEÇÃO: Acompanhamento semanal -->
   <div style="margin-top:20px;padding-top:16px;border-top:2px solid var(--border)">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v12/01-d)</span></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v12/02-a)</span></div>
 
     <div class="card" style="margin-bottom:12px">
       <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">+ Adicionar cliente</div>
@@ -5518,7 +5518,7 @@ async function delPedido(i){
 async function delPedidoUniversal(pedidoId, dataKey){
   const p = dataKey===hojeKey
     ? pedidos.find(x=>x.id===pedidoId)
-    : (historico[dataKey]||[]).find(x=>x.id===pedidoId);
+    : ((historico[dataKey]||[]).find(x=>x.id===pedidoId)||pedidosOntem.find(x=>x.id===pedidoId)||pedidosAmanha.find(x=>x.id===pedidoId));
   const nome = p?.clienteNome||'este pedido';
   const itensRepor = p?.itens||[];
   if(!confirm('Excluir pedido de '+nome+' ('+dataKey+')?\n\nEsta ação remove o pedido de todo o sistema e não pode ser desfeita.'))return;
@@ -5543,7 +5543,11 @@ async function delPedidoUniversal(pedidoId, dataKey){
       if(historico[dataKey]){
         historico[dataKey]=historico[dataKey].filter(x=>x.id!==pedidoId);
       }
+      // o pedido também pode estar nas listas de ontem/amanhã
+      pedidosOntem=pedidosOntem.filter(x=>x.id!==pedidoId);
+      pedidosAmanha=pedidosAmanha.filter(x=>x.id!==pedidoId);
       renderHistorico();
+      renderDia();
     }
     setSyncStatus('ok','Sincronizado — nuvem ativa');
     toast('✓ Pedido excluído de todo o sistema.');
