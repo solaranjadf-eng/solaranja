@@ -449,7 +449,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-d</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-e</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1255,6 +1255,7 @@ textarea{height:74px}
           <button class="btn btn-outline" style="height:34px;font-size:12px;color:#ea4335;border-color:#ea4335" onclick="enviarEmailCliente()">📧 E-mail</button>
           <button class="btn btn-outline" style="height:34px;font-size:12px;color:#f5a623;border-color:#f5a623" onclick="gerarBoletoBB()">🏦 Boleto BB</button>
           <button class="btn btn-outline" style="height:34px;font-size:12px" onclick="cobBaixarDocs()">📥 Baixar NF-e, boleto e extrato</button>
+          <button class="btn btn-outline" style="height:34px;font-size:12px" onclick="cobEnviarSoNotas()">📧 Enviar só a(s) NF-e por e-mail</button>
           <button class="btn btn-outline" style="height:34px;font-size:12px" onclick="cobEnviarGerados()">✉ Enviar e-mail (NF-e + boleto já gerados)</button>
           <button class="btn btn-primary" style="height:34px;font-size:12px;background:#25D366;border-color:#25D366" onclick="cobWhatsapp()">💬 Cobrar no WhatsApp (extrato)</button>
           <button class="btn btn-primary" style="height:34px;font-size:12px" onclick="abrirCobrancaAuto()">🚀 Cobrar: NF + Boleto + E-mail</button>
@@ -13479,6 +13480,43 @@ function cobConfere(valor,nome,total){
   return Math.abs(valor-total)<=0.01
     ?'<br><span style="color:#15803D;font-weight:600">✓ Confere com a '+nome+' ('+moeda(valor)+')</span>'
     :'<br><span style="color:#B91C1C;font-weight:600">⚠ Não confere com a '+nome+': '+moeda(valor)+' (diferença de '+moeda(Math.abs(valor-total))+')</span>';
+}
+
+// Envia por e-mail SÓ a(s) NF-e (PDF) dos pedidos marcados — para quando a cobrança foi enviada sem a nota
+async function cobEnviarSoNotas(){
+  const cli=finCliSelecionado;if(!cli){toast('Selecione um cliente primeiro.');return;}
+  const marcados=[...document.querySelectorAll('.fin-sel-ped:checked')].map(c=>String(c.dataset.id));
+  if(!marcados.length){toast('Marque na primeira coluna os pedidos cuja NF-e deve ser enviada.');return;}
+  const para=emailsLista(cli.email).join(' ');
+  if(!emailsValidos(para)){toast('Este cliente não tem e-mail válido no cadastro.');return;}
+  toast('Procurando as notas fiscais...');
+  let env=[];
+  try{env=await sbGet('cobranca_envios','?cliente_id=eq.'+encodeURIComponent(String(cli.id))+'&order=created_at.desc&limit=300&select=id,pedidos_ids,status,nfe_id,nfe_numero,nfe_link')||[];}catch(e){toast('Não consegui consultar as cobranças.');return;}
+  const set=new Set(marcados);const notas=[];
+  env.forEach(e=>{
+    if(!e.nfe_numero||e.nfe_numero==='s/n'||['cancelado','erro'].includes(e.status))return;
+    if(!(e.pedidos_ids||[]).some(i=>set.has(String(i))))return;
+    if(!notas.find(n=>n.numero===e.nfe_numero))notas.push({numero:e.nfe_numero,id:e.nfe_id||null,link:e.nfe_link||null});
+  });
+  if(!notas.length){toast('Nenhum desses pedidos tem NF-e gerada.');return;}
+  for(const n of notas){
+    if(n.link)continue;
+    if(!n.id){toast('A NF-e nº '+n.numero+' não tem PDF salvo.');return;}
+    const token=await blingGetToken();
+    if(!token){toast('Bling não autorizado neste aparelho (menu "Bling NF").');return;}
+    const l=await cobBuscarLinkNF(token,n.id);
+    if(!l||!l.link){toast('Não consegui o PDF da NF-e nº '+n.numero+' (pode não estar emitida ainda). Nada foi enviado.');return;}
+    n.link=l.link;
+    try{await sbPatch('cobranca_envios','?nfe_numero=eq.'+encodeURIComponent(n.numero),{nfe_link:n.link});}catch(_){}
+  }
+  const nums=notas.map(n=>n.numero).join(', ');
+  if(!await confirmarSLJ('Enviar SOMENTE a(s) NF-e nº '+nums+' (PDF) para:\n'+para.split(' ').join('\n')+'\n\nNenhum boleto nem extrato será anexado.','Enviar'))return;
+  const texto='Prezados,\n\nEncaminhamos, em anexo, a(s) nota(s) fiscal(is) nº '+nums+' referente(s) ao fornecimento de suco natural de laranja da Só Laranja, cuja cobrança (boleto e extrato) já foi enviada anteriormente.\n\n'+COB_TEXTO_PADRAO.slice(COB_TEXTO_PADRAO.indexOf('Em caso de d\u00favida'));
+  try{
+    const r=await cobChamarFn('enviar-cobranca',{para,assunto:'NOTA FISCAL SUCO NATURAL DE LARANJA - Só Laranja',texto,anexos:notas.map(n=>({filename:'NF-e '+n.numero,url:n.link}))});
+    if(!r.success)throw new Error(r.erro||'erro desconhecido');
+    toast('✅ NF-e nº '+nums+' enviada para '+para.split(' ')[0]+(para.includes(' ')?' e outros':''));
+  }catch(e){toast('E-mail não enviado: '+String((e&&e.message)||e));}
 }
 async function cobBaixarDocs(){
   const cli=finCliSelecionado;if(!cli){toast('Selecione um cliente primeiro.');return;}
