@@ -449,7 +449,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-g</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-h</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -12338,7 +12338,24 @@ function analisarColar(){
     // separa os itens pelo "+" com ou sem espaço: "300 + (5)300", "300 +(5)300", "300+(5)300"
     // Cada item "(quantidade)" vira um trecho próprio, com ou sem "+" entre eles: assim um sabor
     // escrito depois ("(5)5L (3)5L Morango") vale só para o item logo antes dele, e não para todos.
-    const segs=l.split(/\s+\+\s+|\s*\+\s*(?=\(\s*\d)|\s+(?=\(\s*\d+\s*\))/);
+    const segs=(()=>{
+      const partes=l.split(/\s+\+\s+|\s*\+\s*(?=\(\s*\d)/);
+      const temItemTxt=t=>/\(\s*\d+\s*\)/.test(t);
+      // sabor escrito ANTES da quantidade: "MOR (8)5L + AB (20)5L + laranja com acerola (2)5L"
+      const abvTxt=Object.keys(SABOR_ABREV).join('|');
+      const nomesSab=_saboresList.filter(x=>x.id!=='laranja').flatMap(x=>[x.nome,x.id.replace(/_/g,' ')]).sort((a,b)=>b.length-a.length).map(n=>n.replace(/[-[\]{}()*+?.,\\^$|#\s]/g,'\\s*'));
+      const reFinalSab=new RegExp('(?:^|\\s)('+[abvTxt,...nomesSab].filter(Boolean).join('|')+')$','i');
+      const out=[];
+      partes.forEach((p,k)=>{
+        let subs=p.split(/\s+(?=\(\s*\d+\s*\))/);
+        if(partes.length>1&&subs.length>1&&!temItemTxt(subs[0])){
+          if(k>0){subs=[subs[0]+' '+subs[1],...subs.slice(2)];}                    // "AB" ou "laranja com acerola" antes do item
+          else{const m=subs[0].match(reFinalSab);if(m){const sab=m[1];subs[0]=subs[0].slice(0,subs[0].length-sab.length).trim();subs=[...(subs[0]?[subs[0]]:[]),sab+' '+subs[1],...subs.slice(2)];}}
+        }
+        out.push(...subs);
+      });
+      return out;
+    })();
     // Abreviações de sabor aceitas no pedido: "(2)AB" = 2 de abacaxi, "(2)UV" = 2 de uva (no tamanho anterior)
     const ABREV=Object.fromEntries(Object.entries(SABOR_ABREV).filter(([,id])=>_saboresList.some(s=>s.id===id)));
     const abvAlt=Object.keys(ABREV).join('|')||'ab';
@@ -12463,7 +12480,7 @@ function colarRender(){
         <div style="font-size:12px;color:var(--text3)">${cobEsc(l.raw)}${l.pago?' <b style="color:#16a34a">💰 PAGO</b>':''}</div>
         ${l.estado==='ok'?`<div style="font-size:13px;font-weight:700">${cobEsc(l.cli.apelido||l.cli.nome)}</div>`:`<select onchange="colarEscolher(${i},this.value)" ${colarLancando?'disabled':''} style="width:100%;padding:5px;border:1px solid ${l.cli?'var(--border)':'#dc2626'};border-radius:6px;font-size:13px;font-weight:600">${opts}</select>`}
         ${l.estado==='ok'?'':locSel}
-        <div style="font-size:12px;margin-top:3px"><b>${cobEsc(itensTxt)}</b>${l.cli?' · '+moeda(total):''}</div>
+        <div style="font-size:12px;margin-top:3px">${l.itens.map(x=>{const pr=l.cli?colarPrecoItem(l.cli,x):0;return '<div style="display:flex;justify-content:space-between;gap:8px"><span><b>'+cobEsc(colarItemTxt(x,l.itens))+'</b></span>'+(l.cli?'<span>'+(x.brinde?'brinde':(pr?moeda(pr*x.qtd)+' <span style="color:var(--text3)">('+moeda(pr)+' cada)</span>':'<span style="color:#dc2626">sem preço</span>'))+'</span>':'')+'</div>';}).join('')}${l.cli?'<div style="display:flex;justify-content:space-between;border-top:1px dashed var(--border);margin-top:3px;padding-top:3px"><b>Total</b><b>'+moeda(total)+'</b></div>':''}</div>
         ${aviso}${estadoTxt}
         ${l.estado==='ok'?'':`<input type="text" placeholder="Observação (opcional)" value="${cobEsc(l.obs||'')}" oninput="colarLinhas[${i}].obs=this.value" ${colarLancando?'disabled':''} style="margin-top:5px;width:100%;padding:4px 7px;border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--text3);background:var(--bg2);box-sizing:border-box">`}
       </div></div>`;}).join('');
