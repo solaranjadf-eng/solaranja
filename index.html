@@ -449,7 +449,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-h</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-i</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -12405,6 +12405,7 @@ function analisarColar(){
         }
       }
       resto=resto.replace(/\b(pago|brinde)\b/gi,' ').replace(/\s+/g,' ').replace(/^[\s.\-:]+|[\s.\-:]+$/g,'').trim();
+      if(/^laranja$/i.test(resto)&&itens.length>ini)resto=''; // "(4)5L LARANJA": a palavra sozinha é o sabor, não o nome do cliente
       if(resto)sobras.push(resto);
     });
     if(!algumItem)return; // cabeçalho (ex.: QUARTA) ou linha sem itens
@@ -12440,6 +12441,7 @@ function colarExistente(cli,dataKey,local){
 function colarPreco(cli,tam,sabor){const p=cli.precos||{};if(sabor&&sabor!=='laranja')return Number(p[precoKey(tam,sabor)]||0);return Number(p[tam+'_laranja']||p[tam]||0);}
 function colarPrecoItem(cli,x){return x.brinde?0:colarPreco(cli,x.tam,x.sabor);}
 // Mostra o sabor de todos os itens (inclusive "Laranja") quando o pedido mistura sabores; só laranja fica sem nome, como no resto do sistema
+function colarItemTxtSab(x){const s=x.sabor||'laranja';return x.qtd+'× '+(TL[x.tam]||x.tam)+' '+(SL[s]||s)+(x.brinde?' 🎁 brinde':'');}
 function colarItemTxt(x,itens){const s=x.sabor||'laranja';const mistura=new Set((itens||[x]).map(i=>i.sabor||'laranja')).size>1;return x.qtd+'× '+(TL[x.tam]||x.tam)+((s!=='laranja'||mistura)?' '+(SL[s]||s):'')+(x.brinde?' 🎁 brinde':'');}
 function colarStatus(l,dataKey){
   if(l.estado==='ok'||l.estado==='run')return {tipo:l.estado};
@@ -12480,7 +12482,7 @@ function colarRender(){
         <div style="font-size:12px;color:var(--text3)">${cobEsc(l.raw)}${l.pago?' <b style="color:#16a34a">💰 PAGO</b>':''}</div>
         ${l.estado==='ok'?`<div style="font-size:13px;font-weight:700">${cobEsc(l.cli.apelido||l.cli.nome)}</div>`:`<select onchange="colarEscolher(${i},this.value)" ${colarLancando?'disabled':''} style="width:100%;padding:5px;border:1px solid ${l.cli?'var(--border)':'#dc2626'};border-radius:6px;font-size:13px;font-weight:600">${opts}</select>`}
         ${l.estado==='ok'?'':locSel}
-        <div style="font-size:12px;margin-top:3px">${l.itens.map(x=>{const pr=l.cli?colarPrecoItem(l.cli,x):0;return '<div style="display:flex;justify-content:space-between;gap:8px"><span><b>'+cobEsc(colarItemTxt(x,l.itens))+'</b></span>'+(l.cli?'<span>'+(x.brinde?'brinde':(pr?moeda(pr*x.qtd)+' <span style="color:var(--text3)">('+moeda(pr)+' cada)</span>':'<span style="color:#dc2626">sem preço</span>'))+'</span>':'')+'</div>';}).join('')}${l.cli?'<div style="display:flex;justify-content:space-between;border-top:1px dashed var(--border);margin-top:3px;padding-top:3px"><b>Total</b><b>'+moeda(total)+'</b></div>':''}</div>
+        <div style="font-size:12px;margin-top:3px">${l.itens.map(x=>{const pr=l.cli?colarPrecoItem(l.cli,x):0;return '<div style="display:flex;justify-content:space-between;gap:8px"><span><b>'+cobEsc(colarItemTxtSab(x))+'</b></span>'+(l.cli?'<span>'+(x.brinde?'brinde':(pr?moeda(pr*x.qtd)+' <span style="color:var(--text3)">('+moeda(pr)+' cada)</span>':'<span style="color:#dc2626">sem preço</span>'))+'</span>':'')+'</div>';}).join('')}${l.cli?'<div style="display:flex;justify-content:space-between;border-top:1px dashed var(--border);margin-top:3px;padding-top:3px"><b>Total</b><b>'+moeda(total)+'</b></div>':''}</div>
         ${aviso}${estadoTxt}
         ${l.estado==='ok'?'':`<input type="text" placeholder="Observação (opcional)" value="${cobEsc(l.obs||'')}" oninput="colarLinhas[${i}].obs=this.value" ${colarLancando?'disabled':''} style="margin-top:5px;width:100%;padding:4px 7px;border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--text3);background:var(--bg2);box-sizing:border-box">`}
       </div></div>`;}).join('');
@@ -12495,7 +12497,7 @@ function colarResumo(){
   const dataKey=document.getElementById('colar-data').value;
   const sel=colarLinhas.filter(l=>l.sel&&l.estado!=='ok');
   const tot=sel.reduce((s,l)=>s+(l.cli?l.itens.reduce((a,x)=>a+colarPrecoItem(l.cli,x)*x.qtd,0):0),0);
-  const emb={};sel.forEach(l=>l.itens.forEach(x=>{const k=x.tam+((x.sabor&&x.sabor!=='laranja')?' '+(SL[x.sabor]||x.sabor):'');emb[k]=(emb[k]||0)+x.qtd;}));
+  const emb={};sel.forEach(l=>l.itens.forEach(x=>{const k=x.tam+' '+(SL[x.sabor||'laranja']||x.sabor||'Laranja');emb[k]=(emb[k]||0)+x.qtd;}));
   const lista=Object.keys(emb).map(t=>{const [tm,...rs]=t.split(' ');return emb[t]+'× '+(TL[tm]||tm)+(rs.length?' '+rs.join(' '):'');}).join(' · ');
   document.getElementById('colar-resumo').innerHTML='Selecionados: <b>'+sel.length+'</b> de '+colarLinhas.length+' · <b>'+moeda(tot)+'</b>'+(lista?'<br><span style="color:var(--text3)">Total a produzir: '+lista+'</span>':'');
   document.getElementById('colar-btn').disabled=colarLancando||!sel.length||!dataKey;
