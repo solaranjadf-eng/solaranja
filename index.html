@@ -449,7 +449,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-i</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-j</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -5006,7 +5006,7 @@ async function confirmar(){
     p.data===dataEntrega &&
     String(p.localEntrega||'')===localSel
   );
-  if(pedidoExistente){
+  if(pedidoExistente&&!(!ehParceria&&!ehBrinde&&!temTroca&&pedidoMesclavel(sel,dataEntrega,localSel,false))){
     const dataFmt=new Date(dataEntrega+'T12:00:00').toLocaleDateString('pt-BR');
     const itensExist=pedidoExistente.itens.map(it=>itemLabel(it)+'×'+it.qtd).join(', ');
     const confirmar2=confirm(
@@ -5040,6 +5040,12 @@ async function confirmar(){
   setSyncStatus('loading','Salvando...');
   let pedidoSalvo=false;
   try{
+    const _loc=(typeof localSel!=='undefined'&&localSel)?localSel:'';
+    const exMesc=(!ehParceria&&!ehBrinde&&!itensTroca.length)?pedidoMesclavel(sel,getDataEntregaKey(),_loc,false):null;
+    if(exMesc){
+      await mesclarEmPedidoExistente(exMesc,itens,document.getElementById('obs').value.trim());
+      toast('↪ Itens somados ao pedido que já existia de '+sel.nome+' nesta data.');
+    }else{
     const numeroPedido = await getNextNumeroPedido();
     const payload={cliente_id:sel.id,cliente_nome:sel.nome,cnpj:sel.cnpj,tel:sel.tel||'',hora,obs:document.getElementById('obs').value.trim(),itens,total,precos:sel.precos,entregue:false,hora_entrega:null,data:getDataEntregaKey(),pago:ehBrinde,brinde:ehBrinde,foto:null,numero_pedido:numeroPedido,local_entrega:localSel||null,troca:false,parceria:ehParceria,itens_troca:itensTroca.length>0?itensTroca:null};
     let res;
@@ -5063,6 +5069,7 @@ async function confirmar(){
     }
     rotaOrdem.push(obj.id);
     lsave('slj_rota_ordem',rotaOrdem);
+    }
     pedidoSalvo=true;
     registrarAtividadePedido();
     setSyncStatus('ok','Sincronizado — nuvem ativa');
@@ -12438,6 +12445,28 @@ function colarExistente(cli,dataKey,local){
   const todos=[...pedidos,...pedidosAmanha,...Object.values(historico).flat()];
   return todos.find(p=>String(p.clienteId)===String(cli.id)&&p.data===dataKey&&String(p.localEntrega||'')===String(local||''));
 }
+// Pedido do mesmo cliente, mesma data e mesmo local, ainda não entregue: novos itens são SOMADOS a ele (mesmo lançados em horários diferentes)
+function pedidoMesclavel(cli,dataKey,local,todoBrinde){
+  if(todoBrinde)return null;
+  const ex=colarExistente(cli,dataKey,local);
+  if(!ex||ex.entregue||ex.pago||ex.brinde||ex.parceria||ex.troca)return null;
+  return ex;
+}
+async function mesclarEmPedidoExistente(ex,itensNovos,obsExtra){
+  const base=(ex.itens||[]).map(i=>({tam:i.tam,sabor:i.sabor||'laranja',qtd:i.qtd,'preço':Number(i['preço']!=null?i['preço']:i.preco)||0}));
+  itensNovos.forEach(n=>{
+    const pr=Number(n['preço']!=null?n['preço']:n.preco)||0;
+    const f=base.find(b=>b.tam===n.tam&&b.sabor===(n.sabor||'laranja')&&Math.abs(b['preço']-pr)<0.005);
+    if(f)f.qtd+=n.qtd;else base.push({tam:n.tam,sabor:n.sabor||'laranja',qtd:n.qtd,'preço':pr});
+  });
+  const total=base.reduce((t,i)=>t+i['preço']*i.qtd,0);
+  const partes=[ex.obs,(obsExtra||'').trim()].filter(Boolean);
+  const obs=[...new Set(partes)].join(' · ');
+  await sbPatch('pedidos',`?id=eq.${ex.id}`,{itens:base,total,obs});
+  ex.itens=base;ex.total=total;ex.obs=obs;
+  lsave('slj_ped_bk',pedidos);lsave('slj_ped_amanha_bk',pedidosAmanha);
+  return ex;
+}
 function colarPreco(cli,tam,sabor){const p=cli.precos||{};if(sabor&&sabor!=='laranja')return Number(p[precoKey(tam,sabor)]||0);return Number(p[tam+'_laranja']||p[tam]||0);}
 function colarPrecoItem(cli,x){return x.brinde?0:colarPreco(cli,x.tam,x.sabor);}
 // Mostra o sabor de todos os itens (inclusive "Laranja") quando o pedido mistura sabores; só laranja fica sem nome, como no resto do sistema
@@ -12455,7 +12484,7 @@ function colarStatus(l,dataKey){
   if(semPreco.length)return {tipo:'erro',txt:'⚠ Sem preço cadastrado para '+semPreco.map(i=>(TL[i.tam]||i.tam)+((i.sabor&&i.sabor!=='laranja')?' '+(SL[i.sabor]||i.sabor):'')).join(', ')};
   const loc=l.local==='__principal__'?'':l.local;
   const ex=colarExistente(l.cli,dataKey,loc);
-  if(ex)return {tipo:'dup',txt:'⚠ Já existe pedido deste cliente nesta data ('+ex.itens.map(i=>itemLabel(i)+'×'+i.qtd).join(', ')+')'};
+  if(ex){const mesc=pedidoMesclavel(l.cli,dataKey,loc,l.itens.length>0&&l.itens.every(x=>x.brinde));return {tipo:'dup',txt:(mesc?'↪ Já existe pedido deste cliente nesta data ('+ex.itens.map(i=>itemLabel(i)+'×'+i.qtd).join(', ')+'). Estes itens serão SOMADOS a ele.':'⚠ Já existe pedido deste cliente nesta data ('+ex.itens.map(i=>itemLabel(i)+'×'+i.qtd).join(', ')+') que já foi entregue/pago. Será criado outro.')};}
   return {tipo:'ok'};
 }
 function colarRender(){
@@ -12520,11 +12549,15 @@ async function colarLancar(){
       const total=itens.reduce((s,i)=>s+i.preço*i.qtd,0);
       const todoBrinde=l.itens.length>0&&l.itens.every(x=>x.brinde);
       const hora=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-      const numeroPedido=await getNextNumeroPedido();
+      const _exPrev=pedidoMesclavel(cli,dataKey,loc,todoBrinde);
+      const numeroPedido=_exPrev?null:await getNextNumeroPedido();
       const obsBase=(l.pago?'PAGO':'')+(l.itens.some(x=>x.brinde)&&!todoBrinde?(l.pago?' · ':'')+'Contém brinde':'');
       const obsExtra=l.obs?l.obs.trim():'';
       const obsFinal=[obsBase,obsExtra].filter(Boolean).join(' · ');
       const payload={cliente_id:cli.id,cliente_nome:cli.nome,cnpj:cli.cnpj,tel:cli.tel||'',hora,obs:obsFinal,itens,total,precos:cli.precos,entregue:false,hora_entrega:null,data:dataKey,pago:todoBrinde,brinde:todoBrinde,foto:null,numero_pedido:numeroPedido,local_entrega:loc||null,troca:false,parceria:false,itens_troca:null};
+      const exMesc=pedidoMesclavel(cli,dataKey,loc,todoBrinde);
+      if(exMesc){await mesclarEmPedidoExistente(exMesc,itens,obsExtra);l.det='somado ao pedido existente';}
+      else{
       let res;
       try{res=await sbPost('pedidos',[payload]);}catch(e1){const {parceria:_p,brinde:_b,...sem}=payload;try{res=await sbPost('pedidos',[sem]);}catch(e2){throw e1;}}
       const ped=Array.isArray(res)?res[0]:res;
@@ -12532,6 +12565,7 @@ async function colarLancar(){
       if(dataKey===amanhaKey){pedidosAmanha.push(obj);lsave('slj_ped_amanha_bk',pedidosAmanha);}
       else{pedidos.push(obj);lsave('slj_ped_bk',pedidos);}
       rotaOrdem.push(obj.id);lsave('slj_rota_ordem',rotaOrdem);
+      }
       itens.forEach(i=>{gastos[i.tam]=(gastos[i.tam]||0)+i.qtd;});
       l.estado='ok';l.sel=false;
     }catch(e){l.estado='err';l.det=String((e&&e.message)||'Erro ao salvar. Confira antes de tentar de novo.').slice(0,120);console.error('[colar]',e);}
