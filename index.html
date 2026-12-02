@@ -5493,8 +5493,22 @@ async function marcarPago(i){
   atualizarBadges();renderDia();toast('Pagamento confirmado.');
 }
 
+// Confirmação própria (alguns navegadores/apps bloqueiam o confirm() nativo e o botão parecia "morto")
+function confirmarSLJ(msg,btnTxt){
+  return new Promise(res=>{
+    const ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+    const box=document.createElement('div');
+    box.style.cssText='background:#fff;color:#1F2328;border-radius:14px;padding:20px;max-width:380px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3);font-family:inherit';
+    const t=document.createElement('div');t.style.cssText='font-size:14px;line-height:1.5;white-space:pre-line;margin-bottom:16px';t.textContent=msg;
+    const row=document.createElement('div');row.style.cssText='display:flex;gap:8px';
+    const mk=(txt,bg,col,val)=>{const b=document.createElement('button');b.textContent=txt;b.style.cssText='flex:1;padding:11px;border-radius:9px;border:1px solid #D1D5DB;font-weight:700;font-size:13px;cursor:pointer;background:'+bg+';color:'+col;b.onclick=()=>{ov.remove();res(val)};return b;};
+    row.append(mk('Cancelar','#fff','#374151',false),mk(btnTxt||'Confirmar','#DC2626','#fff',true));
+    box.append(t,row);ov.append(box);document.body.appendChild(ov);
+  });
+}
 async function delPedido(i){
-  if(!confirm('Excluir pedido de '+pedidos[i].clienteNome+'? Esta ação não pode ser desfeita.'))return;
+  if(!await confirmarSLJ('Excluir pedido de '+pedidos[i].clienteNome+'? Esta ação não pode ser desfeita.','Excluir'))return;
   const id=pedidos[i].id;
   const itensRepor=pedidos[i].itens||[];
   try{
@@ -5521,7 +5535,7 @@ async function delPedidoUniversal(pedidoId, dataKey){
     : ((historico[dataKey]||[]).find(x=>x.id===pedidoId)||pedidosOntem.find(x=>x.id===pedidoId)||pedidosAmanha.find(x=>x.id===pedidoId));
   const nome = p?.clienteNome||'este pedido';
   const itensRepor = p?.itens||[];
-  if(!confirm('Excluir pedido de '+nome+' ('+dataKey+')?\n\nEsta ação remove o pedido de todo o sistema e não pode ser desfeita.'))return;
+  if(!await confirmarSLJ('Excluir pedido de '+nome+' ('+dataKey+')?\n\nEsta ação remove o pedido de todo o sistema e não pode ser desfeita.','Excluir'))return;
   try{
     await sbDel('pedidos',`?id=eq.${pedidoId}`);
     // Repor estoque apenas se pedido for de hoje (histórico já passou)
