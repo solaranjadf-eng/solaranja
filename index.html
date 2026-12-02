@@ -449,7 +449,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-f</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-g</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2100,6 +2100,7 @@ textarea{height:74px}
         Novo boleto
       </summary>
       <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+        <div class="form-group"><label>📎 Enviar PDF(s) do boleto (lê sozinho valor, vencimento e fornecedor)</label><input type="file" id="bol-pdf" accept="application/pdf" multiple onchange="bolLerPDFs(this.files)"><div id="bol-pdf-lista" style="margin-top:8px"></div></div>
         <div class="form-group"><label>Linha digitável / código de barras (opcional — preenche valor e vencimento sozinho)</label><input type="text" id="bol-linha" placeholder="Cole aqui a linha digitável do boleto" autocomplete="off" oninput="bolLerLinha(this.value)"><div id="bol-linha-info" style="font-size:11px;color:var(--text3);margin-top:3px"></div></div>
         <div class="form-group"><label>Descrição</label><input type="text" id="bol-desc" placeholder="Ex: Fornecedor XYZ - Insumos" autocomplete="off"></div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">
@@ -10759,6 +10760,87 @@ function renderAlertaBoletos(){
   }).join('');
   el.innerHTML='<div style="background:'+(atras.length?'#FEF2F2':'#FFF7ED')+';border:1px solid '+(atras.length?'#FCA5A5':'#FDBA74')+';border-radius:12px;padding:12px 14px;margin-bottom:12px;cursor:pointer" onclick="setTab(\'compras\')">'
     +'<div style="font-size:13px;font-weight:700;color:'+(atras.length?'#991B1B':'#9A3412')+';margin-bottom:4px">💳 Boletos a pagar: '+(atras.length?atras.length+' atrasado(s) ('+moeda(tot(atras))+')':'')+(atras.length&&breve.length?' · ':'')+(breve.length?breve.length+' vencendo em até 3 dias ('+moeda(tot(breve))+')':'')+'</div>'+lista+'<div style="font-size:11px;color:var(--text3);margin-top:4px">Toque para abrir Compras. Não reconhece algum boleto (possível golpe)? Exclua no ✕.</div></div>';
+}
+
+// ── Leitura de PDF de boleto (gratuito, no próprio navegador) ──
+let bolPend=[];
+function bolCarregarPdfJs(){
+  if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+  return new Promise((res,rej)=>{
+    const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    sc.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';res(window.pdfjsLib);};
+    sc.onerror=()=>rej(new Error('Não consegui carregar o leitor de PDF (sem internet?).'));
+    document.head.appendChild(sc);
+  });
+}
+async function bolTextoPDF(file){
+  const lib=await bolCarregarPdfJs();
+  const pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+  let txt='';
+  for(let i=1;i<=Math.min(pdf.numPages,3);i++){
+    const pg=await pdf.getPage(i);const c=await pg.getTextContent();
+    const linhas={};
+    c.items.forEach(it=>{const y=Math.round(it.transform[5]/3);(linhas[y]=linhas[y]||[]).push(it);});
+    Object.keys(linhas).map(Number).sort((a,b)=>b-a).forEach(y=>{txt+=linhas[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ')+'\n';});
+  }
+  return txt;
+}
+// acha linha digitável (47 dígitos) ou código de barras (44) no texto do boleto
+function bolAcharCodigo(txt){
+  const t=String(txt||'');
+  let m=t.match(/\d{5}[.\s]?\d{5}\s+\d{5}[.\s]?\d{6}\s+\d{5}[.\s]?\d{6}\s+\d\s+\d{14}/);
+  if(m)return m[0].replace(/\D/g,'');
+  m=t.match(/(?<!\d)\d{44}(?!\d)/);if(m)return m[0];
+  return null;
+}
+function bolAcharBeneficiario(txt){
+  const linhas=String(txt||'').split('\n').map(l=>l.trim()).filter(Boolean);
+  for(let i=0;i<linhas.length;i++){
+    const m=linhas[i].match(/Benefici[aá]rio\s*[:\-]?\s*(.*)$/i);
+    if(m){
+      let nome=m[1].replace(/\s*(CNPJ|CPF|Ag[eê]ncia|Vencimento).*$/i,'').replace(/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/g,'').trim();
+      if(nome.length<3&&linhas[i+1])nome=linhas[i+1].replace(/\s*(CNPJ|CPF|Ag[eê]ncia|Vencimento).*$/i,'').replace(/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/g,'').trim();
+      if(nome.length>=3)return nome.slice(0,80);
+    }
+  }
+  return '';
+}
+async function bolLerPDFs(files){
+  const box=document.getElementById('bol-pdf-lista');if(!box||!files||!files.length)return;
+  box.innerHTML='<div style="font-size:12px;color:var(--text3)">🔄 Lendo '+files.length+' arquivo(s)...</div>';
+  bolPend=[];const falhas=[];
+  for(const f of files){
+    try{
+      const txt=await bolTextoPDF(f);
+      const cod=bolAcharCodigo(txt);const r=cod?bolDecodificar(cod):null;
+      if(!r){falhas.push(f.name+': não achei a linha digitável (PDF escaneado ou boleto de conta de consumo). Cole a linha digitável à mão.');continue;}
+      bolPend.push({arq:f.name,fornecedor:bolAcharBeneficiario(txt),valor:r.valor,vencimento:r.vencimento,linha:cod});
+    }catch(e){falhas.push(f.name+': '+(e.message||'erro ao ler'));}
+  }
+  bolRenderPend(falhas);
+}
+function bolRenderPend(falhas){
+  const box=document.getElementById('bol-pdf-lista');if(!box)return;
+  const dup=p=>boletos.some(b=>b.linha&&b.linha===p.linha||(Math.abs(Number(b.valor)-p.valor)<0.005&&b.vencimento===p.vencimento&&(b.fornecedor||'')===(p.fornecedor||'')));
+  let h='';
+  bolPend.forEach((p,i)=>{
+    h+='<div style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:12px"><div style="color:var(--text3);margin-bottom:4px">'+escLoc(p.arq)+(dup(p)?' · <b style="color:#b91c1c">⚠ parece já cadastrado</b>':'')+'</div>'
+     +'<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px"><input type="text" value="'+escLoc(p.fornecedor)+'" placeholder="Fornecedor" onchange="bolPend['+i+'].fornecedor=this.value"><input type="number" step="0.01" value="'+p.valor.toFixed(2)+'" onchange="bolPend['+i+'].valor=parseFloat(this.value)||0"><input type="date" value="'+(p.vencimento||'')+'" onchange="bolPend['+i+'].vencimento=this.value"></div></div>';
+  });
+  if(bolPend.length)h+='<button class="btn btn-primary btn-full" onclick="bolAdicionarPend()">+ Adicionar '+bolPend.length+' boleto(s) lido(s)</button><div style="font-size:11px;color:var(--text3);margin-top:4px">Confira fornecedor, valor e vencimento antes de adicionar.</div>';
+  (falhas||[]).forEach(f=>{h+='<div style="font-size:11px;color:#b91c1c;margin-top:4px">⚠ '+escLoc(f)+'</div>';});
+  box.innerHTML=h;
+}
+function bolAdicionarPend(){
+  let n=0;
+  bolPend.forEach(p=>{
+    if(!p.vencimento||p.valor<=0)return;
+    boletos.unshift({id:Date.now().toString()+n,desc:p.fornecedor||('Boleto '+p.arq),valor:p.valor,vencimento:p.vencimento,fornecedor:p.fornecedor||'',linha:p.linha,pago:false,criada:new Date().toISOString()});n++;
+  });
+  bolPend=[];salvarBoletos();renderBoletos();
+  const box=document.getElementById('bol-pdf-lista');if(box)box.innerHTML='';
+  const inp=document.getElementById('bol-pdf');if(inp)inp.value='';
+  toast('✓ '+n+' boleto(s) adicionado(s)!');
 }
 function salvarBoletos(){
   localStorage.setItem('slj_boletos',JSON.stringify(boletos));
