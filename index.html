@@ -449,7 +449,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-k</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-l</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2823,9 +2823,10 @@ const sbUps=async(t,b)=>{const r=await fetch(`${SB_URL}/${t}`,{method:'POST',hea
 
 // ── Sincronização dos dados de diaristas/mensalistas (antes ficavam só no navegador) ──
 const KV_KEYS=['slj_diaristas','slj_diaristas_dias','slj_diaristas_adiant','slj_mensalistas'];
+const kvEh=k=>KV_KEYS.includes(k)||/^slj_valor_imposto/.test(k);
 let kvPronto=false,kvPend=0;const kvT={};
 const _lsSet=Storage.prototype.setItem;
-Storage.prototype.setItem=function(k,v){_lsSet.call(this,k,v);if(this===localStorage&&kvPronto&&KV_KEYS.includes(k))kvPush(k);};
+Storage.prototype.setItem=function(k,v){_lsSet.call(this,k,v);if(this===localStorage&&kvPronto&&kvEh(k))kvPush(k);};
 function kvPush(k){
   clearTimeout(kvT[k]);kvPend++;
   kvT[k]=setTimeout(async()=>{
@@ -2840,7 +2841,9 @@ async function kvPull(){
   if(!rows)return;
   const m={};rows.forEach(r=>{m[r.chave]=r.valor;});
   let mudou=false;
-  for(const k of KV_KEYS){
+  const _dyn=[];for(let i=0;i<localStorage.length;i++){const kk=localStorage.key(i);if(kk&&/^slj_valor_imposto/.test(kk))_dyn.push(kk);}
+  Object.keys(m).forEach(kk=>{if(/^slj_valor_imposto/.test(kk)&&!_dyn.includes(kk))_dyn.push(kk);});
+  for(const k of [...KV_KEYS,..._dyn]){
     if(typeof m[k]==='string'){
       if(localStorage.getItem(k)!==m[k]){_lsSet.call(localStorage,k,m[k]);mudou=true;}
     }else if(localStorage.getItem(k)){
