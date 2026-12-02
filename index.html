@@ -449,7 +449,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-e</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-f</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -647,6 +647,7 @@ textarea{height:74px}
   <div id="ent-rota-list"></div>
 </main>
 <main class="page active" id="page-dash">
+  <div id="dash-alerta-boletos"></div>
   <!-- Saudação e filtro de período -->
   <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;flex-wrap:wrap;gap:8px">
     <div>
@@ -2099,6 +2100,7 @@ textarea{height:74px}
         Novo boleto
       </summary>
       <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+        <div class="form-group"><label>Linha digitável / código de barras (opcional — preenche valor e vencimento sozinho)</label><input type="text" id="bol-linha" placeholder="Cole aqui a linha digitável do boleto" autocomplete="off" oninput="bolLerLinha(this.value)"><div id="bol-linha-info" style="font-size:11px;color:var(--text3);margin-top:3px"></div></div>
         <div class="form-group"><label>Descrição</label><input type="text" id="bol-desc" placeholder="Ex: Fornecedor XYZ - Insumos" autocomplete="off"></div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">
           <div class="form-group" style="margin:0"><label>Valor (R$)</label><input type="number" id="bol-valor" step="0.01" min="0" placeholder="0,00" inputmode="decimal"></div>
@@ -3620,6 +3622,7 @@ function finParcMostrar(){
   </div>`+(ps.length?ps.map(p=>renderFinItem(p,p.data)).join(''):'<div class="empty"><p>Carregando pedidos...</p></div>');
 }
 function renderDash(){
+  try{renderAlertaBoletos();}catch(e){}
   try{dashCarregarAntigos();}catch(e){}
   try{dashReceberInit();}catch(e){}
   try{dashAtualizarRotulos();}catch(e){}
@@ -10713,6 +10716,50 @@ function salvarComprasCartao(){
     sbUps('compras_cartao',[{id:c.id,nome:c.nome,total:c.total,n_parcelas:c.nParcelas,valor_parcela:c.valorParcela,mes_inicio:c.mesInicio,dia_venc:c.diaVenc||null,cartao:c.cartao||'',parcelas:c.parcelas}]).catch(()=>{});
   });
 }
+
+// Lê vencimento e valor da linha digitável (47 dígitos, boleto bancário) ou do código de barras (44 dígitos)
+function bolDecodificar(txt){
+  const d=String(txt||'').replace(/\D/g,'');
+  let fator,valor;
+  if(d.length===47){fator=d.slice(33,37);valor=d.slice(37,47);}
+  else if(d.length===44){fator=d.slice(5,9);valor=d.slice(9,19);}
+  else return null;
+  const f=parseInt(fator,10),v=parseInt(valor,10)/100;
+  let venc='';
+  if(f>0){
+    const dia=86400000,hojeMs=Date.now();
+    const c1=Date.UTC(1997,9,7)+f*dia;                 // ciclo antigo
+    const c2=Date.UTC(2025,1,22)+(f-1000)*dia;         // ciclo novo (depois do fator 9999)
+    const ok=t=>t>=hojeMs-400*dia&&t<=hojeMs+400*dia;
+    const t=ok(c2)&&f>=1000?c2:(ok(c1)?c1:(f<4000?c2:c1));
+    venc=new Date(t).toISOString().slice(0,10);
+  }
+  return {valor:v,vencimento:venc};
+}
+function bolLerLinha(txt){
+  const info=document.getElementById('bol-linha-info');
+  const r=bolDecodificar(txt);
+  if(!r){if(info)info.textContent=String(txt||'').replace(/\D/g,'').length>=44?'Não consegui ler esse código (boletos de contas de consumo têm outro formato).':'';return;}
+  if(r.valor>0)document.getElementById('bol-valor').value=r.valor.toFixed(2);
+  if(r.vencimento)document.getElementById('bol-vencimento').value=r.vencimento;
+  if(info)info.textContent='✓ Lido: '+moeda(r.valor)+(r.vencimento?' · vence '+r.vencimento.split('-').reverse().join('/'):' · sem vencimento no código')+' — confira antes de salvar.';
+}
+// Aviso no Início: boletos a pagar atrasados ou que vencem em até 3 dias
+function renderAlertaBoletos(){
+  const el=document.getElementById('dash-alerta-boletos');if(!el)return;
+  const pend=(boletos||[]).filter(b=>!b.pago&&b.vencimento);
+  const hojeIso=new Date(Date.now()-3*3600000).toISOString().slice(0,10);
+  const lim=new Date(Date.now()-3*3600000+3*86400000).toISOString().slice(0,10);
+  const atras=pend.filter(b=>b.vencimento<hojeIso),breve=pend.filter(b=>b.vencimento>=hojeIso&&b.vencimento<=lim);
+  if(!atras.length&&!breve.length){el.innerHTML='';return;}
+  const tot=l=>l.reduce((t,b)=>t+(Number(b.valor)||0),0);
+  const lista=[...atras,...breve].sort((a,b)=>a.vencimento.localeCompare(b.vencimento)).slice(0,6).map(b=>{
+    const d=b.vencimento.split('-').reverse().join('/');const at=b.vencimento<hojeIso;
+    return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0"><span>'+(at?'⚠ ':'⏰ ')+escLoc(b.fornecedor||b.desc||'Boleto')+' · '+d+(b.vencimento===hojeIso?' (hoje)':'')+'</span><b>'+moeda(Number(b.valor)||0)+'</b></div>';
+  }).join('');
+  el.innerHTML='<div style="background:'+(atras.length?'#FEF2F2':'#FFF7ED')+';border:1px solid '+(atras.length?'#FCA5A5':'#FDBA74')+';border-radius:12px;padding:12px 14px;margin-bottom:12px;cursor:pointer" onclick="setTab(\'compras\')">'
+    +'<div style="font-size:13px;font-weight:700;color:'+(atras.length?'#991B1B':'#9A3412')+';margin-bottom:4px">💳 Boletos a pagar: '+(atras.length?atras.length+' atrasado(s) ('+moeda(tot(atras))+')':'')+(atras.length&&breve.length?' · ':'')+(breve.length?breve.length+' vencendo em até 3 dias ('+moeda(tot(breve))+')':'')+'</div>'+lista+'<div style="font-size:11px;color:var(--text3);margin-top:4px">Toque para abrir Compras. Não reconhece algum boleto (possível golpe)? Exclua no ✕.</div></div>';
+}
 function salvarBoletos(){
   localStorage.setItem('slj_boletos',JSON.stringify(boletos));
   boletos.forEach(b=>{
@@ -11030,6 +11077,7 @@ function adicionarBoleto(){
   boletos.unshift(novo);
   salvarBoletos();
   document.getElementById('bol-desc').value='';
+  {const l=document.getElementById('bol-linha');if(l)l.value='';const li=document.getElementById('bol-linha-info');if(li)li.textContent='';}
   document.getElementById('bol-valor').value='';
   document.getElementById('bol-vencimento').value='';
   document.getElementById('bol-fornecedor').value='';
@@ -11062,6 +11110,7 @@ function renderBoletos(){
     const vd=new Date(b.vencimento+'T12:00:00');
     if(vd<=em7) vencendo+=b.valor;
   });
+  try{renderAlertaBoletos();}catch(e){}
   const taEl=document.getElementById('bol-total-aberto');if(taEl)taEl.textContent=moeda(totalAberto);
   const vEl=document.getElementById('bol-vencendo');if(vEl)vEl.textContent=moeda(vencendo);
 
@@ -11093,7 +11142,7 @@ function renderBoletos(){
       +'</div>'
       +'<div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0">'
       +'<button onclick="editarBoleto(\''+b.id+'\')" style="background:var(--bg2);border:none;border-radius:var(--radius-sm);padding:3px 8px;cursor:pointer;font-size:11px;color:var(--text2)">✏️</button>'
-      +'<button onclick="deletarBoleto(\''+b.id+'\')" style="background:var(--red-bg);border:none;border-radius:var(--radius-sm);padding:3px 8px;cursor:pointer;font-size:11px;color:var(--red)">✕</button>'
+      +'<button title="Excluir (ex.: boleto que não reconheço / golpe)" onclick="deletarBoleto(\''+b.id+'\')" style="background:var(--red-bg);border:none;border-radius:var(--radius-sm);padding:3px 8px;cursor:pointer;font-size:11px;color:var(--red)">✕</button>'
       +'</div>'
       +'</div></div>';
   }).join('');
