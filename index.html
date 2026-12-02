@@ -3337,6 +3337,7 @@ function setTab(t){
   if(titleEl)titleEl.textContent=TAB_LABELS[t]||t;
   // Salvar aba ativa
   localStorage.setItem('slj_aba_ativa', t);
+  window._tabGen=(window._tabGen||0)+1; // conta trocas de aba (evita o boot sobrescrever a escolha do usuário)
   if(t==='notas')     renderNotas();
   if(t==='compras')   renderComprasCartao();
   if(t==='dash')     {_atualizarLabelMes();renderDash();}
@@ -9495,12 +9496,14 @@ function iniciarSistema(){
   if(_cidUrl){window.history.replaceState({},'',location.pathname);_jaAbriu=_abrirCli();}
   if(finParcIds){setTab('financeiro');}
   const abaAtiva=_jaAbriu||finParcIds?'financeiro':(localStorage.getItem('slj_aba_ativa')||'dash');
+  const _gen0=window._tabGen||0;
   sincronizar().finally(()=>{
     document.getElementById('loading').classList.add('hidden');
     renderClienteList();
     atualizarBadges();
-    // Ir direto para a aba que estava ativa
-    if(_jaAbriu){ _abrirCli(); } else setTab(abaAtiva);
+    // Ir direto para a aba que estava ativa — mas só se o usuário não trocou de aba enquanto a sincronização rodava
+    if((window._tabGen||0)!==_gen0){ /* usuário já escolheu outra aba: respeita */ }
+    else if(_jaAbriu){ _abrirCli(); } else setTab(abaAtiva);
     if(finParcIds) renderFinanceiro();
     // Re-renderizar rota/dia após sync completa (pode ter novos pedidos de amanhã)
     if(document.getElementById('page-rota')?.classList.contains('active')) renderRota();
