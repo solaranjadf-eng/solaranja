@@ -449,7 +449,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-c</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-d</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2287,6 +2287,7 @@ textarea{height:74px}
       <div style="background:var(--bg2);border-radius:8px;padding:10px 12px 2px;margin-bottom:10px">
         <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:8px">O QUE GERAR NESTA COBRANÇA</div>
         <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:10px;cursor:pointer;text-transform:none;letter-spacing:normal;color:var(--text);font-weight:500"><input type="checkbox" id="cob-gerar-nf" checked onchange="cobDocsMudou()" style="width:16px;height:16px;accent-color:var(--orange)"> Gerar nota fiscal (NF-e)</label>
+        <div style="font-size:10.5px;color:var(--text3);margin:-4px 0 8px 24px">Desmarcado: se os pedidos já têm NF-e emitida, o PDF dela é anexado ao e-mail.</div>
         <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:10px;cursor:pointer;text-transform:none;letter-spacing:normal;color:var(--text);font-weight:500"><input type="checkbox" id="cob-gerar-boleto" checked onchange="cobDocsMudou()" style="width:16px;height:16px;accent-color:var(--orange)"> Gerar boleto (Banco do Brasil)</label>
         <div id="cob-docs-lembrado" style="font-size:11px;color:var(--text3);margin:-4px 0 8px">A escolha fica salva para este cliente.</div>
       </div>
@@ -11604,7 +11605,31 @@ async function executarCobranca(){
       cobSalvarLocal();cobPersistir();
       if(!fx.nfe.link)nfPend=true;
     }
-    if(!fx.nfe)cobPasso(0,'skip','Não gerar nota fiscal (desmarcado)');
+    // Sem gerar nota nova: se os pedidos já têm NF-e emitida (cobrança anterior), busca o PDF dela para anexar no e-mail
+    if(!fx.nfe&&enviar){
+      cobPasso(0,'run','Procurando a NF-e já emitida desses pedidos...');
+      const env=await sbGet('cobranca_envios','?order=created_at.desc&limit=500&select=id,pedidos_ids,status,nfe_id,nfe_numero,nfe_link');
+      const setIds=new Set(fx.pedIds.map(String));
+      const achadas=[];
+      (env||[]).forEach(e=>{
+        if(!e.nfe_numero||e.id===fx.id||['cancelado','erro'].includes(e.status))return;
+        if(!(e.pedidos_ids||[]).some(i=>setIds.has(String(i))))return;
+        if(!achadas.find(a=>a.numero===e.nfe_numero))achadas.push({numero:e.nfe_numero,id:e.nfe_id||null,link:e.nfe_link||null});
+      });
+      for(const a of achadas){
+        if(a.link)continue;
+        if(!a.id)throw new Error('A NF-e nº '+a.numero+' desses pedidos não tem o PDF salvo. Nada foi enviado. Gere o PDF no Bling ou marque "Gerar nota fiscal".');
+        const token=await blingGetToken();
+        if(!token)throw new Error('Bling não autorizado para buscar o PDF da NF-e nº '+a.numero+'. Clique em "Bling NF" no menu lateral, autorize e tente de novo. Nada foi enviado.');
+        const l=await cobBuscarLinkNF(token,a.id);
+        if(!l||!l.link)throw new Error('Não consegui buscar o PDF da NF-e nº '+a.numero+' no Bling (ela pode não estar emitida ainda). Nada foi enviado.');
+        a.link=l.link;
+        try{await sbPatch('cobranca_envios',`?nfe_numero=eq.${encodeURIComponent(a.numero)}`,{nfe_link:a.link});}catch(_){}
+      }
+      fx.nfeExist=achadas;cobSalvarLocal();
+    }
+    if(!fx.nfe&&fx.nfeExist&&fx.nfeExist.length)cobPasso(0,'ok','NF-e nº '+fx.nfeExist.map(a=>a.numero).join(', ')+' já emitida(s) — será anexada ao e-mail');
+    else if(!fx.nfe)cobPasso(0,'skip','Não gerar nota fiscal (desmarcado)');
     else if(nfPend)cobPasso(0,'wait','NF-e nº '+(fx.nfe.numero||'')+' criada no Bling — falta emitir lá');else cobPasso(0,'ok','NF-e nº '+(fx.nfe.numero||'')+(fx.nfe.link?' emitida':' criada no Bling'));
     // 2) Boleto
     passoAtual.i=1;fx.etapa='boleto';
@@ -11633,9 +11658,11 @@ async function executarCobranca(){
         :'\n\nValor total: '+moeda(fx.valor)+(fx.nfe&&fx.nfe.numero?'\nNF-e nº '+fx.nfe.numero:'');
       const anexos=[];
       if(fx.nfe&&fx.nfe.link)anexos.push({filename:'NF-e '+(fx.nfe.numero||''),url:fx.nfe.link});
+      if(!fx.nfe&&fx.nfeExist)fx.nfeExist.forEach(a=>{if(a.link)anexos.push({filename:'NF-e '+a.numero,url:a.link});});
       if(fx.boleto){const bp=gerarBoletoPDF(cli,fx.boleto,fx.valor,fx.vencStr,peds.map(p=>cobFmtData(p.data)).join(', '));anexos.push({filename:bp.filename,base64:bp.base64});}
       anexos.push({filename:ex.filename,base64:ex.base64});
-      const r=await cobChamarFn('enviar-cobranca',{para,assunto,texto:cobInserirPagamento(texto,bloco),anexos});
+      const nfExTxt=(!fx.nfe&&fx.nfeExist&&fx.nfeExist.length)?'\nNF-e nº '+fx.nfeExist.map(a=>a.numero).join(', '):'';
+      const r=await cobChamarFn('enviar-cobranca',{para,assunto,texto:cobInserirPagamento(texto,bloco+nfExTxt),anexos});
       if(!r.success) throw new Error('E-mail não enviado: '+(r.erro||'erro desconhecido'));
       cobPasso(3,'ok','Enviado para '+para+' ('+(r.anexos||[]).length+' anexos)');
       fx.status='ok';fx.erro=null;cobPersistir({enviado_em:new Date().toISOString()});
