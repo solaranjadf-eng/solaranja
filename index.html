@@ -449,7 +449,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-b</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2792,6 +2792,9 @@ textarea{height:74px}
 <div class="toast" id="toast"></div>
 
 <script>
+// Mostra na tela qualquer erro de JavaScript (antes os botões ficavam 'mortos' sem aviso)
+window.addEventListener('error',e=>{try{toast('⚠ Erro: '+(e.message||'desconhecido'))}catch(_){}});
+window.addEventListener('unhandledrejection',e=>{try{toast('⚠ Erro: '+((e.reason&&e.reason.message)||e.reason||'desconhecido'))}catch(_){}});
 // ── SUPABASE ───────────────────────────────────────────────────────────────
 const SB_URL='https://sbqzoljcohzaokkdtsaq.supabase.co/rest/v1';
 const SB_KEY='sb_publishable_Hey5dk7q7WHpgKhnmnte2g_X-jIbE83';
