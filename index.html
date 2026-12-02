@@ -449,7 +449,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-b</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-c</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -5121,7 +5121,7 @@ document.addEventListener('mousedown', function(e){
   }
 }, true);
 
-function renderDia(){
+function renderDia(_semBusca){
   const el=document.getElementById('pedidos-list');
   // Garantir data padrão = hoje
   const dataEl=document.getElementById('dia-data');
@@ -5139,14 +5139,14 @@ function renderDia(){
     pedidosOntem.filter(p=>p.data===dataSel).forEach(p=>{
       if(!lista.find(x=>x.id===p.id)) lista.push(p);
     });
-    // Buscar do banco sempre para garantir foto atualizada
-    sbGet('pedidos',`?data=eq.${dataSel}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,itens_troca`).then(dbP=>{
+    // Buscar do banco para garantir foto atualizada (uma vez por renderização)
+    if(_semBusca!==true) sbGet('pedidos',`?data=eq.${dataSel}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,itens_troca`).then(dbP=>{
       if(dbP&&dbP.length){
         if(!historico[dataSel]) historico[dataSel]=[];
         historico[dataSel]=(dbP||[]).map(mapPedido);
         // Não re-renderiza se modal estiver aberto ou se já mudou de data
         const dataAtual=document.getElementById('dia-data')?.value;
-        if(document.getElementById('modal-edit')?.style.display!=='flex' && dataAtual===dataSel) renderDia();
+        if(document.getElementById('modal-edit')?.style.display!=='flex' && dataAtual===dataSel) renderDia(true); // true = sem nova busca (antes: loop buscar→redesenhar, a tela piscava e os botões não respondiam)
       }
     }).catch(()=>{});
   }
