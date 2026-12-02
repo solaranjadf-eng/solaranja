@@ -449,7 +449,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-l</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-m</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -8028,7 +8028,7 @@ let cobradosMap={}, cobradosTs=0;
 function cobradoBadge(p){
   const c=cobradosMap[String(p.id)];if(!c)return '';
   const dt=c.data?new Date(c.data).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'';
-  return `<div title="Este pedido já entrou numa cobrança anterior" style="margin-top:4px;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px;white-space:nowrap">🧾 JÁ COBRADO${c.nfe&&c.nfe!=='manual'?' · NF '+c.nfe:''}${dt?' · '+dt:''}${c.manual?' · manual <a onclick="finDesmarcarCobrado(\''+p.id+'\')" title="Remover a marcação" style="cursor:pointer;margin-left:4px">✕</a>':''}</div>`;
+  return `<div title="Este pedido já entrou numa cobrança anterior" style="margin-top:4px;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px;white-space:nowrap">🧾 JÁ COBRADO${c.nfe&&c.nfe!=='manual'?' · NF '+c.nfe:''}${c.manual?'':(c.boleto?' · <span style="background:#DCFCE7;color:#166534;padding:0 4px;border-radius:3px">💲 BOLETO GERADO</span>':' · <span style="background:#92400E;color:#fff;padding:0 4px;border-radius:3px">⚠ SEM BOLETO</span>')}${dt?' · '+dt:''}${c.manual?' · manual <a onclick="finDesmarcarCobrado(\''+p.id+'\')" title="Remover a marcação" style="cursor:pointer;margin-left:4px">✕</a>':''}</div>`;
 }
 async function cobCarregarCobrados(forcar){
   if(!forcar&&Date.now()-cobradosTs<60000)return;
@@ -8038,7 +8038,7 @@ async function cobCarregarCobrados(forcar){
     const m={};
     (env||[]).forEach(e=>{
       if(!(e.nfe_numero||e.boleto_nosso_numero))return;
-      (e.pedidos_ids||[]).forEach(i=>{m[String(i)]={nfe:e.nfe_numero||'',data:e.enviado_em||e.created_at,envId:e.id,manual:e.status==='manual'};});
+      (e.pedidos_ids||[]).forEach(i=>{const o=m[String(i)]||{};const manual=e.status==='manual';m[String(i)]={nfe:e.nfe_numero||o.nfe||'',boleto:e.boleto_nosso_numero||o.boleto||'',data:e.enviado_em||e.created_at,envId:e.id,manual:manual&&!o.nfe&&!o.boleto&&!e.boleto_nosso_numero};});
     });
     const antes=JSON.stringify(cobradosMap);cobradosMap=m;
     if(antes!==JSON.stringify(m)){if(finCliSelecionado)renderExtratocliente();try{if(typeof renderFinanceiro==='function'&&document.getElementById('page-financeiro')&&document.getElementById('page-financeiro').classList.contains('active'))renderFinanceiro();}catch(e){}}
