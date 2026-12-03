@@ -288,6 +288,20 @@ a{color:var(--orange);text-decoration:none}
 .pc-foot.ok{background:#DCFCE7;color:#166534}.pc-foot.neg{background:#FEE2E2;color:#991B1B}
 .pc-foot span:first-child{font-size:11px;text-transform:uppercase;letter-spacing:.05em}
 .prod-lucro{color:#166534}.prod-prej{color:#991B1B}
+.fm-card{background:var(--white);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:14px}
+.fm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 14px;background:linear-gradient(90deg,#E8F5E9,#fff);border-bottom:1px solid var(--border);font-size:15px;font-weight:800}
+.fm-cl{font-size:12px;font-weight:700;color:#166534;background:#DCFCE7;border:1px solid #9FE0B4;border-radius:20px;padding:3px 10px}
+.fm-body{padding:10px 14px}
+.fm-row{display:grid;grid-template-columns:minmax(110px,2fr) 70px minmax(80px,1fr) minmax(80px,1fr) minmax(70px,.8fr) 28px;gap:6px;align-items:end;margin-bottom:6px}
+.fm-row label{display:block;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.fm-row input,.fm-row select{width:100%;min-width:0;padding:7px 8px;font-size:13px;border:1px solid var(--border2,#ddd);border-radius:8px;background:#fff}
+.fm-sub{font-size:13px;font-weight:700;padding:7px 4px;text-align:right;color:var(--text)}
+.fm-x{border:none;background:#FEE2E2;color:#991B1B;border-radius:8px;height:32px;cursor:pointer;font-weight:800}
+.fm-tams{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin-top:10px}
+.fm-tams div{background:var(--bg2,#F7F3EC);border-radius:8px;padding:6px 8px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase}
+.fm-tams b{display:block;font-size:13px;color:var(--text);margin-top:1px;text-transform:none}
+.fm-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:560px){.fm-row{grid-template-columns:1fr 1fr 1fr;}.fm-row>div:first-child{grid-column:1/-1}.fm-row .fm-x{grid-column:3}}
 #custos-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .custo-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:0;overflow:hidden}
 .custo-card-title{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:linear-gradient(90deg,#FEF0E3,#fff);border-bottom:1px solid var(--border);font-size:15px;font-weight:800;color:var(--text)}
@@ -477,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-c</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-d</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1202,6 +1216,7 @@ textarea{height:74px}
     <div class="card-title">Custo de Produção por Embalagem</div>
     <p style="font-size:12px;color:var(--text3);margin-bottom:10px">Preencha os custos de cada embalagem por sabor. O total é calculado automaticamente.</p>
     <div id="prod-sabor-sel" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"></div>
+    <div id="formula-card"></div>
     <div id="custos-form"></div>
     <button class="btn btn-outline btn-full" onclick="salvarCustos()" style="margin-top:8px">Salvar Custos</button>
   </div>
@@ -7467,6 +7482,76 @@ function _renderCustosCards(){
     </div>`;}).join('');
 }
 
+
+// ── FÓRMULA DO SUCO (custo de matéria-prima por litro) ─────────────────────
+function _fmDefault(s){
+  if(s==='laranja')return [{nome:'Laranja',unid:'kg',preco:0,qtd:0}];
+  return [{nome:'Polpa',unid:'kg',preco:0,qtd:0},{nome:'Fruta',unid:'kg',preco:0,qtd:0},{nome:'Açúcar',unid:'kg',preco:0,qtd:0},{nome:'Água',unid:'L',preco:0,qtd:0}];
+}
+function _fmGet(s){
+  if(!custos._formulas)custos._formulas={};
+  if(!custos._formulas[s])custos._formulas[s]={ings:_fmDefault(s)};
+  return custos._formulas[s];
+}
+function _fmCustoL(s){return _fmGet(s).ings.reduce((a,i)=>a+(parseFloat(i.preco)||0)*(parseFloat(i.qtd)||0),0);}
+function _fmEsc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function renderFormula(){
+  const el=document.getElementById('formula-card');if(!el)return;
+  const s=_prodSaborAtual,f=_fmGet(s);
+  const cl=_fmCustoL(s);
+  el.innerHTML=`<div class="fm-card">
+    <div class="fm-head"><span>🧪 Fórmula do suco — ${SL[s]||s} <span style="font-weight:500;font-size:11px;color:var(--text3)">(para 1 litro)</span></span><span class="fm-cl" id="fm-cl">Custo por litro: ${moeda(cl)}</span></div>
+    <div class="fm-body">
+      ${f.ings.map((i,n)=>`<div class="fm-row">
+        <div><label>Ingrediente</label><input value="${_fmEsc(i.nome)}" placeholder="Ex.: Polpa" onchange="fmSet(${n},'nome',this.value)"></div>
+        <div><label>Unidade</label><select onchange="fmSet(${n},'unid',this.value)">${['kg','L','g','ml','un'].map(u=>`<option${u===i.unid?' selected':''}>${u}</option>`).join('')}</select></div>
+        <div><label>Preço por ${_fmEsc(i.unid)} (R$)</label><input type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00" value="${i.preco||''}" oninput="fmSet(${n},'preco',this.value,true)" onchange="fmSet(${n},'preco',this.value)"></div>
+        <div><label>Qtd por litro (${_fmEsc(i.unid)})</label><input type="number" step="0.001" min="0" inputmode="decimal" placeholder="0" value="${i.qtd||''}" oninput="fmSet(${n},'qtd',this.value,true)" onchange="fmSet(${n},'qtd',this.value)"></div>
+        <div><label>Custo/L</label><div class="fm-sub" id="fm-sub-${n}">${moeda((parseFloat(i.preco)||0)*(parseFloat(i.qtd)||0))}</div></div>
+        <button class="fm-x" title="Remover" onclick="fmDel(${n})">✕</button>
+      </div>`).join('')}
+      <div class="fm-acts">
+        <button class="btn btn-outline" onclick="fmAdd()">＋ Ingrediente</button>
+        <button class="btn" onclick="fmAplicar()" style="background:var(--orange);color:#fff">Aplicar no custo das embalagens</button>
+      </div>
+      <div class="fm-tams" id="fm-tams"></div>
+      <p style="font-size:11px;color:var(--text3);margin-top:8px">Ex.: polpa a R$ 18,00/kg usando 0,3 kg por litro. O botão preenche a "Matéria-prima" de cada embalagem (custo por litro × litros da embalagem) e salva.</p>
+    </div></div>`;
+  fmTams();
+}
+function fmTams(){
+  const el=document.getElementById('fm-tams');if(!el)return;
+  const cl=_fmCustoL(_prodSaborAtual);
+  el.innerHTML=TAMS.map(t=>`<div>${TL[t]}<b>${moeda(cl*LITROS[t])}</b></div>`).join('');
+}
+function fmSet(n,campo,v,live){
+  const f=_fmGet(_prodSaborAtual);if(!f.ings[n])return;
+  f.ings[n][campo]=(campo==='nome'||campo==='unid')?v:(parseFloat(v)||0);
+  const cl=_fmCustoL(_prodSaborAtual);
+  const a=document.getElementById('fm-cl');if(a)a.textContent='Custo por litro: '+moeda(cl);
+  const i=f.ings[n];const b=document.getElementById('fm-sub-'+n);if(b)b.textContent=moeda((parseFloat(i.preco)||0)*(parseFloat(i.qtd)||0));
+  fmTams();
+  if(live)return;
+  if(campo==='unid')renderFormula();
+  fmSalvar();
+}
+function fmAdd(){_fmGet(_prodSaborAtual).ings.push({nome:'',unid:'kg',preco:0,qtd:0});renderFormula();fmSalvar();}
+function fmDel(n){_fmGet(_prodSaborAtual).ings.splice(n,1);renderFormula();fmSalvar();}
+function fmSalvar(){
+  lsave('slj_custos',custos);
+  sbUps('bling_tokens',[{id:4,access_token:JSON.stringify(custos),refresh_token:'custos_producao',expires_at:Date.now(),updated_at:new Date().toISOString()}]).catch(()=>{});
+}
+function fmAplicar(){
+  const s=_prodSaborAtual,cl=_fmCustoL(s);
+  if(!(cl>0)){toast('Preencha preço e quantidade dos ingredientes.');return;}
+  TAMS.forEach(t=>{
+    const key=s==='laranja'?t:precoKey(t,s);
+    const inp=document.getElementById('cmat-'+key);
+    if(inp){inp.value=(Math.round(cl*LITROS[t]*100)/100).toFixed(2);atualizarCustoTotal(key,s,t);}
+  });
+  salvarCustos();
+}
+
 function renderCustosForm(){
   // Render sabor selector
   const sel=document.getElementById('prod-sabor-sel');
@@ -7477,6 +7562,7 @@ function renderCustosForm(){
     }).join('');
   }
   _renderCustosCards();
+  try{renderFormula();}catch(e){}
 }
 
 function atualizarCustoTotal(key,s,t){
