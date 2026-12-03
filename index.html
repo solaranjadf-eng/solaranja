@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-e</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-f</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1765,6 +1765,18 @@ textarea{height:74px}
       <div class="stat-label">Custo total — mês</div>
       <div class="stat-val" id="lar-gasto-mes">R$ 0</div>
       <div class="stat-sub" id="lar-gasto-mes-sub"></div>
+    </div>
+  </div>
+  <div class="stats-row" style="margin-bottom:8px">
+    <div class="stat-card" style="background:#ECFDF5;border:1px solid #6EE7B7">
+      <div class="stat-label" style="color:#065F46" id="lar-lbl-jpago">✅ Já pago — mês</div>
+      <div class="stat-val" id="lar-ja-pago" style="color:#065F46">R$ 0</div>
+      <div class="stat-sub" id="lar-ja-pago-sub" style="color:#065F46"></div>
+    </div>
+    <div class="stat-card" style="background:#FEF2F2;border:1px solid #FCA5A5">
+      <div class="stat-label" style="color:#991B1B" id="lar-lbl-falta">⏳ Falta pagar — mês</div>
+      <div class="stat-val" id="lar-falta-pagar" style="color:#991B1B">R$ 0</div>
+      <div class="stat-sub" id="lar-falta-pagar-sub" style="color:#991B1B"></div>
     </div>
   </div>
   <div class="stats-row" style="margin-bottom:8px">
@@ -4316,6 +4328,17 @@ function renderLaranjas(){
   const sm=document.getElementById('lar-sacos-mes');
   if(sm) sm.textContent=sacosTotal;
   const gm=document.getElementById('lar-gasto-mes');if(gm)gm.textContent=moeda(gastoMes);
+  {
+    const pagoV=doFiltro.reduce((t,x)=>t+Math.min(x.total||0,x.pago?(x.total||0):(x.valorPago||0)),0);
+    const faltaV=Math.max(0,gastoMes-pagoV);
+    const abertas=doFiltro.filter(x=>(x.total||0)-(x.pago?(x.total||0):(x.valorPago||0))>0.005).length;
+    const per=larFiltro==='mes'?'mês':larFiltro==='mesant'?'mês anterior':larFiltro==='hoje'?'hoje':'total';
+    const _s=(i,v)=>{const e=document.getElementById(i);if(e)e.textContent=v};
+    _s('lar-ja-pago',moeda(pagoV));_s('lar-falta-pagar',moeda(faltaV));
+    _s('lar-lbl-jpago','✅ Já pago — '+per);_s('lar-lbl-falta','⏳ Falta pagar — '+per);
+    _s('lar-ja-pago-sub',gastoMes>0?Math.round(pagoV/gastoMes*100)+'% de '+moeda(gastoMes):'');
+    _s('lar-falta-pagar-sub',abertas?abertas+(abertas===1?' compra em aberto':' compras em aberto'):'Tudo pago');
+  }
   const pm=document.getElementById('lar-preço-med');if(pm)pm.textContent=moeda(preçoMed);
   const km=document.getElementById('lar-kg-mes');if(km)km.textContent=(sacosTotal*20)+' kg';
   const sp=document.getElementById('lar-sacos-pagos');if(sp)sp.textContent=sacosPagos;
