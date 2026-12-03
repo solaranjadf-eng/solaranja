@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-j</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-k</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -7542,14 +7542,14 @@ function renderFormula(){
   const s=_prodSaborAtual,f=_fmGet(s);
   const cl=_fmCustoL(s);
   el.innerHTML=`<div class="fm-card">
-    <div class="fm-head"><span>🧪 Fórmula do suco — ${SL[s]||s} <span style="font-weight:500;font-size:11px;color:var(--text3)">(para 1 litro)</span></span><span class="fm-cl" id="fm-cl">Custo por litro: ${moeda(cl)}</span></div>
+    <div class="fm-head"><span>🧪 Fórmula do suco — ${SL[s]||s} <span style="font-weight:500;font-size:11px;color:var(--text3)">(para 1 galão de 5 L)</span></span><span class="fm-cl" id="fm-cl">Custo do galão 5 L: ${moeda(cl)} · ${moeda(cl/5)}/L</span></div>
     <div class="fm-body">
       ${f.ings.map((i,n)=>`<div class="fm-row">
         <div><label>Ingrediente</label><input value="${_fmEsc(i.nome)}" placeholder="Ex.: Polpa" onchange="fmSet(${n},'nome',this.value)"></div>
         <div><label>Unidade</label><select onchange="fmSet(${n},'unid',this.value)">${['kg','L','g','ml','un'].map(u=>`<option${u===i.unid?' selected':''}>${u}</option>`).join('')}</select></div>
         <div><label>Preço por ${_fmEsc(i.unid)} (R$)</label><input type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00" value="${i.preco||''}" oninput="fmSet(${n},'preco',this.value,true)" onchange="fmSet(${n},'preco',this.value)"></div>
-        <div><label>Qtd por litro (${_fmEsc(i.unid)})</label><input type="number" step="0.001" min="0" inputmode="decimal" placeholder="0" value="${i.qtd||''}" oninput="fmSet(${n},'qtd',this.value,true)" onchange="fmSet(${n},'qtd',this.value)"></div>
-        <div><label>Custo/L</label><div class="fm-sub" id="fm-sub-${n}">${moeda((parseFloat(i.preco)||0)*(parseFloat(i.qtd)||0))}</div></div>
+        <div><label>Qtd por galão 5 L (${_fmEsc(i.unid)})</label><input type="number" step="0.001" min="0" inputmode="decimal" placeholder="0" value="${i.qtd||''}" oninput="fmSet(${n},'qtd',this.value,true)" onchange="fmSet(${n},'qtd',this.value)"></div>
+        <div><label>Custo (5 L)</label><div class="fm-sub" id="fm-sub-${n}">${moeda((parseFloat(i.preco)||0)*(parseFloat(i.qtd)||0))}</div></div>
         <button class="fm-x" title="Remover" onclick="fmDel(${n})">✕</button>
       </div>`).join('')}
       <div class="fm-acts">
@@ -7557,20 +7557,20 @@ function renderFormula(){
         <button class="btn" onclick="fmAplicar()" style="background:var(--orange);color:#fff">Aplicar no custo das embalagens</button>
       </div>
       <div class="fm-tams" id="fm-tams"></div>
-      <p style="font-size:11px;color:var(--text3);margin-top:8px">Ex.: polpa a R$ 18,00/kg usando 0,3 kg por litro. O botão preenche a "Matéria-prima" de cada embalagem (custo por litro × litros da embalagem) e salva.</p>
+      <p style="font-size:11px;color:var(--text3);margin-top:8px">Informe as quantidades para fazer 1 galão de 5 L. O botão coloca esse custo na "Matéria-prima" do galão de 5 L e distribui proporcionalmente (1 L = 1/5, 500 ml = 1/10…) nas demais embalagens, e salva.</p>
     </div></div>`;
   fmTams();
 }
 function fmTams(){
   const el=document.getElementById('fm-tams');if(!el)return;
   const cl=_fmCustoL(_prodSaborAtual);
-  el.innerHTML=TAMS.map(t=>`<div>${TL[t]}<b>${moeda(cl*LITROS[t])}</b></div>`).join('');
+  el.innerHTML=TAMS.map(t=>`<div>${TL[t]}<b>${moeda(cl*LITROS[t]/5)}</b></div>`).join('');
 }
 function fmSet(n,campo,v,live){
   const f=_fmGet(_prodSaborAtual);if(!f.ings[n])return;
   f.ings[n][campo]=(campo==='nome'||campo==='unid')?v:(parseFloat(v)||0);
   const cl=_fmCustoL(_prodSaborAtual);
-  const a=document.getElementById('fm-cl');if(a)a.textContent='Custo por litro: '+moeda(cl);
+  const a=document.getElementById('fm-cl');if(a)a.textContent='Custo do galão 5 L: '+moeda(cl)+' · '+moeda(cl/5)+'/L';
   const i=f.ings[n];const b=document.getElementById('fm-sub-'+n);if(b)b.textContent=moeda((parseFloat(i.preco)||0)*(parseFloat(i.qtd)||0));
   fmTams();
   if(live)return;
@@ -7589,7 +7589,7 @@ function fmAplicar(){
   TAMS.forEach(t=>{
     const key=s==='laranja'?t:precoKey(t,s);
     const inp=document.getElementById('cmat-'+key);
-    if(inp){inp.value=(Math.round(cl*LITROS[t]*100)/100).toFixed(2);atualizarCustoTotal(key,s,t);}
+    if(inp){inp.value=(Math.round(cl*LITROS[t]/5*100)/100).toFixed(2);atualizarCustoTotal(key,s,t);}
   });
   salvarCustos();
 }
