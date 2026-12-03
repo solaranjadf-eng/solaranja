@@ -271,7 +271,23 @@ label{font-size:11px;font-weight:600;color:var(--text3);display:block;margin-bot
 .meta-bar{background:var(--border);border-radius:2px;height:5px;overflow:hidden;margin-top:4px}
 .meta-fill{height:100%;background:var(--orange);border-radius:2px;transition:width .4s}
 a{color:var(--orange);text-decoration:none}
-.prod-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:11px;margin-bottom:7px}
+.prod-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:0;margin-bottom:10px;overflow:hidden}
+.pc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:linear-gradient(90deg,#FEF0E3,#fff);border-bottom:1px solid var(--border)}
+.pc-tam{font-size:16px;font-weight:800;color:var(--text)}
+.pc-vol{font-size:11px;color:var(--text3);margin-top:1px}
+.pc-un{font-size:26px;font-weight:800;color:var(--orange);line-height:1;text-align:right}
+.pc-un small{display:block;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+.pc-body{padding:12px 14px}
+.pc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.pc-box{background:var(--bg2,#F7F3EC);border-radius:8px;padding:8px 10px}
+.pc-box .k{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em}
+.pc-box .v{font-size:14px;font-weight:700;color:var(--text);margin-top:2px;white-space:nowrap}
+.pc-box .v small{font-size:10px;font-weight:600;color:var(--text3)}
+.pc-sec{font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px}
+.pc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;font-weight:800;font-size:14px}
+.pc-foot.ok{background:#DCFCE7;color:#166534}.pc-foot.neg{background:#FEE2E2;color:#991B1B}
+.pc-foot span:first-child{font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.prod-lucro{color:#166534}.prod-prej{color:#991B1B}
 .prod-label{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px}
 /* RANKING */
 .rank-item{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:6px;display:flex;align-items:center;gap:10px}
@@ -449,7 +465,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/02-m</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -7689,17 +7705,24 @@ function renderProducao(){
     const vendaUnit=(custos[t]&&custos[t].venda)||0;
     const custo=custoUnit*totais[t];
     const margem=rec-custo;
+    const lu=vendaUnit-custoUnit;
+    const pct=rec>0?Math.round(margem/rec*100):0;
     return`<div class="prod-card">
-      <div class="prod-tam">${TL[t]}</div>
-      <div class="prod-row"><span>Unidades a produzir</span><span><strong>${totais[t]}</strong> un.</span></div>
-      <div class="prod-row"><span>Volume total</span><span>${(totais[t]*LITROS[t]).toFixed(1)} L</span></div>
-      <div class="prod-row"><span>Receita</span><span>${moeda(rec)}</span></div>
-      ${custoUnit>0?`
-      <div class="prod-row"><span>Custo unitário</span><span>${moeda(custoUnit)}/un.</span></div>
-      ${vendaUnit>0?`<div class="prod-row"><span>Venda unitária</span><span>${moeda(vendaUnit)}/un.</span></div>
-      <div class="prod-row"><span>Lucro unitário</span><span class="${vendaUnit-custoUnit>=0?'prod-lucro':'prod-prej'}">${moeda(vendaUnit-custoUnit)}/un.</span></div>`:''}
-      <div class="prod-row"><span>Custo total</span><span>${moeda(custo)}</span></div>
-      <div class="prod-row total"><span>Margem total</span><span class="${margem>=0?'prod-lucro':'prod-prej'}">${moeda(margem)}</span></div>`:''}
+      <div class="pc-head">
+        <div><div class="pc-tam">${TL[t]}</div><div class="pc-vol">${(totais[t]*LITROS[t]).toFixed(1)} L no total</div></div>
+        <div class="pc-un">${totais[t]}<small>unidades</small></div>
+      </div>
+      <div class="pc-body">
+        <div class="pc-grid"><div class="pc-box"><div class="k">Receita</div><div class="v">${moeda(rec)}</div></div>
+        ${custoUnit>0?`<div class="pc-box"><div class="k">Custo total</div><div class="v">${moeda(custo)}</div></div>`:''}</div>
+        ${custoUnit>0?`<div class="pc-sec">Por unidade</div>
+        <div class="pc-grid">
+          <div class="pc-box"><div class="k">Custo</div><div class="v">${moeda(custoUnit)}</div></div>
+          ${vendaUnit>0?`<div class="pc-box"><div class="k">Venda</div><div class="v">${moeda(vendaUnit)}</div></div>
+          <div class="pc-box"><div class="k">Lucro</div><div class="v ${lu>=0?'prod-lucro':'prod-prej'}">${moeda(lu)}</div></div>`:''}
+        </div>`:''}
+      </div>
+      ${custoUnit>0?`<div class="pc-foot ${margem>=0?'ok':'neg'}"><span>Margem total</span><span>${moeda(margem)} <small style="font-weight:700;opacity:.8">(${pct}%)</small></span></div>`:''}
     </div>`;}).join('');
 }
 
