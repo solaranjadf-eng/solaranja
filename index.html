@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-g</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-h</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1288,24 +1288,28 @@ textarea{height:74px}
     </div>
     <div id="fin-cli-results" style="margin-bottom:12px"></div>
     <div id="fin-cli-extrato" style="display:none">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
         <div>
           <div style="font-size:15px;font-weight:700;color:var(--text)" id="fin-cli-nome"></div>
           <div style="font-size:12px;color:var(--text3)" id="fin-cli-cnpj"></div>
         </div>
-        <div style="display:flex;gap:8px">
-          <button class="btn btn-outline" style="height:34px;font-size:12px" onclick="gerarPDFCliente()">📄 PDF</button>
-          <button class="btn btn-outline" style="height:34px;font-size:12px;color:#25D366;border-color:#25D366" onclick="gerarTextoWhatsappCliente()">💬 WhatsApp</button>
-          <button class="btn btn-outline" style="height:34px;font-size:12px;color:#0066cc;border-color:#0066cc" onclick="emitirNFeCliente()">🧾 Emitir NF-e</button>
-          <button class="btn btn-outline" style="height:34px;font-size:12px;color:#ea4335;border-color:#ea4335" onclick="enviarEmailCliente()">📧 E-mail</button>
-          <button class="btn btn-outline" style="height:34px;font-size:12px;color:#f5a623;border-color:#f5a623" onclick="gerarBoletoBB()">🏦 Boleto BB</button>
-          <button class="btn btn-outline" style="height:34px;font-size:12px" onclick="cobBaixarDocs()">📥 Baixar NF-e, boleto e extrato</button>
-          <button class="btn btn-outline" style="height:34px;font-size:12px" onclick="cobEnviarSoNotas()">📧 Enviar só a(s) NF-e por e-mail</button>
-          <button class="btn btn-outline" style="height:34px;font-size:12px" onclick="cobEnviarGerados()">✉ Enviar e-mail (NF-e + boleto já gerados)</button>
-          <button class="btn btn-primary" style="height:34px;font-size:12px;background:#25D366;border-color:#25D366" onclick="cobWhatsapp()">💬 Cobrar no WhatsApp (extrato)</button>
-          <button class="btn btn-primary" style="height:34px;font-size:12px" onclick="abrirCobrancaAuto()">🚀 Cobrar: NF + Boleto + E-mail</button>
-          <button class="btn btn-outline" style="height:34px;font-size:12px" onclick="limparClienteFin()">✕ Fechar</button>
-        </div>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="limparClienteFin()">✕ Fechar</button>
+      </div>
+      <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Documentos</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="gerarPDFCliente()">📄 PDF</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#25D366;border-color:#25D366" onclick="gerarTextoWhatsappCliente()">💬 WhatsApp</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#0066cc;border-color:#0066cc" onclick="emitirNFeCliente()">🧾 Emitir NF-e</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#ea4335;border-color:#ea4335" onclick="enviarEmailCliente()">📧 E-mail</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#f5a623;border-color:#f5a623" onclick="gerarBoletoBB()">🏦 Boleto BB</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="cobBaixarDocs()">📥 Baixar NF-e, boleto e extrato</button>
+      </div>
+      <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Cobrança</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="cobEnviarSoNotas()">📧 Enviar só a(s) NF-e por e-mail</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="cobEnviarGerados()">✉ Enviar e-mail (NF-e + boleto já gerados)</button>
+        <button class="btn btn-primary" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;background:#25D366;border-color:#25D366" onclick="cobWhatsapp()">💬 Cobrar no WhatsApp (extrato)</button>
+        <button class="btn btn-primary" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="abrirCobrancaAuto()">🚀 Cobrar: NF + Boleto + E-mail</button>
       </div>
       <!-- Área WhatsApp -->
       <div id="wpp-area" style="display:none;margin-bottom:12px">
