@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-i</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-j</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1234,6 +1234,30 @@ textarea{height:74px}
     <div id="print-sabor-sel" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
     <div style="font-size:12px;color:var(--text2)">A tabela mostrará: embalagem, preço de venda e margem de lucro.</div>
   </div>
+  <!-- CONFIG BLING POR SABOR+TAMANHO -->
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-title">🏷️ Configuração NF-e — Código de barras por sabor</div>
+    <p style="font-size:11px;color:var(--text3);margin-bottom:10px">Configure o código de barras (EAN) e o nome do produto para cada combinação de sabor + embalagem. Usado na emissão de NF-e no Bling.</p>
+    <div id="bling-config-tabela"></div>
+    <div style="margin-top:10px;display:flex;gap:8px">
+      <button class="btn btn-orange" style="flex:1;height:36px;font-size:12px" onclick="salvarBlingConfig()">💾 Salvar configuração</button>
+    </div>
+    <p style="font-size:11px;color:var(--text3);margin-top:8px">⚠ Campos vazios usam o código/nome padrão da laranja para aquele tamanho.</p>
+  </div>
+
+  <!-- CÓDIGOS DE BARRAS EM STAND-BY -->
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-title">📦 Códigos de barras em stand-by (reserva)</div>
+    <p style="font-size:11px;color:var(--text3);margin-bottom:10px">Guarde aqui os códigos comprados a mais. Quando precisar, escolha o sabor + embalagem e clique em "Usar": o código vai para a configuração acima e sai da reserva.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <input type="text" id="ean-sb-cod" inputmode="numeric" maxlength="40" placeholder="Código de barras (EAN)" style="flex:2;min-width:180px;padding:9px;border:1px solid var(--border);border-radius:8px;font-size:13px">
+      <input type="text" id="ean-sb-obs" maxlength="80" placeholder="Observação (opcional)" style="flex:2;min-width:140px;padding:9px;border:1px solid var(--border);border-radius:8px;font-size:13px">
+      <button class="btn btn-orange" style="height:38px;font-size:12px" onclick="eanSbAdd()">＋ Guardar</button>
+    </div>
+    <div id="ean-standby-lista"></div>
+  </div>
+
+
 </main>
 
 <!-- FINANCEIRO -->
@@ -1989,29 +2013,6 @@ textarea{height:74px}
       <button class="btn btn-orange" style="height:36px;padding:0 14px;font-size:12px;white-space:nowrap" onclick="adicionarSabor()">+ Adicionar</button>
     </div>
     <p style="font-size:11px;color:var(--text3);margin-top:8px">⚠ Após adicionar um sabor, recarregue a página para que apareça nos pedidos.</p>
-  </div>
-
-  <!-- CONFIG BLING POR SABOR+TAMANHO -->
-  <div class="card" style="margin-bottom:14px">
-    <div class="card-title">🏷️ Configuração NF-e — Código de barras por sabor</div>
-    <p style="font-size:11px;color:var(--text3);margin-bottom:10px">Configure o código de barras (EAN) e o nome do produto para cada combinação de sabor + embalagem. Usado na emissão de NF-e no Bling.</p>
-    <div id="bling-config-tabela"></div>
-    <div style="margin-top:10px;display:flex;gap:8px">
-      <button class="btn btn-orange" style="flex:1;height:36px;font-size:12px" onclick="salvarBlingConfig()">💾 Salvar configuração</button>
-    </div>
-    <p style="font-size:11px;color:var(--text3);margin-top:8px">⚠ Campos vazios usam o código/nome padrão da laranja para aquele tamanho.</p>
-  </div>
-
-  <!-- CÓDIGOS DE BARRAS EM STAND-BY -->
-  <div class="card" style="margin-bottom:14px">
-    <div class="card-title">📦 Códigos de barras em stand-by (reserva)</div>
-    <p style="font-size:11px;color:var(--text3);margin-bottom:10px">Guarde aqui os códigos comprados a mais. Quando precisar, escolha o sabor + embalagem e clique em "Usar": o código vai para a configuração acima e sai da reserva.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-      <input type="text" id="ean-sb-cod" inputmode="numeric" maxlength="40" placeholder="Código de barras (EAN)" style="flex:2;min-width:180px;padding:9px;border:1px solid var(--border);border-radius:8px;font-size:13px">
-      <input type="text" id="ean-sb-obs" maxlength="80" placeholder="Observação (opcional)" style="flex:2;min-width:140px;padding:9px;border:1px solid var(--border);border-radius:8px;font-size:13px">
-      <button class="btn btn-orange" style="height:38px;font-size:12px" onclick="eanSbAdd()">＋ Guardar</button>
-    </div>
-    <div id="ean-standby-lista"></div>
   </div>
 
   <p class="sec-label">Clientes por faturamento</p>
@@ -3428,7 +3429,7 @@ function setTab(t){
   if(t==='dia')      {renderDia();fecharModal('edit');}
   if(t==='rota')     renderRota();
   if(t==='resumo')   {renderResumo();atualizarMeta();}
-  if(t==='producao') {renderProducao();}
+  if(t==='producao') {renderProducao();try{renderBlingConfigTabela();}catch(e){}}
   if(t==='financeiro'){
     const el=document.getElementById('fin-data');
     if(!el.value)el.value=hojeKey;
