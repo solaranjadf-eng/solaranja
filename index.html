@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-h</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-i</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2002,6 +2002,18 @@ textarea{height:74px}
     <p style="font-size:11px;color:var(--text3);margin-top:8px">⚠ Campos vazios usam o código/nome padrão da laranja para aquele tamanho.</p>
   </div>
 
+  <!-- CÓDIGOS DE BARRAS EM STAND-BY -->
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-title">📦 Códigos de barras em stand-by (reserva)</div>
+    <p style="font-size:11px;color:var(--text3);margin-bottom:10px">Guarde aqui os códigos comprados a mais. Quando precisar, escolha o sabor + embalagem e clique em "Usar": o código vai para a configuração acima e sai da reserva.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <input type="text" id="ean-sb-cod" inputmode="numeric" maxlength="40" placeholder="Código de barras (EAN)" style="flex:2;min-width:180px;padding:9px;border:1px solid var(--border);border-radius:8px;font-size:13px">
+      <input type="text" id="ean-sb-obs" maxlength="80" placeholder="Observação (opcional)" style="flex:2;min-width:140px;padding:9px;border:1px solid var(--border);border-radius:8px;font-size:13px">
+      <button class="btn btn-orange" style="height:38px;font-size:12px" onclick="eanSbAdd()">＋ Guardar</button>
+    </div>
+    <div id="ean-standby-lista"></div>
+  </div>
+
   <p class="sec-label">Clientes por faturamento</p>
   <div id="ranking-list"></div>
 
@@ -2878,7 +2890,7 @@ const sbDel=(t,q)=>sb('DELETE',t,null,q);
 const sbUps=async(t,b)=>{const r=await fetch(`${SB_URL}/${t}`,{method:'POST',headers:{...HDR,'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(b)});if(!r.ok){const e=await r.text();throw new Error(e);}const tx=await r.text();return tx?JSON.parse(tx):null;};
 
 // ── Sincronização dos dados de diaristas/mensalistas (antes ficavam só no navegador) ──
-const KV_KEYS=['slj_diaristas','slj_diaristas_dias','slj_diaristas_adiant','slj_mensalistas'];
+const KV_KEYS=['slj_diaristas','slj_diaristas_dias','slj_diaristas_adiant','slj_mensalistas','slj_ean_standby'];
 const kvEh=k=>KV_KEYS.includes(k)||/^slj_valor_imposto/.test(k);
 let kvPronto=false,kvPend=0;const kvT={};
 const _lsSet=Storage.prototype.setItem;
@@ -8826,7 +8838,57 @@ async function blingConfigSincronizar(){
     try{renderBlingConfigTabela();}catch(e){}
   }catch(e){console.warn('[bling config sync]',e);}
 }
+
+// ── CÓDIGOS DE BARRAS EM STAND-BY ──────────────────────────────────────────
+function eanSbGet(){try{return JSON.parse(localStorage.getItem('slj_ean_standby')||'[]')||[];}catch(e){return [];}}
+function eanSbSet(l){localStorage.setItem('slj_ean_standby',JSON.stringify(l));}
+function eanSbAdd(){
+  const c=(document.getElementById('ean-sb-cod').value||'').replace(/\s+/g,'');
+  const o=(document.getElementById('ean-sb-obs').value||'').trim();
+  if(!c){toast('Digite o código de barras.');return;}
+  const l=eanSbGet();
+  if(l.some(x=>x.codigo===c)){toast('Esse código já está em stand-by.');return;}
+  const cfg=getBlingConfig();const uso=Object.keys(cfg).find(k=>cfg[k].codigo===c);
+  if(uso){toast('⚠ Esse código já está em uso em '+uso.replace('__',' · ')+'.');return;}
+  l.push({id:Date.now().toString(),codigo:c,obs:o,data:hojeKey});
+  eanSbSet(l);document.getElementById('ean-sb-cod').value='';document.getElementById('ean-sb-obs').value='';
+  renderEanStandby();toast('✓ Código guardado em stand-by.');
+}
+function eanSbDel(id){
+  confirmarSLJ('Remover este código da reserva?','Remover').then(ok=>{if(!ok)return;eanSbSet(eanSbGet().filter(x=>x.id!==id));renderEanStandby();});
+}
+async function eanSbUsar(id){
+  const sel=document.getElementById('ean-sb-dest-'+id);const key=sel&&sel.value;
+  if(!key){toast('Escolha o sabor e a embalagem.');return;}
+  const l=eanSbGet();const it=l.find(x=>x.id===id);if(!it)return;
+  const cfg=getBlingConfig();const atual=cfg[key]&&cfg[key].codigo;
+  const [sid,t]=key.split('__');const sb=(_saboresList.find(x=>x.id===sid)||{}).nome||sid;
+  let devolve=false;
+  if(atual){
+    const ok=await confirmarSLJ('"'+sb+' '+TL[t]+'" já tem o código '+atual+'. Trocar por '+it.codigo+'? O código antigo volta para a reserva.','Trocar');
+    if(!ok)return;devolve=true;
+  }
+  if(!cfg[key])cfg[key]={};
+  cfg[key].codigo=it.codigo;saveBlingConfig(cfg);
+  let nl=l.filter(x=>x.id!==id);
+  if(devolve)nl.push({id:Date.now().toString(),codigo:atual,obs:'Era de '+sb+' '+TL[t],data:hojeKey});
+  eanSbSet(nl);
+  renderBlingConfigTabela();toast('✓ Código aplicado em '+sb+' · '+TL[t]+'.');
+}
+function renderEanStandby(){
+  const el=document.getElementById('ean-standby-lista');if(!el)return;
+  const l=eanSbGet();
+  if(!l.length){el.innerHTML='<p style="font-size:12px;color:var(--text3)">Nenhum código em reserva.</p>';return;}
+  const opts='<option value="">Usar em…</option>'+_saboresList.filter(x=>x.id!=='laranja').map(sb=>'<optgroup label="'+String(sb.nome).replace(/</g,'&lt;')+'">'+TAMS.map(t=>'<option value="'+sb.id+'__'+t+'">'+sb.nome+' · '+TL[t]+'</option>').join('')+'</optgroup>').join('');
+  el.innerHTML=l.map(x=>`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;background:var(--bg)">
+    <div style="flex:1;min-width:170px"><div style="font-family:monospace;font-size:14px;font-weight:700">${String(x.codigo).replace(/</g,'&lt;')}</div><div style="font-size:11px;color:var(--text3)">${String(x.obs||'').replace(/</g,'&lt;')}${x.obs?' · ':''}guardado em ${String(x.data||'').split('-').reverse().join('/')}</div></div>
+    <select id="ean-sb-dest-${x.id}" style="padding:7px;border:1px solid var(--border);border-radius:8px;font-size:12px;max-width:190px">${opts}</select>
+    <button class="btn btn-orange" style="height:32px;font-size:12px" onclick="eanSbUsar('${x.id}')">Usar</button>
+    <button class="btn btn-outline" style="height:32px;font-size:12px;color:#991B1B" onclick="eanSbDel('${x.id}')">✕</button>
+  </div>`).join('');
+}
 function renderBlingConfigTabela(){
+  try{renderEanStandby();}catch(e){}
   const el=document.getElementById('bling-config-tabela');
   if(!el)return;
   const cfg=getBlingConfig();
