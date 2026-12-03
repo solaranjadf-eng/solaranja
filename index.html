@@ -465,7 +465,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-a</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-b</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1166,10 +1166,6 @@ textarea{height:74px}
 
 <!-- PRODUÇÃO -->
 <main class="page" id="page-producao">
-  <div class="card" style="background:var(--text);color:white;margin-bottom:14px">
-    <div class="stat-label" style="color:rgba(255,255,255,.6)">Ordem de produção</div>
-    <div style="font-size:13px;margin-top:8px;color:rgba(255,255,255,.8)" id="prod-resumo-topo"></div>
-  </div>
 
   <!-- Seletor de data para imprimir -->
   <div class="card" style="margin-bottom:12px">
@@ -7693,7 +7689,7 @@ function renderProducao(){
   const trec=pedsProd.reduce((s,p)=>s+p.total,0);
   const tcusto=TAMS.reduce((s,t)=>s+getCustoTotal(t)*totais[t],0);
   const margem=trec-tcusto;
-  document.getElementById('prod-resumo-topo').innerHTML=
+  const _rt=document.getElementById('prod-resumo-topo');if(_rt)_rt.innerHTML=
     `${tqtd} garrafas · ${tlit.toFixed(1)} L · Faturamento: ${moeda(trec)}`+
     (tcusto>0?` · Custo: ${moeda(tcusto)} · <span style="color:${margem>=0?'#9FE0B4':'#F0997B'}">${margem>=0?'Lucro':'Prejuízo'}: ${moeda(Math.abs(margem))}</span>`:'');
   const el=document.getElementById('prod-grid');
