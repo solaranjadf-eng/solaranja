@@ -288,6 +288,18 @@ a{color:var(--orange);text-decoration:none}
 .pc-foot.ok{background:#DCFCE7;color:#166534}.pc-foot.neg{background:#FEE2E2;color:#991B1B}
 .pc-foot span:first-child{font-size:11px;text-transform:uppercase;letter-spacing:.05em}
 .prod-lucro{color:#166534}.prod-prej{color:#991B1B}
+#custos-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.custo-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:0;overflow:hidden}
+.custo-card-title{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:linear-gradient(90deg,#FEF0E3,#fff);border-bottom:1px solid var(--border);font-size:15px;font-weight:800;color:var(--text)}
+.custo-total-badge{font-size:11px;font-weight:700;color:var(--od,#9A3412);background:#FEF0E3;border:1px solid #F9D4AF;border-radius:20px;padding:2px 9px}
+.custo-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 14px 4px}
+.custo-card .pfw{margin:0;min-width:0}
+.custo-card .pfw label{display:block;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.custo-card .pfw input{width:100%;min-width:0;text-align:left;padding:8px 9px;font-size:14px}
+.custo-soma{display:flex;justify-content:space-between;align-items:center;margin:8px 14px 0;padding:8px 10px;background:var(--bg2,#F7F3EC);border-radius:8px;font-size:12px;font-weight:600;color:var(--text2)}
+.custo-soma span:last-child{font-size:15px;font-weight:800;color:var(--text)}
+.custo-card>div[style*="grid-template-columns:1fr 1fr"]{padding:0 14px 14px}
+@media(max-width:420px){.custo-row{grid-template-columns:1fr 1fr 1fr;gap:6px}.custo-card .pfw input{padding:7px 6px;font-size:13px}}
 .prod-label{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px}
 /* RANKING */
 .rank-item{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:6px;display:flex;align-items:center;gap:10px}
@@ -465,7 +477,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-b</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-c</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
