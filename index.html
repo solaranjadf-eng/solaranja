@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-f</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-g</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1487,6 +1487,7 @@ textarea{height:74px}
         <div id="edit-cob-venc" style="font-size:12px;color:var(--text3)">Preencha os dias acima.</div>
         <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;text-transform:none;letter-spacing:0;font-weight:500;cursor:pointer"><input type="checkbox" id="edit-cob-periodo" style="width:16px;height:16px;accent-color:var(--orange)"> Cobrar só os pedidos do período de cada ciclo (ex.: dia 15 = pedidos do dia 1 ao 15; dia 30 = do dia 16 ao fim do mês)</label>
       </div>
+      <div class="form-group"><label>Cliente vinculado (abre os pedidos)</label><select id="edit-cob-cli" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px"></select></div>
       <div class="form-group"><label>Observação</label><input type="text" id="edit-cob-obs" placeholder="Observação..." style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"></div>
       <button class="btn btn-primary btn-full" onclick="salvarEdicaoCobranca()">Salvar</button>
     </div>
@@ -7217,7 +7218,7 @@ function cobAcharCliente(nome,clienteId){
 }
 function _nomeFinLink(c){
   const cli=cobAcharCliente(c.nome,c.clienteId);
-  if(!cli)return c.nome;
+  if(!cli)return `<a href="#" draggable="false" onclick="editarClienteCobranca('${c.id}');return false" title="Sem cliente vinculado — clique para vincular" style="color:#B45309;text-decoration:underline dotted;text-underline-offset:3px">🔗 ${c.nome}</a>`;
   return `<a href="${location.pathname}?cliente=${encodeURIComponent(cli.id)}" target="_blank" rel="noopener" draggable="false" title="Abrir financeiro deste cliente" style="color:inherit;text-decoration:underline dotted;text-underline-offset:3px">${c.nome} ↗</a>`;
 }
 function renderCobrancas(){
@@ -14135,6 +14136,8 @@ function editarClienteCobranca(id){
   document.getElementById('edit-cob-email').value=c.email||'';
   document.getElementById('edit-cob-dias').value=(c.diasVencimento||[c.diaVencimento]).filter(Boolean).join(', ');
   document.getElementById('edit-cob-obs').value=c.obs||'';
+  {const sel=document.getElementById('edit-cob-cli');const at=cobAcharCliente(c.nome,c.clienteId);
+   sel.innerHTML='<option value="">— sem vínculo —</option>'+[...clientes].sort((x,y)=>String(x.nome).localeCompare(String(y.nome))).map(k=>`<option value="${k.id}"${at&&String(at.id)===String(k.id)?' selected':''}>${String(k.apelido||k.nome).replace(/</g,'&lt;')}</option>`).join('');}
   document.getElementById('edit-cob-periodo').checked=!!c.periodoCiclo;
   renderEditCobVenc();
   document.getElementById('modal-editar-cob').style.display='flex';
@@ -14153,8 +14156,9 @@ function salvarEdicaoCobranca(){
   c.diaVencimento=dias[0]||null;
   c.vencRegras=cobColetarRegras([...new Set(dias)]);
   c.periodoCiclo=!!document.getElementById('edit-cob-periodo').checked;
+  c.clienteId=document.getElementById('edit-cob-cli').value||null;
   salvarCobrancasExtra();
-  sbUps('cobrancas',[{id:c.id,nome:c.nome,email:c.email,ativo:true}]).catch(()=>{});
+  sbUps('cobrancas',[{id:c.id,nome:c.nome,email:c.email,ativo:true,cliente_id:c.clienteId}]).catch(()=>{});
   document.getElementById('modal-editar-cob').style.display='none';
   renderCobrancas();
   verificarAlertasVencimento();
