@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/04-a</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/04-b</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -9739,8 +9739,9 @@ function iniciarSistema(){
     // Trocar code por token automaticamente
     // troca o código pelo acesso, guardado só no servidor (vale para todos os aparelhos)
     blingTrocarCode(blingCode).then(d=>{
-      if(d.autenticado){console.log('✓ Bling autorizado no servidor');try{toast('✓ Bling autorizado! Vale para todos os aparelhos.');}catch(e){}}
-    }).catch(()=>{});
+      if(d.autenticado){console.log('✓ Bling autorizado no servidor');setTimeout(()=>{try{toast('✓ Bling autorizado! Vale para todos os aparelhos.');}catch(e){}},1500);}
+      else setTimeout(()=>{try{alert('O Bling não autorizou:\n'+(d.erro||'erro desconhecido')+'\n\nClique em "Bling NF" e tente de novo.');}catch(e){}},1500);
+    }).catch(e=>setTimeout(()=>{try{alert('Não consegui falar com o servidor para autorizar o Bling: '+(e.message||e));}catch(_){}},1500));
   }
   clientes=load('slj_cli_bk',CLIENTES_PADRAO);
   pedidos=load('slj_ped_bk',[]).filter(p=>p.data===hojeKey);
