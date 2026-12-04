@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/03-k</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/04-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -13827,19 +13827,9 @@ async function blingTrocarCode(code){
 async function blingAuth(){
   const token=await blingGetToken();
   if(token){toast('✓ Bling já autorizado (vale para todos os aparelhos).');return;}
-  window.open('https://www.bling.com.br/Api/v3/oauth/authorize?response_type=code&client_id=017840c85f70865a76ae30219d7d8f4e345b1302&state=solaranja','_blank');
-  toast('Autorize no Bling — quando redirecionar copie a URL e cole aqui');
-  setTimeout(()=>{
-    const code=prompt('Cole a URL completa após autorizar:');
-    if(!code) return;
-    const match=code.match(/[?&]code=([^&]+)/);
-    const c=match?match[1]:code.trim();
-    if(!c){toast('Code não encontrado.');return;}
-    blingTrocarCode(c).then(d=>{
-      if(d.autenticado)toast('✓ Bling autorizado! Vale para todos os aparelhos.');
-      else toast('Erro: '+(d.erro||JSON.stringify(d)));
-    });
-  },3000);
+  toast('Abrindo o Bling para autorizar…');
+  // mesma aba: depois de autorizar, o Bling volta para o sistema e o código é trocado automaticamente
+  location.href='https://www.bling.com.br/Api/v3/oauth/authorize?response_type=code&client_id=017840c85f70865a76ae30219d7d8f4e345b1302&state=solaranja';
 }
 
 async function importarIEsBling(){
