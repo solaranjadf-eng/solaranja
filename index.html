@@ -1379,6 +1379,17 @@ textarea{height:74px}
         <div class="stat-card"><div class="stat-label">Total</div><div class="stat-val" id="fin-cli-total">R$ 0</div></div>
         <div class="stat-card"><div class="stat-label">A receber</div><div class="stat-val orange" id="fin-cli-debito">R$ 0</div></div>
       </div>
+      <div class="card" style="margin-bottom:12px;background:#FFFBEB;border:1px solid #FCD34D">
+        <div style="font-weight:800;font-size:13px;color:#92400E;margin-bottom:2px">➕ Valor residual (saldo de cobrança anterior)</div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Quando o cliente paga só uma parte, lance aqui o que ficou faltando. Na hora de cobrar você escolhe incluir esse valor no boleto.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input type="number" id="fin-res-valor" step="0.01" min="0" inputmode="decimal" placeholder="R$ 0,00" style="width:130px;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-weight:700">
+          <input type="text" id="fin-res-obs" maxlength="80" placeholder="Observação (ex.: restante do pedido 7396)" style="flex:1;min-width:180px;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:13px">
+          <button class="btn btn-orange" style="height:36px;font-size:12px" onclick="residualSalvar()">Salvar</button>
+          <button class="btn btn-outline" style="height:36px;font-size:12px" onclick="residualLimpar()">Zerar</button>
+        </div>
+        <div id="fin-res-info" style="font-size:12px;font-weight:700;color:#92400E;margin-top:6px"></div>
+      </div>
       <div id="fin-cli-pedidos"></div>
     </div>
   </div>
@@ -2402,6 +2413,7 @@ textarea{height:74px}
         <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:10px;cursor:pointer;text-transform:none;letter-spacing:normal;color:var(--text);font-weight:500"><input type="checkbox" id="cob-gerar-boleto" checked onchange="cobDocsMudou()" style="width:16px;height:16px;accent-color:var(--orange)"> Gerar boleto (Banco do Brasil)</label>
         <div id="cob-docs-lembrado" style="font-size:11px;color:var(--text3);margin:-4px 0 8px">A escolha fica salva para este cliente.</div>
       </div>
+      <label id="cob-res-wrap" style="display:none;align-items:center;gap:8px;text-transform:none;letter-spacing:normal;font-weight:500;color:var(--text);font-size:12px;margin-bottom:10px;cursor:pointer;background:#FFFBEB;border:1px solid #FCD34D;border-radius:8px;padding:8px 10px"><input type="checkbox" id="cob-res" checked style="width:16px;height:16px;accent-color:var(--orange)"> <span id="cob-res-txt"></span></label>
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:10px;cursor:pointer"><input type="checkbox" id="cob-enviar" checked style="width:16px;height:16px;accent-color:var(--orange)"> Enviar o e-mail automaticamente ao cliente (com NF-e, boleto e extrato em anexo)</label>
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:10px;cursor:pointer"><input type="checkbox" id="cob-anexar-nf" checked style="width:16px;height:16px;accent-color:var(--orange)"> Anexar o PDF da NF-e (o sistema espera a nota ser emitida no Bling)</label>
     </div>
@@ -2924,7 +2936,7 @@ const sbDel=(t,q)=>sb('DELETE',t,null,q);
 const sbUps=async(t,b)=>{const r=await fetch(`${SB_URL}/${t}`,{method:'POST',headers:{...HDR,'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(b)});if(!r.ok){const e=await r.text();throw new Error(e);}const tx=await r.text();return tx?JSON.parse(tx):null;};
 
 // ── Sincronização dos dados de diaristas/mensalistas (antes ficavam só no navegador) ──
-const KV_KEYS=['slj_diaristas','slj_diaristas_dias','slj_diaristas_adiant','slj_mensalistas','slj_ean_standby'];
+const KV_KEYS=['slj_diaristas','slj_diaristas_dias','slj_diaristas_adiant','slj_mensalistas','slj_ean_standby','slj_residuais'];
 const kvEh=k=>KV_KEYS.includes(k)||/^slj_valor_imposto/.test(k);
 let kvPronto=false,kvPend=0;const kvT={};
 const _lsSet=Storage.prototype.setItem;
@@ -8356,6 +8368,7 @@ function renderExtratocliente(){
   const debito = pedsCli.filter(p=>p.entregue&&!p.pago&&!p.troca&&!p.parceria).reduce((s,p)=>s+p.total,0);
   document.getElementById('fin-cli-total').textContent = moeda(totalGeral);
   document.getElementById('fin-cli-debito').textContent = moeda(debito);
+  try{residualRender();}catch(e){}
 
   const el = document.getElementById('fin-cli-pedidos');
   if(!pedsCli.length){
@@ -11723,6 +11736,27 @@ async function cobBuscarInterrompida(cli,pedIds,valor,vencStr){
       extrato:null,passos:[],status:e.status||'nfe_ok',etapa:e.etapa||'',para:e.email_para||cli.email||''};
   }catch(er){console.warn('[cobranca interrompida]',er);return null;}
 }
+// ── VALOR RESIDUAL por cliente (saldo parcial de cobranças anteriores) ──────
+function residualGet(cliId){try{const m=JSON.parse(localStorage.getItem('slj_residuais')||'{}')||{};const r=m[String(cliId)];return r&&Number(r.valor)>0?{valor:Math.round(Number(r.valor)*100)/100,obs:r.obs||''}:{valor:0,obs:''};}catch(e){return {valor:0,obs:''};}}
+function residualSet(cliId,valor,obs){
+  let m={};try{m=JSON.parse(localStorage.getItem('slj_residuais')||'{}')||{};}catch(e){}
+  if(valor>0)m[String(cliId)]={valor:Math.round(valor*100)/100,obs:obs||''};else delete m[String(cliId)];
+  localStorage.setItem('slj_residuais',JSON.stringify(m));
+}
+function residualRender(){
+  const v=document.getElementById('fin-res-valor');if(!v||!finCliSelecionado)return;
+  const r=residualGet(finCliSelecionado.id);
+  v.value=r.valor>0?r.valor:'';document.getElementById('fin-res-obs').value=r.obs;
+  const i=document.getElementById('fin-res-info');if(i)i.textContent=r.valor>0?'Residual lançado: '+moeda(r.valor)+' — será oferecido na próxima cobrança.':'';
+}
+function residualSalvar(){
+  if(!finCliSelecionado)return;
+  const v=parseFloat(document.getElementById('fin-res-valor').value)||0;
+  residualSet(finCliSelecionado.id,v,(document.getElementById('fin-res-obs').value||'').trim());
+  residualRender();toast(v>0?'✓ Residual de '+moeda(v)+' salvo.':'Residual zerado.');
+}
+function residualLimpar(){if(!finCliSelecionado)return;residualSet(finCliSelecionado.id,0,'');residualRender();toast('Residual zerado.');}
+
 async function abrirCobrancaAuto(){
   if(!finCliSelecionado){toast('Selecione um cliente primeiro.');return;}
   const cli=finCliSelecionado;
@@ -11751,6 +11785,9 @@ async function abrirCobrancaAuto(){
    if(pr){document.getElementById('cob-gerar-nf').checked=pr.nf!==false;document.getElementById('cob-gerar-boleto').checked=pr.bol!==false;}
    if(av)av.innerHTML=pr?'↩ Usando a escolha salva para este cliente (mude se precisar; a nova escolha fica salva).':'A escolha fica salva para este cliente.';}
   cobDocsMudou(true);
+  {const r=residualGet(cli.id),w=document.getElementById('cob-res-wrap');
+   if(w){w.style.display=r.valor>0?'flex':'none';document.getElementById('cob-res').checked=true;
+    document.getElementById('cob-res-txt').innerHTML='Incluir o <strong>valor residual de '+moeda(r.valor)+'</strong> no boleto'+(r.obs?' ('+cobEsc(r.obs)+')':'')+' — boleto total: <strong>'+moeda(valor+r.valor)+'</strong>';}}
   document.getElementById('cob-resumo').innerHTML=`<strong>${cobEsc(cli.apelido||cli.nome)}</strong> · CNPJ ${cobEsc(cli.cnpj||'—')}<br>${peds.length} pedido(s): ${peds.map(p=>cobFmtData(p.data)+(p.numeroPedido?' (nº '+p.numeroPedido+')':'')).join(', ')}<br>Total: <strong>${moeda(valor)}</strong> · Vencimento do boleto: <strong>${cobFx.vencStr}</strong> · 1 NF-e com todos os pedidos${(()=>{const cc=cobCicloAtual(cli);return cc&&(cc.periodo||cc.temRegra)?'<br>📅 Ciclo dia '+cc.dia+(cc.periodo?' · pedidos de '+cobDataBR(cc.ini)+' a '+cobDataBR(cc.fim):'')+(cc.temRegra?' · vencimento pela regra do cliente':''):'';})()}`;
   document.getElementById('cob-erro').style.display='none';
   document.getElementById('cob-final').style.display='none';
@@ -12107,6 +12144,8 @@ async function executarCobranca(){
   const gerarNF=document.getElementById('cob-gerar-nf').checked;
   const gerarBol=document.getElementById('cob-gerar-boleto').checked;
   cobDocsPrefsSalvar(cli.id,gerarNF,gerarBol);
+  { const _r=residualGet(cli.id); const _c=document.getElementById('cob-res'); if(!fx.boleto) fx.residual=(_r.valor>0&&_c&&_c.checked&&gerarBol)?_r.valor:0; fx.residualObs=_r.obs; }
+  const valBol=Math.round((fx.valor+(fx.residual||0))*100)/100;
   const para=emailsLista(document.getElementById('cob-para').value).join(' ');
   const assunto=(document.getElementById('cob-assunto').value||'').trim();
   const texto=document.getElementById('cob-texto').value||'';
@@ -12202,8 +12241,9 @@ async function executarCobranca(){
     passoAtual.i=1;fx.etapa='boleto';
     if(gerarBol&&!fx.boleto){
       cobPasso(1,'run','Gerando boleto...');
-      fx.boleto=await cobBoleto(cli,peds,fx.valor,fx.vencStr);
+      fx.boleto=await cobBoleto(cli,peds,valBol,fx.vencStr);
       fx.status='boleto_ok';cobSalvarLocal();cobPersistir();
+      if(fx.residual>0){residualSet(cli.id,0,'');try{residualRender();}catch(e){}}  // residual já embutido no boleto: zera para não cobrar duas vezes
     }
     if(fx.boleto)cobPasso(1,'ok','Nosso nº '+fx.boleto.nossoNum+' · vence '+fx.vencStr);
     else cobPasso(1,'skip','Não gerar boleto (desmarcado)');
@@ -12221,12 +12261,12 @@ async function executarCobranca(){
     if(enviar){
       cobPasso(3,'run','Enviando para '+para+'...');
       const bloco=fx.boleto
-        ?'\n\nDados do pagamento:\nVencimento: '+fx.vencStr+'\nValor: '+moeda(fx.valor)+(fx.boleto.linha?'\nLinha digitável: '+fx.boleto.linha:'')+(fx.boleto.pix?'\nPIX: '+fx.boleto.pix:'')+(fx.nfe&&fx.nfe.numero?'\nNF-e nº '+fx.nfe.numero:'')
+        ?'\n\nDados do pagamento:\nVencimento: '+fx.vencStr+(fx.residual>0?'\nPedidos: '+moeda(fx.valor)+'\nSaldo residual anterior: '+moeda(fx.residual)+(fx.residualObs?' ('+fx.residualObs+')':''):'')+'\nValor: '+moeda(valBol)+(fx.boleto.linha?'\nLinha digitável: '+fx.boleto.linha:'')+(fx.boleto.pix?'\nPIX: '+fx.boleto.pix:'')+(fx.nfe&&fx.nfe.numero?'\nNF-e nº '+fx.nfe.numero:'')
         :'\n\nValor total: '+moeda(fx.valor)+(fx.nfe&&fx.nfe.numero?'\nNF-e nº '+fx.nfe.numero:'');
       const anexos=[];
       if(fx.nfe&&fx.nfe.link)anexos.push({filename:'NF-e '+(fx.nfe.numero||''),url:fx.nfe.link});
       if(!fx.nfe&&fx.nfeExist)fx.nfeExist.forEach(a=>{if(a.link)anexos.push({filename:'NF-e '+a.numero,url:a.link});});
-      if(fx.boleto){const bp=gerarBoletoPDF(cli,fx.boleto,fx.valor,fx.vencStr,peds.map(p=>cobFmtData(p.data)).join(', '));anexos.push({filename:bp.filename,base64:bp.base64});}
+      if(fx.boleto){const bp=gerarBoletoPDF(cli,fx.boleto,valBol,fx.vencStr,peds.map(p=>cobFmtData(p.data)).join(', ')+(fx.residual>0?' + saldo residual anterior':''));anexos.push({filename:bp.filename,base64:bp.base64});}
       anexos.push({filename:ex.filename,base64:ex.base64});
       const nfExTxt=(!fx.nfe&&fx.nfeExist&&fx.nfeExist.length)?'\nNF-e nº '+fx.nfeExist.map(a=>a.numero).join(', '):'';
       const r=await cobChamarFn('enviar-cobranca',{para,assunto,texto:cobInserirPagamento(texto,bloco+nfExTxt),anexos});
