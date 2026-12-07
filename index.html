@@ -11056,7 +11056,7 @@ async function renderAlertaCobranca(){
       dias.forEach(d=>{
         const alvo=Math.min(d,ultimo);
         const falta=alvo-dia;
-        if(falta>=0&&falta<=2)itens.push({c,dia:alvo,falta});
+        if(falta>=0&&falta<=3)itens.push({c,dia:alvo,falta});
       });
     });
     if(!itens.length){el.innerHTML='';return;}
@@ -11069,13 +11069,15 @@ async function renderAlertaCobranca(){
     }catch(e){}
     const fez=c=>{const k=cobAcharCliente(c.nome,c.clienteId);return k&&enviados.has(String(k.id));};
     itens.sort((a,b)=>a.falta-b.falta||String(a.c.nome).localeCompare(String(b.c.nome)));
-    const hoje_=itens.filter(i=>i.falta===0&&!fez(i.c)).length;
-    const linhas=itens.map(i=>{
-      const ok=i.falta===0&&fez(i.c);
-      const q=ok?'<span style="color:#166534">✅ enviado hoje</span>':i.falta===0?'<strong style="color:#B91C1C">HOJE</strong>':i.falta===1?'amanhã':'em 2 dias';
-      return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0"><span>'+(ok?'':i.falta===0?'💰 ':'⏰ ')+escLoc(i.c.nome)+' · dia '+i.dia+'</span><span>'+q+'</span></div>';
+    const pend=itens.filter(i=>!(i.falta===0&&fez(i.c)));
+    el.innerHTML=pend.map(a=>{
+      const hojeA=a.falta===0;
+      const cor=hojeA?'var(--red)':'var(--orange)',bg=hojeA?'var(--red-bg)':'#FFF3CD',border=hojeA?'var(--red)':'#FBBF24';
+      const msg=hojeA
+        ?'🔴 <strong>HOJE dia '+a.dia+'</strong> — Gerar boleto/NF para <strong>'+escLoc(a.c.nome)+'</strong>'
+        :'⚠ Em <strong>'+a.falta+' dia'+(a.falta>1?'s':'')+'</strong> (dia '+a.dia+') — Gerar boleto/NF para <strong>'+escLoc(a.c.nome)+'</strong>';
+      return '<div onclick="setTab(\'cobrancas\')" style="cursor:pointer;background:'+bg+';border:1px solid '+border+';border-radius:var(--radius);padding:10px 14px;margin-bottom:6px;font-size:13px;color:'+cor+'">'+msg+'</div>';
     }).join('');
-    el.innerHTML='<div style="background:'+(hoje_?'#FEF2F2':'#FFF7ED')+';border:1px solid '+(hoje_?'#FCA5A5':'#FDBA74')+';border-radius:12px;padding:12px 14px;margin-bottom:12px;cursor:pointer" onclick="setTab(\'cobrancas\')"><div style="font-weight:800;font-size:13px;color:'+(hoje_?'#991B1B':'#9A3412')+';margin-bottom:4px">💰 Cobrança com data marcada'+(hoje_?' — '+hoje_+' para cobrar hoje':'')+'</div>'+linhas+'</div>';
   }catch(e){console.warn('[alerta cobranca]',e);}
 }
 
