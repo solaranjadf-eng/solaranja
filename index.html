@@ -4377,7 +4377,7 @@ function renderLaranjas(){
     const vistos=new Set(),todosP=[];
     [...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].forEach(p=>{if(!p||vistos.has(String(p.id)))return;vistos.add(String(p.id));todosP.push(p);});
     const noPeriodo=d=>!!d&&(larFiltro==='mes'?d.startsWith(mesAtual):larFiltro==='mesant'?d.startsWith(mesAnt):larFiltro==='hoje'?d===hojeKey:true);
-    const vendL=todosP.filter(p=>noPeriodo(p.data)&&!p.naoEntregue&&!p.brinde).reduce((t,p)=>t+calcLitros(p.itens||[]),0);
+    const vendL=todosP.filter(p=>noPeriodo(p.data)&&!p.naoEntregue&&!p.brinde).reduce((t,p)=>t+calcLitrosLaranja(p.itens||[]),0);
     const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
     set('lar-litros-prod',fmtL(prodTot));
     set('lar-litros-prod-sub',efList.length?fmtL(prodPag)+' comprados + '+fmtL(prodBon)+' bonificados':'Sem compras no período');
@@ -4390,7 +4390,7 @@ function renderLaranjas(){
       const d90=new Date(hoje);d90.setDate(d90.getDate()-90);
       const k90=d90.getFullYear()+'-'+String(d90.getMonth()+1).padStart(2,'0')+'-'+String(d90.getDate()).padStart(2,'0');
       const sacos90=comprasLaranja.filter(c=>c.data&&c.data>=k90).reduce((t,c)=>t+(c.qtdTotal||c.qtd||0),0);
-      const vend90=todosP.filter(p=>p.data&&p.data>=k90&&!p.naoEntregue&&!p.brinde).reduce((t,p)=>t+calcLitros(p.itens||[]),0);
+      const vend90=todosP.filter(p=>p.data&&p.data>=k90&&!p.naoEntregue&&!p.brinde).reduce((t,p)=>t+calcLitrosLaranja(p.itens||[]),0);
       const box=document.getElementById('lar-conf');
       if(box){
         if(sacos90<=0||vend90<=0){box.innerHTML='<strong>Conferência (90 dias):</strong> sem dados suficientes.';}
@@ -4794,6 +4794,8 @@ function salvarDiasInativo(){const v=parseInt(document.getElementById('dias-inat
 
 // ── LISTA CLIENTES ─────────────────────────────────────────────────────────
 function calcLitros(itens){return itens.reduce((s,it)=>s+(LITROS[it.tam]||0)*it.qtd,0);}
+// só suco de laranja puro (usado na aba Laranjas, para comparar com os sacos comprados)
+function calcLitrosLaranja(itens){return itens.reduce((s,it)=>s+((it.sabor||'laranja')==='laranja'?(LITROS[it.tam]||0)*it.qtd:0),0);}
 function preçosLabel(c){
   const keys=Object.keys(c.precos||{}).filter(k=>c.precos[k]>0);
   if(!keys.length) return 'Sem preços cadastrados';
