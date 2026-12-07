@@ -774,6 +774,7 @@ textarea{height:74px}
     <div class="stat-card" style="background:#FFF7ED;border:1px solid #FDBA74">
       <div class="stat-label" style="color:#C2410C" id="dash-brinde-lbl">🎁 Brindes entregues</div>
       <div class="stat-val" id="dash-brinde-qtd" style="color:#C2410C">0 un</div>
+      <div style="font-size:15px;font-weight:800;color:#9A3412;margin-top:2px" id="dash-brinde-val"></div>
       <div class="stat-sub" id="dash-brinde-sub" style="color:#C2410C"></div>
     </div>
   </div>
@@ -3823,15 +3824,18 @@ function renderDash(){
   }
   // Brindes (pedido inteiro de brinde ou itens com preço zero dentro de um pedido)
   {
-    let ent=0,entL=0,pend=0,nPed=new Set();
+    let ent=0,entL=0,pend=0,nPed=new Set(),entV=0;
     lista.filter(p=>!p.parceria&&!p.troca).forEach(p=>(p.itens||[]).forEach(it=>{
       const pr=it['preço']!=null?it['preço']:it.preco;
       if(!(p.brinde||it.brinde||Number(pr)===0))return;
-      if(p.entregue){ent+=it.qtd;entL+=(LITROS[it.tam]||0)*it.qtd;nPed.add(p.id);}else pend+=it.qtd;
+      if(p.entregue){ent+=it.qtd;entL+=(LITROS[it.tam]||0)*it.qtd;nPed.add(p.id);
+        const cli=clientes.find(c=>String(c.id)===String(p.clienteId));
+        entV+=it.qtd*(cli?colarPreco(cli,it.tam,it.sabor):0);}else pend+=it.qtd;
     }));
     const rb=el('dash-brinde-row');if(rb)rb.style.display=(ent>0||pend>0)?'':'none';
     if(el('dash-brinde-lbl'))el('dash-brinde-lbl').textContent='🎁 Brindes entregues '+(window._dashSuf||'');
     if(el('dash-brinde-qtd'))el('dash-brinde-qtd').textContent=ent+' un · '+entL.toFixed(1)+' L';
+    if(el('dash-brinde-val'))el('dash-brinde-val').textContent=moeda(entV)+' em preço de tabela (não cobrado)';
     if(el('dash-brinde-sub'))el('dash-brinde-sub').textContent=nPed.size+(nPed.size===1?' entrega':' entregas')+(pend?' · '+pend+' un aguardando entrega':'');
   }
   // Parcerias
