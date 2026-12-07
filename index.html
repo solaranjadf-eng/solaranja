@@ -11920,6 +11920,28 @@ async function cobBoleto(cli,peds,total,vencStr){
   }
   throw new Error('Não foi possível gerar o boleto (número já usado). Tente novamente.');
 }
+// Trava: o mesmo pedido nunca pode ter 2 NF-e nem 2 boletos (cobranças canceladas/com erro não contam)
+async function cobJaGerados(pedIds,ignorarEnvId){
+  const set=new Set((pedIds||[]).map(String));
+  const env=await sbGet('cobranca_envios','?order=created_at.desc&limit=1000&select=id,pedidos_ids,status,nfe_numero,boleto_nosso_numero,cliente_nome');
+  const nfs=[],bols=[];
+  (env||[]).forEach(e=>{
+    if(e.id===ignorarEnvId||['cancelado','erro'].includes(e.status))return;
+    if(!(e.pedidos_ids||[]).some(i=>set.has(String(i))))return;
+    const n=String(e.nfe_numero||'').trim();
+    if(n&&!/^(manual|s\/?n)$/i.test(n)&&!nfs.includes(n))nfs.push(n);
+    const b=String(e.boleto_nosso_numero||'').trim();
+    if(b&&!bols.includes(b))bols.push(b);
+  });
+  return {nfs,bols};
+}
+function cobMsgBloqueio(j,querNF,querBol){
+  const p=[];
+  if(querNF&&j.nfs.length)p.push('⛔ Esses pedidos já têm a NF-e nº '+j.nfs.join(', ')+'. Não é permitido gerar outra nota para o mesmo pedido. Desmarque "Gerar nota fiscal" (a nota existente será anexada ao e-mail).');
+  if(querBol&&j.bols.length)p.push('⛔ Esses pedidos já têm boleto (nosso nº '+j.bols.join(', ')+'). Não é permitido gerar outro boleto para o mesmo pedido. Desmarque "Gerar boleto".');
+  return p.join('\n');
+}
+
 async function executarCobranca(){
   if(cobRodando||!cobFx)return;
   const fx=cobFx;
@@ -11944,6 +11966,11 @@ async function executarCobranca(){
     try{await sbPatch('clientes',`?id=eq.${cli.id}`,{email:para});}catch(e){errEl.style.display='block';errEl.textContent='Não foi possível salvar o e-mail no cadastro do cliente.';return;}
   }
   fx.para=para;
+  if((gerarNF&&!fx.nfe)||(gerarBol&&!fx.boleto)){
+    let _j;try{_j=await cobJaGerados(fx.pedIds,fx.id);}catch(e){errEl.style.display='block';errEl.textContent='Não consegui conferir se esses pedidos já têm NF-e/boleto. Nada foi gerado. Tente de novo.';return;}
+    const _m=cobMsgBloqueio(_j,gerarNF&&!fx.nfe,gerarBol&&!fx.boleto);
+    if(_m){errEl.style.display='block';errEl.style.background='#fff0f0';errEl.style.borderColor='#ffcccc';errEl.style.color='#b91c1c';errEl.style.whiteSpace='pre-line';errEl.textContent=_m;return;}
+  }
   cobRodando=true;btn.disabled=true;btn.textContent='Gerando... não feche esta tela';
   document.getElementById('cob-form').style.display='none';
   const passoAtual={i:0};
@@ -13542,6 +13569,7 @@ async function gerarBoletoBB(){
 
   const totalAberto=pedsSel.reduce((s,p)=>s+(p.total||0),0);
   if(totalAberto<=0){toast('Total zerado, verifique os pedidos.');return;}
+  try{const _j=await cobJaGerados(pedsSel.map(p=>p.id));if(_j.bols.length){toast('⛔ Esses pedidos já têm boleto (nosso nº '+_j.bols.join(', ')+'). Não é permitido gerar outro boleto para o mesmo pedido.');return;}}catch(e){toast('Não consegui conferir boletos existentes. Nada foi gerado.');return;}
 
   // Vencimento = 7 dias (ou a regra do ciclo do cliente, ex.: dia 24 / dia 9 do mês seguinte)
   const vencStr=cobVencimentoStr(cli); // DD/MM/YYYY
@@ -14080,6 +14108,7 @@ async function emitirNFeCliente(){
   const token=await blingGetToken();
   if(!token){toast('Bling não autenticado.');return;}
 
+  try{const _j=await cobJaGerados([...idsSel]);if(_j.nfs.length){toast('⛔ Esses pedidos já têm a NF-e nº '+_j.nfs.join(', ')+'. Não é permitido gerar outra nota para o mesmo pedido.');return;}}catch(e){toast('Não consegui conferir NF-e existentes. Nada foi emitido.');return;}
   const cli=finCliSelecionado;
   const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
   const pedsSel=todos.filter(p=>idsSel.has(String(p.id)));
