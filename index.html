@@ -731,15 +731,27 @@ textarea{height:74px}
       <div class="stat-val" id="dash-lit">0 L</div>
       <div class="stat-sub" id="dash-lit-sub"></div>
     </div>
-    <div class="stat-card sand" onclick="setTab('financeiro')" style="cursor:pointer">
-      <div class="stat-label" id="dash-lbl-arec">A receber hoje</div>
-      <div class="stat-val" id="dash-arec" style="color:var(--red)">R$ 0</div>
-      <div class="stat-sub" id="dash-arec-sub"></div>
-    </div>
     <div class="stat-card sand" onclick="setTab('cobrancas')" style="cursor:pointer">
       <div class="stat-label" id="dash-lbl-nfe">NF-e emitidas</div>
       <div class="stat-val" id="dash-nfe">R$ 0</div>
       <div class="stat-sub" id="dash-nfe-sub"></div>
+    </div>
+  </div>
+  <div class="stats-row" id="dash-sabores-row" style="margin-bottom:12px;display:none">
+    <div class="stat-card sand" id="dash-sab-0" style="display:none">
+      <div class="stat-label" id="dash-sab-lbl-0"></div>
+      <div class="stat-val" id="dash-sab-lit-0">0 L</div>
+      <div class="stat-sub" id="dash-sab-val-0"></div>
+    </div>
+    <div class="stat-card sand" id="dash-sab-1" style="display:none">
+      <div class="stat-label" id="dash-sab-lbl-1"></div>
+      <div class="stat-val" id="dash-sab-lit-1">0 L</div>
+      <div class="stat-sub" id="dash-sab-val-1"></div>
+    </div>
+    <div class="stat-card sand" id="dash-sab-2" style="display:none">
+      <div class="stat-label" id="dash-sab-lbl-2"></div>
+      <div class="stat-val" id="dash-sab-lit-2">0 L</div>
+      <div class="stat-sub" id="dash-sab-val-2"></div>
     </div>
   </div>
 
@@ -3688,7 +3700,8 @@ function dashAtualizarRotulos(){
     }
   }catch(e){}
   const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t;};
-  set('dash-lbl-fat','Faturamento '+suf);set('dash-lbl-ped','Pedidos '+suf);set('dash-lbl-lit','Litros '+suf);set('dash-lbl-arec','A receber '+suf);set('dash-lbl-nfe','NF-e emitidas '+suf);
+  window._dashSuf=suf;
+  set('dash-lbl-fat','Faturamento '+suf);set('dash-lbl-ped','Pedidos '+suf);set('dash-lbl-lit','Litros '+suf);set('dash-lbl-nfe','NF-e emitidas '+suf);
 }
 function dashAbrirParcerias(){
   const ids=(window._dashParcIds||[]);
@@ -3765,8 +3778,28 @@ function renderDash(){
   if(el('dash-ped-sub')) el('dash-ped-sub').textContent=entregues+' entregues';
   if(el('dash-lit'))     el('dash-lit').textContent=litros.toFixed(1)+' L';
   if(el('dash-lit-sub')) el('dash-lit-sub').textContent='';
-  if(el('dash-arec'))    el('dash-arec').textContent=moeda(arec);
-  if(el('dash-arec-sub'))el('dash-arec-sub').textContent=listaVendas.filter(p=>p.entregue&&!p.pago).length+' clientes';
+  {
+    // 3 sabores mais vendidos (além do de laranja): litros e valor vendido
+    const por={};
+    listaVendas.forEach(p=>(p.itens||[]).forEach(it=>{
+      const sb=it.sabor||'laranja';if(sb==='laranja')return;
+      const o=por[sb]||(por[sb]={l:0,v:0});
+      o.l+=(LITROS[it.tam]||0)*it.qtd;
+      o.v+=p.brinde?0:it.qtd*(Number(it['preço']!=null?it['preço']:it.preco)||0);
+    }));
+    const top=Object.entries(por).sort((a,b)=>b[1].l-a[1].l).slice(0,3);
+    const row=el('dash-sabores-row');
+    if(row)row.style.display=top.length?'':'none';
+    for(let i=0;i<3;i++){
+      const card=el('dash-sab-'+i);if(!card)continue;
+      const t=top[i];card.style.display=t?'':'none';
+      if(!t)continue;
+      const [k,o]=t;
+      el('dash-sab-lbl-'+i).textContent=(SL[k]||k)+' '+(window._dashSuf||'');
+      el('dash-sab-lit-'+i).textContent=o.l.toFixed(1)+' L';
+      el('dash-sab-val-'+i).textContent=moeda(o.v)+' vendidos';
+    }
+  }
   // Parcerias
   const rowParceria=el('dash-parceria-row');
   if(rowParceria) rowParceria.style.display=qtdParceria>0?'':'none';
