@@ -10896,6 +10896,8 @@ function carregarRascunhoOrc(i){
 
 // ── 9. ALERTA DE ESTOQUE VISÍVEL ─────────────────────────────────────────────
 function mostrarAlertaEstoque(){
+  // alerta global removido (fica só o aviso de estoque baixo no topo do Início)
+  { const _g=document.getElementById('alerta-estoque-global'); if(_g){_g.style.display='none';_g.innerHTML='';} return; }
   const alertas=TAMS.filter(t=>(estoque[t]||0)<=(estMinimos[t]||0)&&estMinimos[t]>0);
   if(!alertas.length) return;
   const el=document.getElementById('alerta-estoque-global');
