@@ -1383,8 +1383,8 @@ textarea{height:74px}
         <div style="font-weight:800;font-size:13px;color:#92400E;margin-bottom:2px">➕ Valor residual (saldo de cobrança anterior)</div>
         <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Quando o cliente paga só uma parte, lance aqui o que ficou faltando. Na hora de cobrar você escolhe incluir esse valor no boleto.</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <input type="number" id="fin-res-valor" step="0.01" min="0" inputmode="decimal" placeholder="R$ 0,00" style="width:130px;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-weight:700">
-          <input type="text" id="fin-res-obs" maxlength="80" placeholder="Observação (ex.: restante do pedido 7396)" style="flex:1;min-width:180px;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:13px">
+          <input type="number" id="fin-res-valor" onchange="residualSalvar()" step="0.01" min="0" inputmode="decimal" placeholder="R$ 0,00" style="width:130px;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-weight:700">
+          <input type="text" id="fin-res-obs" onchange="residualSalvar()" maxlength="80" placeholder="Observação (ex.: restante do pedido 7396)" style="flex:1;min-width:180px;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:13px">
           <button class="btn btn-orange" style="height:36px;font-size:12px" onclick="residualSalvar()">Salvar</button>
           <button class="btn btn-outline" style="height:36px;font-size:12px" onclick="residualLimpar()">Zerar</button>
         </div>
@@ -11754,6 +11754,7 @@ function residualSalvar(){
   const v=parseFloat(document.getElementById('fin-res-valor').value)||0;
   residualSet(finCliSelecionado.id,v,(document.getElementById('fin-res-obs').value||'').trim());
   residualRender();toast(v>0?'✓ Residual de '+moeda(v)+' salvo.':'Residual zerado.');
+  try{const w=document.getElementById('wpp-area');if(w&&w.style.display!=='none'&&document.querySelectorAll('.fin-sel-ped:checked').length)gerarTextoWhatsappCliente();}catch(e){}
 }
 function residualLimpar(){if(!finCliSelecionado)return;residualSet(finCliSelecionado.id,0,'');residualRender();toast('Residual zerado.');}
 
@@ -13899,7 +13900,9 @@ function gerarTextoWhatsappCliente(){
     texto+='🗓️ '+dt+' – '+itens+': '+moeda(p.total||0)+'\n';
   });
 
-  texto+='\n*Total: '+moeda(totalAberto)+'*';
+  const _res=residualGet(finCliSelecionado.id);
+  if(_res.valor>0)texto+='➕ Saldo residual anterior'+(_res.obs?' ('+_res.obs+')':'')+': '+moeda(_res.valor)+'\n';
+  texto+='\n*Total: '+moeda(totalAberto+_res.valor)+'*';
 
   const el=document.getElementById('wpp-cliente-texto');
   if(el) el.value=texto;
@@ -13920,7 +13923,9 @@ function cobWhatsappTexto(cli,peds){
     const itens=p.itens.map(it=>it.qtd+(it.qtd===1?' unidade':' unidades')+' ('+itemLabel(it,sab.size>1)+')').join(', ');
     t+='🗓️ '+dt+' – '+itens+': '+moeda(p.total||0)+'\n';
   });
-  return t+'\n*Total: '+moeda(total)+'*\n\nPagamento via PIX (CNPJ) 👇';
+  const _res=residualGet(cli.id);
+  if(_res.valor>0)t+='➕ Saldo residual anterior'+(_res.obs?' ('+_res.obs+')':'')+': '+moeda(_res.valor)+'\n';
+  return t+'\n*Total: '+moeda(total+_res.valor)+'*\n\nPagamento via PIX (CNPJ) 👇';
 }
 const COB_PIX_CHAVE='40776530000140';
 function cobWhatsapp(){
