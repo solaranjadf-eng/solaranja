@@ -6981,6 +6981,30 @@ function salvarDatasMesNoBanco(){
     .catch(()=>{});
 }
 
+// Marca automaticamente a caixinha da aba Cobranças quando o e-mail completo (NF-e + boleto + extrato) é enviado.
+// Coluna usada: a data mais recente (≤ hoje) entre as colunas do mês atual.
+function cobMarcarAuto(cliId){
+  try{
+    const mes=hojeKey.slice(0,7);
+    const datas=(cobrancasDatasMes[mes]||[]).filter(d=>d<=hojeKey).sort();
+    if(!datas.length)return false;
+    const data=datas[datas.length-1];
+    const alvo=cobrancas.filter(c=>c.ativo!==false).filter(c=>{const k=cobAcharCliente(c.nome,c.clienteId);return k&&String(k.id)===String(cliId);});
+    if(!alvo.length)return false;
+    const linhas=[];
+    alvo.forEach(c=>{
+      let m=cobrancasMarcados.find(x=>String(x.cobrancaId)===String(c.id)&&x.data===data);
+      if(!m){m={id:Date.now().toString()+'_'+c.id+'_'+data,cobrancaId:c.id,data,cobrado:true};cobrancasMarcados.push(m);}
+      else m.cobrado=true;
+      linhas.push({id:m.id,cobranca_id:m.cobrancaId,data:m.data,cobrado:true});
+    });
+    lsave('slj_cobrancas_marcados',cobrancasMarcados);
+    sbUps('cobrancas_datas',linhas).catch(e=>console.warn('[cobMarcarAuto]',e));
+    try{renderCobrancas();}catch(e){}
+    return data;
+  }catch(e){console.warn('[cobMarcarAuto]',e);return false;}
+}
+
 async function toggleCobradoData(cobrancaId,data){
   let m=cobrancasMarcados.find(x=>x.cobrancaId===cobrancaId&&x.data===data);
   if(!m){
@@ -12080,6 +12104,7 @@ async function executarCobranca(){
       if(!r.success) throw new Error('E-mail não enviado: '+(r.erro||'erro desconhecido'));
       cobPasso(3,'ok','Enviado para '+para+' ('+(r.anexos||[]).length+' anexos)');
       fx.status='ok';fx.erro=null;cobPersistir({enviado_em:new Date().toISOString()});
+      cobMarcarAuto(cli.id);
     }else{
       cobPasso(3,'skip','Envio automático desligado — use os botões abaixo');
       fx.status='ok';fx.erro=null;cobPersistir();
@@ -14092,7 +14117,8 @@ async function cobEnviarGerados(){
       const agora=new Date().toISOString();
       if(bol)await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(bol.id),{email_para:para.join(' '),enviado_em:agora});
       if(nf&&(!bol||nf.id!==bol.id))await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(nf.id),{email_para:para.join(' '),enviado_em:agora});
-      toast('✓ E-mail enviado para '+para.join(', '));fechar();
+      const _mk=(nf&&bol)?cobMarcarAuto(cli.id):false;
+      toast('✓ E-mail enviado para '+para.join(', ')+(_mk?' · caixinha de '+_mk.split('-').reverse().slice(0,2).join('/')+' marcada':''));fechar();
     }catch(er){btn.disabled=false;btn.textContent='✉ Enviar e-mail agora';alert('Não foi possível enviar: '+er.message);}
   };
 }
