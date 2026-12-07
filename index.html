@@ -11738,6 +11738,17 @@ async function cobBuscarInterrompida(cli,pedIds,valor,vencStr){
 }
 // ── VALOR RESIDUAL por cliente (saldo parcial de cobranças anteriores) ──────
 function residualGet(cliId){try{const m=JSON.parse(localStorage.getItem('slj_residuais')||'{}')||{};const r=m[String(cliId)];return r&&Number(r.valor)>0?{valor:Math.round(Number(r.valor)*100)/100,obs:r.obs||''}:{valor:0,obs:''};}catch(e){return {valor:0,obs:''};}}
+// valor que está no campo da tela (mesmo que ainda não tenha clicado em Salvar) tem prioridade
+function residualAtual(cliId){
+  try{
+    const v=document.getElementById('fin-res-valor');
+    if(v&&finCliSelecionado&&String(finCliSelecionado.id)===String(cliId)){
+      const n=parseFloat(v.value)||0;
+      if(n>0){const o=(document.getElementById('fin-res-obs').value||'').trim();residualSet(cliId,n,o);return {valor:Math.round(n*100)/100,obs:o};}
+    }
+  }catch(e){}
+  return residualGet(cliId);
+}
 function residualSet(cliId,valor,obs){
   let m={};try{m=JSON.parse(localStorage.getItem('slj_residuais')||'{}')||{};}catch(e){}
   if(valor>0)m[String(cliId)]={valor:Math.round(valor*100)/100,obs:obs||''};else delete m[String(cliId)];
@@ -11786,7 +11797,7 @@ async function abrirCobrancaAuto(){
    if(pr){document.getElementById('cob-gerar-nf').checked=pr.nf!==false;document.getElementById('cob-gerar-boleto').checked=pr.bol!==false;}
    if(av)av.innerHTML=pr?'↩ Usando a escolha salva para este cliente (mude se precisar; a nova escolha fica salva).':'A escolha fica salva para este cliente.';}
   cobDocsMudou(true);
-  {const r=residualGet(cli.id),w=document.getElementById('cob-res-wrap');
+  {const r=residualAtual(cli.id),w=document.getElementById('cob-res-wrap');
    if(w){w.style.display=r.valor>0?'flex':'none';document.getElementById('cob-res').checked=true;
     document.getElementById('cob-res-txt').innerHTML='Incluir o <strong>valor residual de '+moeda(r.valor)+'</strong> no boleto'+(r.obs?' ('+cobEsc(r.obs)+')':'')+' — boleto total: <strong>'+moeda(valor+r.valor)+'</strong>';}}
   document.getElementById('cob-resumo').innerHTML=`<strong>${cobEsc(cli.apelido||cli.nome)}</strong> · CNPJ ${cobEsc(cli.cnpj||'—')}<br>${peds.length} pedido(s): ${peds.map(p=>cobFmtData(p.data)+(p.numeroPedido?' (nº '+p.numeroPedido+')':'')).join(', ')}<br>Total: <strong>${moeda(valor)}</strong> · Vencimento do boleto: <strong>${cobFx.vencStr}</strong> · 1 NF-e com todos os pedidos${(()=>{const cc=cobCicloAtual(cli);return cc&&(cc.periodo||cc.temRegra)?'<br>📅 Ciclo dia '+cc.dia+(cc.periodo?' · pedidos de '+cobDataBR(cc.ini)+' a '+cobDataBR(cc.fim):'')+(cc.temRegra?' · vencimento pela regra do cliente':''):'';})()}`;
@@ -12145,7 +12156,7 @@ async function executarCobranca(){
   const gerarNF=document.getElementById('cob-gerar-nf').checked;
   const gerarBol=document.getElementById('cob-gerar-boleto').checked;
   cobDocsPrefsSalvar(cli.id,gerarNF,gerarBol);
-  { const _r=residualGet(cli.id); const _c=document.getElementById('cob-res'); if(!fx.boleto) fx.residual=(_r.valor>0&&_c&&_c.checked&&gerarBol)?_r.valor:0; fx.residualObs=_r.obs; }
+  { const _r=residualAtual(cli.id); const _c=document.getElementById('cob-res'); if(!fx.boleto) fx.residual=(_r.valor>0&&_c&&_c.checked&&gerarBol)?_r.valor:0; fx.residualObs=_r.obs; }
   const valBol=Math.round((fx.valor+(fx.residual||0))*100)/100;
   const para=emailsLista(document.getElementById('cob-para').value).join(' ');
   const assunto=(document.getElementById('cob-assunto').value||'').trim();
@@ -13900,7 +13911,7 @@ function gerarTextoWhatsappCliente(){
     texto+='🗓️ '+dt+' – '+itens+': '+moeda(p.total||0)+'\n';
   });
 
-  const _res=residualGet(finCliSelecionado.id);
+  const _res=residualAtual(finCliSelecionado.id);
   if(_res.valor>0)texto+='➕ Saldo residual anterior'+(_res.obs?' ('+_res.obs+')':'')+': '+moeda(_res.valor)+'\n';
   texto+='\n*Total: '+moeda(totalAberto+_res.valor)+'*';
 
@@ -13923,7 +13934,7 @@ function cobWhatsappTexto(cli,peds){
     const itens=p.itens.map(it=>it.qtd+(it.qtd===1?' unidade':' unidades')+' ('+itemLabel(it,sab.size>1)+')').join(', ');
     t+='🗓️ '+dt+' – '+itens+': '+moeda(p.total||0)+'\n';
   });
-  const _res=residualGet(cli.id);
+  const _res=residualAtual(cli.id);
   if(_res.valor>0)t+='➕ Saldo residual anterior'+(_res.obs?' ('+_res.obs+')':'')+': '+moeda(_res.valor)+'\n';
   return t+'\n*Total: '+moeda(total+_res.valor)+'*\n\nPagamento via PIX (CNPJ) 👇';
 }
