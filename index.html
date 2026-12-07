@@ -737,7 +737,12 @@ textarea{height:74px}
       <div class="stat-sub" id="dash-nfe-sub"></div>
     </div>
   </div>
-  <div class="stats-row" id="dash-sabores-row" style="margin-bottom:12px;display:none">
+  <div class="stats-row kpi-grid" id="dash-sabores-row" style="margin-bottom:12px;display:none">
+    <div class="stat-card sand" id="dash-sab-lar">
+      <div class="stat-label" id="dash-sab-lbl-lar">Laranja</div>
+      <div class="stat-val" id="dash-sab-lit-lar">0 L</div>
+      <div class="stat-sub" id="dash-sab-val-lar"></div>
+    </div>
     <div class="stat-card sand" id="dash-sab-0" style="display:none">
       <div class="stat-label" id="dash-sab-lbl-0"></div>
       <div class="stat-val" id="dash-sab-lit-0">0 L</div>
@@ -3701,7 +3706,7 @@ function dashAtualizarRotulos(){
   }catch(e){}
   const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t;};
   window._dashSuf=suf;
-  set('dash-lbl-fat','Faturamento '+suf);set('dash-lbl-ped','Pedidos '+suf);set('dash-lbl-lit','Litros '+suf);set('dash-lbl-nfe','NF-e emitidas '+suf);
+  set('dash-lbl-fat','Faturamento '+suf);set('dash-lbl-ped','Pedidos '+suf);set('dash-lbl-lit','Litros total '+suf);set('dash-lbl-nfe','NF-e emitidas '+suf);
 }
 function dashAbrirParcerias(){
   const ids=(window._dashParcIds||[]);
@@ -3782,14 +3787,21 @@ function renderDash(){
     // 3 sabores mais vendidos (além do de laranja): litros e valor vendido
     const por={};
     listaVendas.forEach(p=>(p.itens||[]).forEach(it=>{
-      const sb=it.sabor||'laranja';if(sb==='laranja')return;
+      const sb=it.sabor||'laranja';
       const o=por[sb]||(por[sb]={l:0,v:0});
       o.l+=(LITROS[it.tam]||0)*it.qtd;
       o.v+=p.brinde?0:it.qtd*(Number(it['preço']!=null?it['preço']:it.preco)||0);
     }));
+    const lar=por.laranja||{l:0,v:0};delete por.laranja;
     const top=Object.entries(por).sort((a,b)=>b[1].l-a[1].l).slice(0,3);
+    const outrosL=Object.values(por).reduce((t,o)=>t+o.l,0);
     const row=el('dash-sabores-row');
-    if(row)row.style.display=top.length?'':'none';
+    if(row)row.style.display=(top.length||lar.l>0)?'':'none';
+    if(el('dash-sab-lbl-lar'))el('dash-sab-lbl-lar').textContent='Laranja '+(window._dashSuf||'');
+    if(el('dash-sab-lit-lar'))el('dash-sab-lit-lar').textContent=lar.l.toFixed(1)+' L';
+    if(el('dash-sab-val-lar'))el('dash-sab-val-lar').textContent=moeda(lar.v)+' vendidos';
+    if(el('dash-lbl-lit'))el('dash-lbl-lit').textContent='Litros total '+(window._dashSuf||'');
+    if(el('dash-lit-sub'))el('dash-lit-sub').textContent='Laranja '+lar.l.toFixed(1)+' L · outros '+outrosL.toFixed(1)+' L';
     for(let i=0;i<3;i++){
       const card=el('dash-sab-'+i);if(!card)continue;
       const t=top[i];card.style.display=t?'':'none';
