@@ -3822,21 +3822,22 @@ function renderDash(){
       el('dash-sab-val-'+i).textContent=moeda(o.v)+' vendidos';
     }
   }
-  // Brindes (pedido inteiro de brinde ou itens com preço zero dentro de um pedido)
+  // Brindes (pedido inteiro de brinde ou itens com preço zero dentro de um pedido) — lançados no período, entregues ou não
   {
-    let ent=0,entL=0,pend=0,nPed=new Set(),entV=0;
+    let tot=0,totL=0,totV=0,entU=0;const nPed=new Set(),nEnt=new Set();
     lista.filter(p=>!p.parceria&&!p.troca).forEach(p=>(p.itens||[]).forEach(it=>{
       const pr=it['preço']!=null?it['preço']:it.preco;
       if(!(p.brinde||it.brinde||Number(pr)===0))return;
-      if(p.entregue){ent+=it.qtd;entL+=(LITROS[it.tam]||0)*it.qtd;nPed.add(p.id);
-        const cli=clientes.find(c=>String(c.id)===String(p.clienteId));
-        entV+=it.qtd*(cli?colarPreco(cli,it.tam,it.sabor):0);}else pend+=it.qtd;
+      tot+=it.qtd;totL+=(LITROS[it.tam]||0)*it.qtd;nPed.add(p.id);
+      if(p.entregue){entU+=it.qtd;nEnt.add(p.id);}
+      const cli=clientes.find(c=>String(c.id)===String(p.clienteId));
+      totV+=it.qtd*(cli?colarPreco(cli,it.tam,it.sabor):0);
     }));
-    const rb=el('dash-brinde-row');if(rb)rb.style.display=(ent>0||pend>0)?'':'none';
-    if(el('dash-brinde-lbl'))el('dash-brinde-lbl').textContent='🎁 Brindes entregues '+(window._dashSuf||'');
-    if(el('dash-brinde-qtd'))el('dash-brinde-qtd').textContent=ent+' un · '+entL.toFixed(1)+' L';
-    if(el('dash-brinde-val'))el('dash-brinde-val').textContent=moeda(entV)+' em preço de tabela (não cobrado)';
-    if(el('dash-brinde-sub'))el('dash-brinde-sub').textContent=nPed.size+(nPed.size===1?' entrega':' entregas')+(pend?' · '+pend+' un aguardando entrega':'');
+    const rb=el('dash-brinde-row');if(rb)rb.style.display=tot>0?'':'none';
+    if(el('dash-brinde-lbl'))el('dash-brinde-lbl').textContent='🎁 Brindes '+(window._dashSuf||'');
+    if(el('dash-brinde-qtd'))el('dash-brinde-qtd').textContent=tot+' un · '+totL.toFixed(1)+' L';
+    if(el('dash-brinde-val'))el('dash-brinde-val').textContent=moeda(totV)+' em preço de tabela (não cobrado)';
+    if(el('dash-brinde-sub'))el('dash-brinde-sub').textContent=nPed.size+(nPed.size===1?' pedido':' pedidos')+' · '+nEnt.size+' entregue'+(nEnt.size===1?'':'s')+' · '+(tot-entU)+' un aguardando entrega';
   }
   // Parcerias
   const rowParceria=el('dash-parceria-row');
