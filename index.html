@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/04-b</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/07-q</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1379,7 +1379,8 @@ textarea{height:74px}
         <div class="stat-card"><div class="stat-label">Total</div><div class="stat-val" id="fin-cli-total">R$ 0</div></div>
         <div class="stat-card"><div class="stat-label">A receber</div><div class="stat-val orange" id="fin-cli-debito">R$ 0</div></div>
       </div>
-      <div class="card" style="margin-bottom:12px;background:#FFFBEB;border:1px solid #FCD34D">
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;align-items:stretch">
+      <div class="card" style="margin:0;flex:1 1 380px;background:#FFFBEB;border:1px solid #FCD34D">
         <div style="font-weight:800;font-size:13px;color:#92400E;margin-bottom:2px">➕ Valor residual (saldo de cobrança anterior)</div>
         <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Quando o cliente paga só uma parte, lance aqui o que ficou faltando. Na hora de cobrar você escolhe incluir esse valor no boleto.</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -1389,6 +1390,17 @@ textarea{height:74px}
           <button class="btn btn-outline" style="height:36px;font-size:12px" onclick="residualLimpar()">Zerar</button>
         </div>
         <div id="fin-res-info" style="font-size:12px;font-weight:700;color:#92400E;margin-top:6px"></div>
+      </div>
+      <div class="card" style="margin:0;flex:0 1 250px;background:#EFF6FF;border:1px solid #93C5FD">
+        <div style="font-weight:800;font-size:13px;color:#1E40AF;margin-bottom:2px">🚚 Taxa de entrega</div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Valor próprio deste cliente. Entra na cobrança junto com o residual.</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="number" id="fin-taxa-valor" onchange="taxaSalvar()" step="0.01" min="0" inputmode="decimal" placeholder="R$ 0,00" style="width:110px;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-weight:700">
+          <button class="btn btn-orange" style="height:36px;font-size:12px" onclick="taxaSalvar()">Salvar</button>
+          <button class="btn btn-outline" style="height:36px;font-size:12px" onclick="taxaLimpar()">Zerar</button>
+        </div>
+        <div id="fin-taxa-info" style="font-size:12px;font-weight:700;color:#1E40AF;margin-top:6px"></div>
+      </div>
       </div>
       <div id="fin-cli-pedidos"></div>
     </div>
@@ -2936,7 +2948,7 @@ const sbDel=(t,q)=>sb('DELETE',t,null,q);
 const sbUps=async(t,b)=>{const r=await fetch(`${SB_URL}/${t}`,{method:'POST',headers:{...HDR,'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(b)});if(!r.ok){const e=await r.text();throw new Error(e);}const tx=await r.text();return tx?JSON.parse(tx):null;};
 
 // ── Sincronização dos dados de diaristas/mensalistas (antes ficavam só no navegador) ──
-const KV_KEYS=['slj_diaristas','slj_diaristas_dias','slj_diaristas_adiant','slj_mensalistas','slj_ean_standby','slj_residuais'];
+const KV_KEYS=['slj_diaristas','slj_diaristas_dias','slj_diaristas_adiant','slj_mensalistas','slj_ean_standby','slj_residuais','slj_taxas_entrega'];
 const kvEh=k=>KV_KEYS.includes(k)||/^slj_valor_imposto/.test(k);
 let kvPronto=false,kvPend=0;const kvT={};
 const _lsSet=Storage.prototype.setItem;
@@ -8368,7 +8380,7 @@ function renderExtratocliente(){
   const debito = pedsCli.filter(p=>p.entregue&&!p.pago&&!p.troca&&!p.parceria).reduce((s,p)=>s+p.total,0);
   document.getElementById('fin-cli-total').textContent = moeda(totalGeral);
   document.getElementById('fin-cli-debito').textContent = moeda(debito);
-  try{residualRender();}catch(e){}
+  try{residualRender();taxaRender();}catch(e){}
 
   const el = document.getElementById('fin-cli-pedidos');
   if(!pedsCli.length){
@@ -11767,6 +11779,36 @@ function residualSalvar(){
   residualRender();toast(v>0?'✓ Residual de '+moeda(v)+' salvo.':'Residual zerado.');
   try{const w=document.getElementById('wpp-area');if(w&&w.style.display!=='none'&&document.querySelectorAll('.fin-sel-ped:checked').length)gerarTextoWhatsappCliente();}catch(e){}
 }
+// ── TAXA DE ENTREGA por cliente (valor próprio de cada cliente; entra na cobrança como o residual) ──
+function taxaGet(cliId){try{const m=JSON.parse(localStorage.getItem('slj_taxas_entrega')||'{}')||{};const v=Number(m[String(cliId)]);return v>0?Math.round(v*100)/100:0;}catch(e){return 0;}}
+function taxaSet(cliId,valor){
+  let m={};try{m=JSON.parse(localStorage.getItem('slj_taxas_entrega')||'{}')||{};}catch(e){}
+  if(valor>0)m[String(cliId)]=Math.round(valor*100)/100;else delete m[String(cliId)];
+  localStorage.setItem('slj_taxas_entrega',JSON.stringify(m));
+}
+function taxaAtual(cliId){
+  try{
+    const v=document.getElementById('fin-taxa-valor');
+    if(v&&finCliSelecionado&&String(finCliSelecionado.id)===String(cliId)){
+      const n=parseFloat(v.value)||0;
+      if(n>0){taxaSet(cliId,n);return Math.round(n*100)/100;}
+    }
+  }catch(e){}
+  return taxaGet(cliId);
+}
+function taxaRender(){
+  const v=document.getElementById('fin-taxa-valor');if(!v||!finCliSelecionado)return;
+  const t=taxaGet(finCliSelecionado.id);
+  v.value=t>0?t:'';
+  const i=document.getElementById('fin-taxa-info');if(i)i.textContent=t>0?'Taxa lançada: '+moeda(t)+' — oferecida na próxima cobrança.':'';
+}
+function taxaSalvar(){
+  if(!finCliSelecionado)return;
+  const v=parseFloat(document.getElementById('fin-taxa-valor').value)||0;
+  taxaSet(finCliSelecionado.id,v);taxaRender();toast(v>0?'✓ Taxa de entrega de '+moeda(v)+' salva.':'Taxa zerada.');
+  try{const w=document.getElementById('wpp-area');if(w&&w.style.display!=='none'&&document.querySelectorAll('.fin-sel-ped:checked').length)gerarTextoWhatsappCliente();}catch(e){}
+}
+function taxaLimpar(){if(!finCliSelecionado)return;taxaSet(finCliSelecionado.id,0);taxaRender();toast('Taxa zerada.');}
 function residualLimpar(){if(!finCliSelecionado)return;residualSet(finCliSelecionado.id,0,'');residualRender();toast('Residual zerado.');}
 
 async function abrirCobrancaAuto(){
@@ -11797,9 +11839,10 @@ async function abrirCobrancaAuto(){
    if(pr){document.getElementById('cob-gerar-nf').checked=pr.nf!==false;document.getElementById('cob-gerar-boleto').checked=pr.bol!==false;}
    if(av)av.innerHTML=pr?'↩ Usando a escolha salva para este cliente (mude se precisar; a nova escolha fica salva).':'A escolha fica salva para este cliente.';}
   cobDocsMudou(true);
-  {const r=residualAtual(cli.id),w=document.getElementById('cob-res-wrap');
-   if(w){w.style.display=r.valor>0?'flex':'none';document.getElementById('cob-res').checked=true;
-    document.getElementById('cob-res-txt').innerHTML='Incluir o <strong>valor residual de '+moeda(r.valor)+'</strong> no boleto'+(r.obs?' ('+cobEsc(r.obs)+')':'')+' — boleto total: <strong>'+moeda(valor+r.valor)+'</strong>';}}
+  {const r=residualAtual(cli.id),tx=taxaAtual(cli.id),w=document.getElementById('cob-res-wrap');
+   if(w){w.style.display=(r.valor>0||tx>0)?'flex':'none';document.getElementById('cob-res').checked=true;
+    const partes=[];if(r.valor>0)partes.push('<strong>valor residual de '+moeda(r.valor)+'</strong>'+(r.obs?' ('+cobEsc(r.obs)+')':''));if(tx>0)partes.push('<strong>taxa de entrega de '+moeda(tx)+'</strong>');
+    document.getElementById('cob-res-txt').innerHTML='Incluir '+partes.join(' + ')+' no boleto — boleto total: <strong>'+moeda(valor+r.valor+tx)+'</strong>';}}
   document.getElementById('cob-resumo').innerHTML=`<strong>${cobEsc(cli.apelido||cli.nome)}</strong> · CNPJ ${cobEsc(cli.cnpj||'—')}<br>${peds.length} pedido(s): ${peds.map(p=>cobFmtData(p.data)+(p.numeroPedido?' (nº '+p.numeroPedido+')':'')).join(', ')}<br>Total: <strong>${moeda(valor)}</strong> · Vencimento do boleto: <strong>${cobFx.vencStr}</strong> · 1 NF-e com todos os pedidos${(()=>{const cc=cobCicloAtual(cli);return cc&&(cc.periodo||cc.temRegra)?'<br>📅 Ciclo dia '+cc.dia+(cc.periodo?' · pedidos de '+cobDataBR(cc.ini)+' a '+cobDataBR(cc.fim):'')+(cc.temRegra?' · vencimento pela regra do cliente':''):'';})()}`;
   document.getElementById('cob-erro').style.display='none';
   document.getElementById('cob-final').style.display='none';
@@ -12156,8 +12199,8 @@ async function executarCobranca(){
   const gerarNF=document.getElementById('cob-gerar-nf').checked;
   const gerarBol=document.getElementById('cob-gerar-boleto').checked;
   cobDocsPrefsSalvar(cli.id,gerarNF,gerarBol);
-  { const _r=residualAtual(cli.id); const _c=document.getElementById('cob-res'); if(!fx.boleto) fx.residual=(_r.valor>0&&_c&&_c.checked&&gerarBol)?_r.valor:0; fx.residualObs=_r.obs; }
-  const valBol=Math.round((fx.valor+(fx.residual||0))*100)/100;
+  { const _r=residualAtual(cli.id); const _c=document.getElementById('cob-res'); const _t=taxaAtual(cli.id); const _on=!!(_c&&_c.checked&&gerarBol); if(!fx.boleto){ fx.residual=(_r.valor>0&&_on)?_r.valor:0; fx.taxa=(_t>0&&_on)?_t:0; } fx.residualObs=_r.obs; }
+  const valBol=Math.round((fx.valor+(fx.residual||0)+(fx.taxa||0))*100)/100;
   const para=emailsLista(document.getElementById('cob-para').value).join(' ');
   const assunto=(document.getElementById('cob-assunto').value||'').trim();
   const texto=document.getElementById('cob-texto').value||'';
@@ -12255,7 +12298,7 @@ async function executarCobranca(){
       cobPasso(1,'run','Gerando boleto...');
       fx.boleto=await cobBoleto(cli,peds,valBol,fx.vencStr);
       fx.status='boleto_ok';cobSalvarLocal();cobPersistir();
-      if(fx.residual>0){residualSet(cli.id,0,'');try{residualRender();}catch(e){}}  // residual já embutido no boleto: zera para não cobrar duas vezes
+      if(fx.residual>0||fx.taxa>0){if(fx.residual>0)residualSet(cli.id,0,'');if(fx.taxa>0)taxaSet(cli.id,0);try{residualRender();taxaRender();}catch(e){}}  // residual já embutido no boleto: zera para não cobrar duas vezes
     }
     if(fx.boleto)cobPasso(1,'ok','Nosso nº '+fx.boleto.nossoNum+' · vence '+fx.vencStr);
     else cobPasso(1,'skip','Não gerar boleto (desmarcado)');
@@ -12273,12 +12316,12 @@ async function executarCobranca(){
     if(enviar){
       cobPasso(3,'run','Enviando para '+para+'...');
       const bloco=fx.boleto
-        ?'\n\nDados do pagamento:\nVencimento: '+fx.vencStr+(fx.residual>0?'\nPedidos: '+moeda(fx.valor)+'\nSaldo residual anterior: '+moeda(fx.residual)+(fx.residualObs?' ('+fx.residualObs+')':''):'')+'\nValor: '+moeda(valBol)+(fx.boleto.linha?'\nLinha digitável: '+fx.boleto.linha:'')+(fx.boleto.pix?'\nPIX: '+fx.boleto.pix:'')+(fx.nfe&&fx.nfe.numero?'\nNF-e nº '+fx.nfe.numero:'')
+        ?'\n\nDados do pagamento:\nVencimento: '+fx.vencStr+((fx.residual>0||fx.taxa>0)?'\nPedidos: '+moeda(fx.valor)+(fx.residual>0?'\nSaldo residual anterior: '+moeda(fx.residual)+(fx.residualObs?' ('+fx.residualObs+')':''):'')+(fx.taxa>0?'\nTaxa de entrega: '+moeda(fx.taxa):''):'')+'\nValor: '+moeda(valBol)+(fx.boleto.linha?'\nLinha digitável: '+fx.boleto.linha:'')+(fx.boleto.pix?'\nPIX: '+fx.boleto.pix:'')+(fx.nfe&&fx.nfe.numero?'\nNF-e nº '+fx.nfe.numero:'')
         :'\n\nValor total: '+moeda(fx.valor)+(fx.nfe&&fx.nfe.numero?'\nNF-e nº '+fx.nfe.numero:'');
       const anexos=[];
       if(fx.nfe&&fx.nfe.link)anexos.push({filename:'NF-e '+(fx.nfe.numero||''),url:fx.nfe.link});
       if(!fx.nfe&&fx.nfeExist)fx.nfeExist.forEach(a=>{if(a.link)anexos.push({filename:'NF-e '+a.numero,url:a.link});});
-      if(fx.boleto){const bp=gerarBoletoPDF(cli,fx.boleto,valBol,fx.vencStr,peds.map(p=>cobFmtData(p.data)).join(', ')+(fx.residual>0?' + saldo residual anterior':''));anexos.push({filename:bp.filename,base64:bp.base64});}
+      if(fx.boleto){const bp=gerarBoletoPDF(cli,fx.boleto,valBol,fx.vencStr,peds.map(p=>cobFmtData(p.data)).join(', ')+(fx.residual>0?' + saldo residual anterior':'')+(fx.taxa>0?' + taxa de entrega':''));anexos.push({filename:bp.filename,base64:bp.base64});}
       anexos.push({filename:ex.filename,base64:ex.base64});
       const nfExTxt=(!fx.nfe&&fx.nfeExist&&fx.nfeExist.length)?'\nNF-e nº '+fx.nfeExist.map(a=>a.numero).join(', '):'';
       const r=await cobChamarFn('enviar-cobranca',{para,assunto,texto:cobInserirPagamento(texto,bloco+nfExTxt),anexos});
@@ -13912,8 +13955,10 @@ function gerarTextoWhatsappCliente(){
   });
 
   const _res=residualAtual(finCliSelecionado.id);
+  const _tx=taxaAtual(finCliSelecionado.id);
   if(_res.valor>0)texto+='➕ Saldo residual anterior'+(_res.obs?' ('+_res.obs+')':'')+': '+moeda(_res.valor)+'\n';
-  texto+='\n*Total: '+moeda(totalAberto+_res.valor)+'*';
+  if(_tx>0)texto+='🚚 Taxa de entrega: '+moeda(_tx)+'\n';
+  texto+='\n*Total: '+moeda(totalAberto+_res.valor+_tx)+'*';
 
   const el=document.getElementById('wpp-cliente-texto');
   if(el) el.value=texto;
@@ -13935,8 +13980,10 @@ function cobWhatsappTexto(cli,peds){
     t+='🗓️ '+dt+' – '+itens+': '+moeda(p.total||0)+'\n';
   });
   const _res=residualAtual(cli.id);
+  const _tx=taxaAtual(cli.id);
   if(_res.valor>0)t+='➕ Saldo residual anterior'+(_res.obs?' ('+_res.obs+')':'')+': '+moeda(_res.valor)+'\n';
-  return t+'\n*Total: '+moeda(total+_res.valor)+'*\n\nPagamento via PIX (CNPJ) 👇';
+  if(_tx>0)t+='🚚 Taxa de entrega: '+moeda(_tx)+'\n';
+  return t+'\n*Total: '+moeda(total+_res.valor+_tx)+'*\n\nPagamento via PIX (CNPJ) 👇';
 }
 const COB_PIX_CHAVE='40776530000140';
 function cobWhatsapp(){
