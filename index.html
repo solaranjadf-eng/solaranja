@@ -711,6 +711,7 @@ textarea{height:74px}
   </div>
 
   <!-- Alertas -->
+  <div id="dash-alerta-cobranca"></div>
   <div id="dash-alertas"></div>
 
   <!-- KPIs principais -->
@@ -3736,6 +3737,7 @@ async function dashNotasFiscais(){
 function renderDash(){
   try{dashNotasFiscais();}catch(e){}
   try{renderAlertaBoletos();}catch(e){}
+  try{renderAlertaCobranca();}catch(e){}
   try{dashCarregarAntigos();}catch(e){}
   try{dashReceberInit();}catch(e){}
   try{dashAtualizarRotulos();}catch(e){}
@@ -11041,6 +11043,42 @@ function bolLerLinha(txt){
   if(info)info.textContent='✓ Lido: '+moeda(r.valor)+(r.vencimento?' · vence '+r.vencimento.split('-').reverse().join('/'):' · sem vencimento no código')+' — confira antes de salvar.';
 }
 // Aviso no Início: boletos a pagar atrasados ou que vencem em até 3 dias
+// Alerta no Início: estabelecimentos com data específica de cobrança (coluna "Dia NF/Boleto")
+async function renderAlertaCobranca(){
+  const el=document.getElementById('dash-alerta-cobranca');if(!el)return;
+  try{
+    const h=new Date(Date.now()-3*3600000);
+    const ano=h.getUTCFullYear(),mes=h.getUTCMonth(),dia=h.getUTCDate();
+    const ultimo=new Date(Date.UTC(ano,mes+1,0)).getUTCDate();
+    const itens=[];
+    (cobrancas||[]).filter(c=>c.ativo!==false).forEach(c=>{
+      const dias=[...new Set((c.diasVencimento&&c.diasVencimento.length?c.diasVencimento:[c.diaVencimento]).map(Number).filter(n=>n>0&&n<=31))];
+      dias.forEach(d=>{
+        const alvo=Math.min(d,ultimo);
+        const falta=alvo-dia;
+        if(falta>=0&&falta<=2)itens.push({c,dia:alvo,falta});
+      });
+    });
+    if(!itens.length){el.innerHTML='';return;}
+    // quem já recebeu o e-mail de cobrança hoje
+    let enviados=new Set();
+    try{
+      const ini=new Date(Date.UTC(ano,mes,dia,3)).toISOString();
+      const env=await sbGet('cobranca_envios','?enviado_em=gte.'+ini+'&select=cliente_id,status');
+      (env||[]).forEach(e=>{if(e.cliente_id&&e.status==='ok')enviados.add(String(e.cliente_id));});
+    }catch(e){}
+    const fez=c=>{const k=cobAcharCliente(c.nome,c.clienteId);return k&&enviados.has(String(k.id));};
+    itens.sort((a,b)=>a.falta-b.falta||String(a.c.nome).localeCompare(String(b.c.nome)));
+    const hoje_=itens.filter(i=>i.falta===0&&!fez(i.c)).length;
+    const linhas=itens.map(i=>{
+      const ok=i.falta===0&&fez(i.c);
+      const q=ok?'<span style="color:#166534">✅ enviado hoje</span>':i.falta===0?'<strong style="color:#B91C1C">HOJE</strong>':i.falta===1?'amanhã':'em 2 dias';
+      return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0"><span>'+(ok?'':i.falta===0?'💰 ':'⏰ ')+escLoc(i.c.nome)+' · dia '+i.dia+'</span><span>'+q+'</span></div>';
+    }).join('');
+    el.innerHTML='<div style="background:'+(hoje_?'#FEF2F2':'#FFF7ED')+';border:1px solid '+(hoje_?'#FCA5A5':'#FDBA74')+';border-radius:12px;padding:12px 14px;margin-bottom:12px;cursor:pointer" onclick="setTab(\'cobrancas\')"><div style="font-weight:800;font-size:13px;color:'+(hoje_?'#991B1B':'#9A3412')+';margin-bottom:4px">💰 Cobrança com data marcada'+(hoje_?' — '+hoje_+' para cobrar hoje':'')+'</div>'+linhas+'</div>';
+  }catch(e){console.warn('[alerta cobranca]',e);}
+}
+
 function renderAlertaBoletos(){
   const el=document.getElementById('dash-alerta-boletos');if(!el)return;
   const pend=(boletos||[]).filter(b=>!b.pago&&b.vencimento);
@@ -11488,6 +11526,7 @@ function renderBoletos(){
     if(vd<=em7) vencendo+=b.valor;
   });
   try{renderAlertaBoletos();}catch(e){}
+  try{renderAlertaCobranca();}catch(e){}
   const taEl=document.getElementById('bol-total-aberto');if(taEl)taEl.textContent=moeda(totalAberto);
   const vEl=document.getElementById('bol-vencendo');if(vEl)vEl.textContent=moeda(vencendo);
 
