@@ -1833,6 +1833,11 @@ textarea{height:74px}
       <div style="margin-top:6px;padding-top:6px;border-top:1px solid #FDBA74;font-size:12px;color:#9A3412">
         <div style="display:flex;justify-content:space-between"><span>Vendido</span><strong id="lar-litros-vend">0 L</strong></div>
         <div style="display:flex;justify-content:space-between"><span id="lar-litros-saldo-l">Diferença</span><strong id="lar-litros-saldo">0 L</strong></div>
+        <div style="margin-top:6px;padding:6px 8px;background:#fff;border:1px dashed #FDBA74;border-radius:8px;font-size:11px;color:#7C2D12">
+          <div style="display:flex;justify-content:space-between"><span>🍍 Outros sabores vendidos</span><strong id="lar-litros-outros">0 L</strong></div>
+          <div id="lar-litros-outros-det" style="color:var(--text3);margin-top:2px"></div>
+          <div style="color:var(--text3);margin-top:2px">⚠ Não entram no cálculo acima (só suco de laranja).</div>
+        </div>
         <div style="display:flex;align-items:center;gap:6px;margin-top:6px"><span>Rendimento:</span><input type="number" id="lar-rend" min="1" step="0.5" style="width:62px;padding:3px 6px;border:1px solid #FDBA74;border-radius:6px;font-size:12px;background:#fff" onchange="larSetRend(this.value)"><span>L por saco</span></div>
       </div>
       <div id="lar-conf" style="margin-top:8px;padding:8px;background:#fff;border:1px solid #FDBA74;border-radius:8px;font-size:12px;color:#7C2D12"></div>
@@ -4382,6 +4387,13 @@ function renderLaranjas(){
     set('lar-litros-prod',fmtL(prodTot));
     set('lar-litros-prod-sub',efList.length?fmtL(prodPag)+' comprados + '+fmtL(prodBon)+' bonificados':'Sem compras no período');
     set('lar-litros-vend',fmtL(vendL));
+    {
+      const por={};
+      todosP.filter(p=>noPeriodo(p.data)&&!p.naoEntregue).forEach(p=>(p.itens||[]).forEach(it=>{const sb=it.sabor||'laranja';if(sb==='laranja')return;por[sb]=(por[sb]||0)+(LITROS[it.tam]||0)*it.qtd;}));
+      const tot=Object.values(por).reduce((a,b)=>a+b,0);
+      set('lar-litros-outros',fmtL(tot));
+      set('lar-litros-outros-det',Object.keys(por).length?Object.entries(por).sort((a,b)=>b[1]-a[1]).map(([k,v])=>(SL[k]||k)+' '+fmtL(v)).join(' · '):'Nenhum outro sabor no período');
+    }
     const dif=prodTot-vendL;
     set('lar-litros-saldo-l',dif>=0?'Ainda sem vender':'Vendido a mais');
     set('lar-litros-saldo',fmtL(Math.abs(dif)));
