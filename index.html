@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/07-q</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/10-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1355,6 +1355,7 @@ textarea{height:74px}
         <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#ea4335;border-color:#ea4335" onclick="enviarEmailCliente()">📧 E-mail</button>
         <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#f5a623;border-color:#f5a623" onclick="gerarBoletoBB()">🏦 Boleto BB</button>
         <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="cobBaixarDocs()">📥 Baixar NF-e, boleto e extrato</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#0066cc;border-color:#0066cc" onclick="nfeVincularBling()">🔗 Vincular NF já emitida no Bling</button>
       </div>
       <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Cobrança</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
@@ -14224,6 +14225,68 @@ async function cobEnviarSoNotas(){
     if(!r.success)throw new Error(r.erro||'erro desconhecido');
     toast('✅ NF-e nº '+nums+' enviada para '+para.split(' ')[0]+(para.includes(' ')?' e outros':''));
   }catch(e){toast('E-mail não enviado: '+String((e&&e.message)||e));}
+}
+// Vincula aos pedidos marcados uma NF-e que foi emitida direto no Bling (fora do sistema)
+async function nfeVincularBling(){
+  const cli=finCliSelecionado;if(!cli){toast('Selecione um cliente primeiro.');return;}
+  const peds=cobPedidosSel();
+  if(!document.querySelectorAll('.fin-sel-ped:checked').length||!peds.length){toast('Marque na primeira coluna os pedidos que entraram nessa NF-e.');return;}
+  const doc=String(cli.cnpj||'').replace(/\D/g,'');
+  if(!doc){toast('Este cliente não tem CNPJ cadastrado para localizar a nota no Bling.');return;}
+  toast('Buscando as notas do cliente no Bling...');
+  const token=await blingGetToken();
+  if(!token){toast('Bling não autorizado neste aparelho (menu "Bling NF").');return;}
+  let lista=[];
+  try{
+    const ini=new Date();ini.setDate(ini.getDate()-45);
+    const pad=n=>String(n).padStart(2,'0');
+    const di=ini.getFullYear()+'-'+pad(ini.getMonth()+1)+'-'+pad(ini.getDate())+' 00:00:00';
+    const r=await blingFetch(BLING_WORKER+'/bling/nfe?access_token='+encodeURIComponent(token)+'&tipo=1&limite=100&dataEmissaoInicial='+encodeURIComponent(di));
+    const d=await r.json();lista=(d&&d.data)||[];
+  }catch(e){toast('Não consegui consultar o Bling.');return;}
+  let env=[];try{env=await sbGet('cobranca_envios','?cliente_id=eq.'+encodeURIComponent(String(cli.id))+'&order=created_at.desc&limit=300&select=nfe_id,nfe_numero,status')||[];}catch(e){}
+  const jaId=new Set(env.filter(e=>!['cancelado','erro'].includes(e.status)).map(e=>String(e.nfe_id||'')).filter(Boolean));
+  const jaNum=new Set(env.filter(e=>!['cancelado','erro'].includes(e.status)).map(e=>String(e.nfe_numero||'')).filter(x=>x&&x!=='s/n'));
+  const notas=lista.filter(n=>{
+    const sit=n.situacao&&typeof n.situacao==='object'?n.situacao.valor:n.situacao;
+    if([2,4,9].includes(sit))return false;
+    const dn=String((n.contato&&n.contato.numeroDocumento)||'').replace(/\D/g,'');
+    return dn===doc;
+  }).sort((a,b)=>Number(b.id)-Number(a.id));
+  if(!notas.length){toast('Não achei nota deste cliente no Bling nos últimos 45 dias.');return;}
+  const total=Math.round(peds.reduce((t,p)=>t+(p.total||0),0)*100)/100;
+  const val=n=>Math.round(Number(n.valorNota||n.valor||0)*100)/100;
+  const dataBR=n=>{const m=String(n.dataEmissao||'').match(/(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]:'';};
+  const old=document.getElementById('modal-vinc-nf');if(old)old.remove();
+  const m=document.createElement('div');m.id='modal-vinc-nf';
+  m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';
+  const linhas=notas.map((n,i)=>{
+    const reg=jaId.has(String(n.id))||jaNum.has(String(n.numero));
+    const bate=Math.abs(val(n)-total)<0.01;
+    return '<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid '+(bate&&!reg?'#86EFAC':'var(--border)')+';border-radius:8px;margin-bottom:6px;'+(reg?'opacity:.55':'cursor:pointer')+'">'
+      +'<input type="radio" name="vinc-nf" value="'+i+'" '+(reg?'disabled':(bate?'checked':''))+'>'
+      +'<span style="flex:1;font-size:13px"><b>NF-e nº '+cobEsc(String(n.numero||'s/n'))+'</b> · '+dataBR(n)+' · '+moeda(val(n))+'</span>'
+      +(reg?'<span style="font-size:11px;color:#B45309;font-weight:700">já vinculada</span>':(bate?'<span style="font-size:11px;color:#15803D;font-weight:700">✓ valor confere</span>':'<span style="font-size:11px;color:#B91C1C;font-weight:700">valor diferente</span>'))
+      +'</label>';
+  }).join('');
+  m.innerHTML='<div style="background:var(--white);border-radius:var(--radius);padding:16px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>🔗 Vincular NF-e do Bling</strong><button id="vn-x" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button></div>'
+    +'<div style="font-size:12px;color:var(--text3);margin-bottom:10px">'+cobEsc(cli.apelido||cli.nome)+' · '+peds.length+' pedido(s) marcado(s) · '+moeda(total)+'<br>Escolha a nota emitida direto no Bling. Ela passa a constar nesses pedidos como "JÁ COBRADO · NF nº" e o sistema não emite outra para eles.</div>'
+    +linhas
+    +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn btn-outline" id="vn-c">Cancelar</button><button class="btn btn-primary" id="vn-ok">Vincular</button></div></div>';
+  document.body.appendChild(m);
+  const fechar=()=>m.remove();
+  m.querySelector('#vn-x').onclick=fechar;m.querySelector('#vn-c').onclick=fechar;
+  m.querySelector('#vn-ok').onclick=async()=>{
+    const sel=m.querySelector('input[name=vinc-nf]:checked');
+    if(!sel){toast('Escolha a nota.');return;}
+    const n=notas[Number(sel.value)];
+    if(Math.abs(val(n)-total)>=0.01&&!await confirmarSLJ('O valor da NF-e ('+moeda(val(n))+') é diferente do total dos pedidos marcados ('+moeda(total)+'). Vincular mesmo assim?','Vincular'))return;
+    fechar();
+    let link=null;try{const l=await cobBuscarLinkNF(token,n.id);link=l&&l.link||null;}catch(e){}
+    await nfeRegistrarAvulsa(cli,peds,val(n),n.id,n.numero,link);
+    toast('✅ NF-e nº '+(n.numero||'s/n')+' vinculada a '+peds.length+' pedido(s).');
+  };
 }
 async function cobBaixarDocs(){
   const cli=finCliSelecionado;if(!cli){toast('Selecione um cliente primeiro.');return;}
