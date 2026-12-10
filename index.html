@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/10-a</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/10-b</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -11907,6 +11907,17 @@ async function cobEnviarTeste(){
     toast('✅ E-mail de teste enviado para '+para);
   }catch(e){alert('Teste não enviado: '+(e.message||e));}
 }
+// A lista de NFs do Bling não traz o valor: ele vem no detalhe da nota
+function nfeValorDe(n){
+  if(!n)return 0;
+  for(const k of ['valorNota','valor','valorTotal','totalNota','total','totalGeral']){const v=Number(n[k]);if(v>0)return Math.round(v*100)/100;}
+  if(n.totais){for(const k of ['valorNota','total','totalNota']){const v=Number(n.totais[k]);if(v>0)return Math.round(v*100)/100;}}
+  if(Array.isArray(n.itens)){const t=n.itens.reduce((a,i)=>a+Number(i.valorTotal||(Number(i.valor||0)*Number(i.quantidade||1))||0),0);if(t>0)return Math.round(t*100)/100;}
+  return 0;
+}
+async function nfeDetalhe(token,id){
+  try{const r=await blingFetch(BLING_WORKER+'/bling/nfe/'+id+'?access_token='+encodeURIComponent(token));const d=await r.json();return (d&&d.data)||null;}catch(e){return null;}
+}
 async function cobBuscarLinkNF(token,nfeId){
   try{
     const r=await blingFetch(BLING_WORKER+'/bling/nfe/'+nfeId+'?access_token='+encodeURIComponent(token));
@@ -11931,9 +11942,14 @@ async function cobAcharNFExistente(token,cli,valor){
       const sit=n.situacao&&typeof n.situacao==='object'?n.situacao.valor:n.situacao;
       if([2,4,9].includes(sit))return false;
       const dn=String((n.contato&&n.contato.numeroDocumento)||'').replace(/\D/g,'');
-      return dn===doc&&Math.abs(Number(n.valorNota||n.valor||0)-Number(valor))<0.01;
+      return dn===doc;
     }).sort((a,b)=>Number(b.id)-Number(a.id));
-    return ok.length?{id:ok[0].id,numero:ok[0].numero||null}:null;
+    for(const n of ok.slice(0,6)){
+      let v=nfeValorDe(n);
+      if(!(v>0)){const d=await nfeDetalhe(token,n.id);v=nfeValorDe(d);}
+      if(Math.abs(v-Number(valor))<0.01)return {id:n.id,numero:n.numero||null};
+    }
+    return null;
   }catch(e){return null;}
 }
 function nomeArquivoSeguro(t){return String(t||'').replace(/[\\/:*?"<>|]/g,'-').replace(/\s+/g,' ').trim().slice(0,80);}
@@ -14255,17 +14271,19 @@ async function nfeVincularBling(){
   }).sort((a,b)=>Number(b.id)-Number(a.id));
   if(!notas.length){toast('Não achei nota deste cliente no Bling nos últimos 45 dias.');return;}
   const total=Math.round(peds.reduce((t,p)=>t+(p.total||0),0)*100)/100;
-  const val=n=>Math.round(Number(n.valorNota||n.valor||0)*100)/100;
+  toast('Lendo os valores das notas...');
+  await Promise.all(notas.slice(0,12).filter(n=>!(nfeValorDe(n)>0)&&!jaId.has(String(n.id))&&!jaNum.has(String(n.numero))).map(async n=>{const d=await nfeDetalhe(token,n.id);if(d){n._v=nfeValorDe(d);if(!n._v)console.warn('[NF sem valor]',Object.keys(d));}}));
+  const val=n=>n._v>0?n._v:nfeValorDe(n);
   const dataBR=n=>{const m=String(n.dataEmissao||'').match(/(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]:'';};
   const old=document.getElementById('modal-vinc-nf');if(old)old.remove();
   const m=document.createElement('div');m.id='modal-vinc-nf';
   m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';
   const linhas=notas.map((n,i)=>{
     const reg=jaId.has(String(n.id))||jaNum.has(String(n.numero));
-    const bate=Math.abs(val(n)-total)<0.01;
+    const bate=val(n)>0&&Math.abs(val(n)-total)<0.01;
     return '<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid '+(bate&&!reg?'#86EFAC':'var(--border)')+';border-radius:8px;margin-bottom:6px;'+(reg?'opacity:.55':'cursor:pointer')+'">'
       +'<input type="radio" name="vinc-nf" value="'+i+'" '+(reg?'disabled':(bate?'checked':''))+'>'
-      +'<span style="flex:1;font-size:13px"><b>NF-e nº '+cobEsc(String(n.numero||'s/n'))+'</b> · '+dataBR(n)+' · '+moeda(val(n))+'</span>'
+      +'<span style="flex:1;font-size:13px"><b>NF-e nº '+cobEsc(String(n.numero||'s/n'))+'</b> · '+dataBR(n)+' · '+(val(n)>0?moeda(val(n)):'valor não lido')+'</span>'
       +(reg?'<span style="font-size:11px;color:#B45309;font-weight:700">já vinculada</span>':(bate?'<span style="font-size:11px;color:#15803D;font-weight:700">✓ valor confere</span>':'<span style="font-size:11px;color:#B91C1C;font-weight:700">valor diferente</span>'))
       +'</label>';
   }).join('');
@@ -14281,10 +14299,10 @@ async function nfeVincularBling(){
     const sel=m.querySelector('input[name=vinc-nf]:checked');
     if(!sel){toast('Escolha a nota.');return;}
     const n=notas[Number(sel.value)];
-    if(Math.abs(val(n)-total)>=0.01&&!await confirmarSLJ('O valor da NF-e ('+moeda(val(n))+') é diferente do total dos pedidos marcados ('+moeda(total)+'). Vincular mesmo assim?','Vincular'))return;
+    if(Math.abs(val(n)-total)>=0.01&&!await confirmarSLJ('O valor da NF-e ('+(val(n)>0?moeda(val(n)):'não lido')+') é diferente do total dos pedidos marcados ('+moeda(total)+'). Vincular mesmo assim?','Vincular'))return;
     fechar();
     let link=null;try{const l=await cobBuscarLinkNF(token,n.id);link=l&&l.link||null;}catch(e){}
-    await nfeRegistrarAvulsa(cli,peds,val(n),n.id,n.numero,link);
+    await nfeRegistrarAvulsa(cli,peds,val(n)>0?val(n):total,n.id,n.numero,link);
     toast('✅ NF-e nº '+(n.numero||'s/n')+' vinculada a '+peds.length+' pedido(s).');
   };
 }
