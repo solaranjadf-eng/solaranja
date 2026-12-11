@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/11-a</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/11-b</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -11153,7 +11153,7 @@ async function renderAlertaCobranca(){
     (cobrancas||[]).filter(c=>c.ativo!==false).forEach(c=>{
       const dias=[...new Set((c.diasVencimento&&c.diasVencimento.length?c.diasVencimento:[c.diaVencimento]).map(Number).filter(n=>n>0&&n<=31))];
       dias.forEach(d=>{
-        const alvo=Math.min(d,ultimo);
+        const alvo=cobDiaReal(d,ultimo);
         const falta=alvo-dia;
         if(falta>=0&&falta<=3)itens.push({c,dia:alvo,falta});
       });
@@ -13150,6 +13150,8 @@ function cobEntradaDe(cli){
   return cobrancas.find(c=>c.ativo!==false&&((c.clienteId&&String(c.clienteId)===String(cli.id))||String(c.nome||'').toLowerCase().trim()===n||(a&&String(c.nome||'').toLowerCase().trim()===a)))||null;
 }
 function cobUltimoDia(y,m){return new Date(y,m+1,0).getDate();}
+// Dia 30 (ou 31) cadastrado = último dia do mês: 31, 30 ou 28/29 em fevereiro
+function cobDiaReal(d,ult){d=Number(d);return d>=30?ult:Math.min(d,ult);}
 function cobIso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 // Descobre o ciclo a cobrar agora: o próximo corte em até 3 dias, ou o último corte dos últimos 10 dias
 function cobCicloAtual(cli){
@@ -13160,7 +13162,7 @@ function cobCicloAtual(cli){
   const cand=[];
   for(let off=-1;off<=1;off++){
     const y0=new Date(hoje0.getFullYear(),hoje0.getMonth()+off,1);const y=y0.getFullYear(),mo=y0.getMonth(),ult=cobUltimoDia(y,mo);
-    dias.forEach((dia,i)=>cand.push({dia,i,y,mo,ult,data:new Date(y,mo,Math.min(dia,ult))}));
+    dias.forEach((dia,i)=>cand.push({dia,i,y,mo,ult,data:new Date(y,mo,cobDiaReal(dia,ult))}));
   }
   const dd=x=>Math.round((x.data-hoje0)/86400000);
   let esc=cand.filter(x=>dd(x)>=0&&dd(x)<=3).sort((a,b)=>a.data-b.data)[0];
@@ -13169,7 +13171,7 @@ function cobCicloAtual(cli){
   const fimMes=esc.dia>=30;
   const fim=new Date(esc.y,esc.mo,fimMes?esc.ult:Math.min(esc.dia,esc.ult));
   let ini;
-  if(esc.i>0){ini=new Date(esc.y,esc.mo,Math.min(dias[esc.i-1],esc.ult)+1);}
+  if(esc.i>0){ini=new Date(esc.y,esc.mo,cobDiaReal(dias[esc.i-1],esc.ult)+1);}
   else{const ultDia=dias[dias.length-1];ini=ultDia>=30?new Date(esc.y,esc.mo,1):new Date(esc.y,esc.mo-1,Math.min(ultDia,cobUltimoDia(esc.y,esc.mo-1))+1);}
   const r=(c.vencRegras||{})[String(esc.dia)];
   let venc;
@@ -14630,9 +14632,10 @@ function verificarAlertasVencimento(){
   const el=document.getElementById('alerta-vencimento-cob');
   if(!el) return;
   const diaHoje=hoje.getDate();
+  const ultMes=cobUltimoDia(hoje.getFullYear(),hoje.getMonth());
   const alertas=[];
   cobrancas.filter(c=>c.ativo).forEach(c=>{
-    const dias=(c.diasVencimento||[c.diaVencimento]).filter(Boolean);
+    const dias=[...new Set((c.diasVencimento||[c.diaVencimento]).filter(Boolean).map(d=>cobDiaReal(d,ultMes)))];
     dias.forEach(dia=>{
       const diff=dia-diaHoje;
       if(diff===0) alertas.push({nome:c.nome,dia,tipo:'hoje'});
