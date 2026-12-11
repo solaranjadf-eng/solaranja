@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/10-b</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/11-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1562,8 +1562,9 @@ textarea{height:74px}
       <div class="form-group"><label>Nome</label><input type="text" id="edit-cob-nome" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"></div>
       <div class="form-group"><label>E-mail</label><input type="text" id="edit-cob-email" placeholder="email@..." style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"></div>
       <div class="form-group"><label>Dias NF/Boleto (ex: 15, 30)</label><input type="text" id="edit-cob-dias" oninput="renderEditCobVenc()" placeholder="ex: 15, 30" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"></div>
+      <div class="form-group"><label>Prazo de vencimento do boleto (dias)</label><input type="number" min="1" max="120" id="edit-cob-prazo" placeholder="7" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"><div style="font-size:11px;color:var(--text3);margin-top:4px">Quantos dias depois de gerar o boleto ele vence. Vazio = 7 dias.</div></div>
       <div class="form-group" style="background:var(--bg);border:1px solid var(--border2);border-radius:10px;padding:10px 12px">
-        <label>📅 Vencimento do boleto por ciclo <span style="font-size:10px;color:var(--text3)">(opcional — se vazio, vence em 7 dias)</span></label>
+        <label>📅 Vencimento do boleto por ciclo <span style="font-size:10px;color:var(--text3)">(opcional — se vazio, usa o prazo acima)</span></label>
         <div id="edit-cob-venc" style="font-size:12px;color:var(--text3)">Preencha os dias acima.</div>
         <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;text-transform:none;letter-spacing:0;font-weight:500;cursor:pointer"><input type="checkbox" id="edit-cob-periodo" style="width:16px;height:16px;accent-color:var(--orange)"> Cobrar só os pedidos do período de cada ciclo (ex.: dia 15 = pedidos do dia 1 ao 15; dia 30 = do dia 16 ao fim do mês)</label>
       </div>
@@ -3345,7 +3346,7 @@ async function sincronizar(){
                 c.diasVencimento=ex.diasVencimento||[];
                 c.diaVencimento=ex.diaVencimento||null;
                 c.obs=ex.obs||'';
-                c.vencRegras=ex.vencRegras||null;c.periodoCiclo=!!ex.periodoCiclo;
+                c.vencRegras=ex.vencRegras||null;c.periodoCiclo=!!ex.periodoCiclo;c.prazoDias=Number(ex.prazoDias)||null;
                 cobOrdenadas.push(c);
               }
             });
@@ -13177,14 +13178,16 @@ function cobCicloAtual(cli){
   return {dia:esc.dia,ini:cobIso(ini),fim:cobIso(fim),venc,periodo:!!c.periodoCiclo,temRegra:!!(r&&r.dia)};
 }
 function cobDataBR(iso){const [a,m,d]=iso.split('-');return d+'/'+m;}
-// vencimento padrão (7 dias) ou o da regra do ciclo do cliente
+// vencimento: regra do ciclo, senão o prazo do estabelecimento (padrão 7 dias)
 function cobVencimentoStr(cli){
   const cc=cobCicloAtual(cli);
   if(cc&&cc.temRegra)return cc.venc.toLocaleDateString('pt-BR');
   const v=new Date();v.setDate(v.getDate()+cobPrazoDias(cli));return v.toLocaleDateString('pt-BR');
 }
-// Prazo padrão do boleto: 7 dias; B HOTEL: 15 dias
+// Prazo do boleto: o cadastrado no estabelecimento; senão 7 dias (B HOTEL: 15)
 function cobPrazoDias(cli){
+  const ce=cli?cobEntradaDe(cli):null;
+  if(ce&&Number(ce.prazoDias)>0)return Number(ce.prazoDias); // prazo cadastrado no estabelecimento
   const nz=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
   const re=/(^|[\s\-–])b hotel($|[\s\-–])/;
   return (cli&&(re.test(nz(cli.nome))||re.test(nz(cli.apelido))))?15:7;
@@ -14565,6 +14568,7 @@ function editarClienteCobranca(id){
   {const sel=document.getElementById('edit-cob-cli');const at=cobAcharCliente(c.nome,c.clienteId);
    sel.innerHTML='<option value="">— sem vínculo —</option>'+[...clientes].sort((x,y)=>String(x.nome).localeCompare(String(y.nome))).map(k=>`<option value="${k.id}"${at&&String(at.id)===String(k.id)?' selected':''}>${String(k.apelido||k.nome).replace(/</g,'&lt;')}</option>`).join('');}
   document.getElementById('edit-cob-periodo').checked=!!c.periodoCiclo;
+  document.getElementById('edit-cob-prazo').value=c.prazoDias||'';
   renderEditCobVenc();
   document.getElementById('modal-editar-cob').style.display='flex';
 }
@@ -14582,6 +14586,7 @@ function salvarEdicaoCobranca(){
   c.diaVencimento=dias[0]||null;
   c.vencRegras=cobColetarRegras([...new Set(dias)]);
   c.periodoCiclo=!!document.getElementById('edit-cob-periodo').checked;
+  {const pz=parseInt(document.getElementById('edit-cob-prazo').value,10);c.prazoDias=(pz>=1&&pz<=120)?pz:null;}
   c.clienteId=document.getElementById('edit-cob-cli').value||null;
   salvarCobrancasExtra();
   sbUps('cobrancas',[{id:c.id,nome:c.nome,email:c.email,ativo:true,cliente_id:c.clienteId}]).catch(()=>{});
@@ -14601,7 +14606,7 @@ function salvarObsCobranca(id,val){
 function salvarCobrancasExtra(){
   lsave('slj_cobrancas',cobrancas);
   // Salvar dados extras (ordem, dias, obs) no banco via bling_tokens
-  const dados=cobrancas.map(c=>({id:c.id,diasVencimento:c.diasVencimento||[],diaVencimento:c.diaVencimento||null,obs:c.obs||'',vencRegras:c.vencRegras||null,periodoCiclo:!!c.periodoCiclo}));
+  const dados=cobrancas.map(c=>({id:c.id,diasVencimento:c.diasVencimento||[],diaVencimento:c.diaVencimento||null,obs:c.obs||'',vencRegras:c.vencRegras||null,periodoCiclo:!!c.periodoCiclo,prazoDias:c.prazoDias||null}));
   sbUps('bling_tokens',[{
     id:5,
     access_token:JSON.stringify(dados),
