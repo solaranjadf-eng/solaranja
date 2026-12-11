@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/11-c</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/11-d</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1944,6 +1944,10 @@ textarea{height:74px}
       <div class="rp-row sub"><span>Peso total recebido</span><span id="lar-total-kg">0 kg</span></div>
     </div>
     <div class="form-group">
+      <label>🧾 Nº da nota fiscal</label>
+      <input type="text" id="lar-nf" inputmode="numeric" maxlength="20" placeholder="Ex: 30" style="font-weight:800;font-size:16px">
+    </div>
+    <div class="form-group">
       <label>Observação (opcional)</label>
       <input type="text" id="lar-obs" placeholder="Ex: Laranja pera, qualidade boa">
     </div>
@@ -2034,6 +2038,7 @@ textarea{height:74px}
         <div class="form-group" style="margin:0"><label>Qtd. contada no galpão</label><input type="number" id="edit-lar-qtd-galpao" min="0" inputmode="numeric" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;color:var(--text)"></div>
       </div>
       <label style="display:flex;align-items:center;gap:8px;margin:10px 0;font-size:14px;font-weight:700;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--text)"><input type="checkbox" id="edit-lar-conferido" style="width:22px;height:22px;flex:none"> ✅ Compra conferida no galpão</label>
+      <div class="form-group"><label>🧾 Nº da nota fiscal</label><input type="text" id="edit-lar-nf" inputmode="numeric" maxlength="20" placeholder="Ex: 30" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:16px;font-weight:800;color:var(--text)"></div>
       <div class="form-group"><label>Observação</label><input type="text" id="edit-lar-obs" placeholder="Opcional" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;color:var(--text)"></div>
       <button class="btn btn-primary btn-full" onclick="salvarEditarCompraLaranja()">Salvar alterações</button>
     </div>
@@ -3400,7 +3405,7 @@ async function sincronizar(){
           if(!qtdTotal) qtdTotal=c.qtd+bonif;
           // Remove prefixo [B:...] do obs visível
           obsReal=obsReal.replace(/^\[B:\d+:\d+\]\s*/,'');
-          return {id:c.id,fornId:c.forn_id,qtd:lsC?.qtd||c.qtd,bonif,qtdTotal,preco:c.preco,total:c.total,data:c.data,obs:obsReal,pago:c.pago||false,valorPago:c.valor_pago||0,conferido:c.conferido??lsC?.conferido??false,qtdNota:c.qtd_nota??lsC?.qtdNota??null,qtdGalpao:c.qtd_galpao??lsC?.qtdGalpao??null};
+          return {id:c.id,fornId:c.forn_id,qtd:lsC?.qtd||c.qtd,bonif,qtdTotal,preco:c.preco,total:c.total,data:c.data,obs:obsReal,pago:c.pago||false,valorPago:c.valor_pago||0,conferido:c.conferido??lsC?.conferido??false,qtdNota:c.qtd_nota??lsC?.qtdNota??null,qtdGalpao:c.qtd_galpao??lsC?.qtdGalpao??null,...larNfDe(c,lsC,obsReal)};
         });
         lsave('slj_compras_lar',comprasLaranja);
       } else if(comprasLaranja.length>0){
@@ -4552,7 +4557,7 @@ function renderLaranjas(){
         return`<div class="card" style="margin-bottom:7px">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px 10px;flex-wrap:wrap">
             <div style="flex:1;min-width:0">
-              <div style="font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap">${forn?forn.nome:'—'} ${pagoBadge} ${confBadge}</div>
+              <div style="font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap">${forn?forn.nome:'—'} ${c.nf?`<span style="background:#1F2937;color:#fff;font-size:13px;font-weight:800;padding:2px 10px;border-radius:6px;letter-spacing:.02em">🧾 NF ${String(c.nf).replace(/[<>&"]/g,'')}</span>`:''} ${pagoBadge} ${confBadge}</div>
               <div style="font-size:11px;color:var(--text3);margin-top:2px">${c.qtd} saco(s) pago${c.bonif?' + <span style="color:var(--green);font-weight:600">'+c.bonif+' bonificação</span> = '+(c.qtdTotal||c.qtd)+' recebidos':''} · ${moeda(c.preco)}/saco · ${c.data?new Date(c.data+'T12:00:00').toLocaleDateString('pt-BR'):'—'}</div>
               ${confInfo}
               ${c.obs?`<div style="font-size:11px;color:var(--text3);font-style:italic">${c.obs}</div>`:''}
@@ -4629,7 +4634,13 @@ function atualizarTotalLar(){
   }else{prev.style.display='none';}
 }
 
-function larExtra(c){return{conferido:!!c.conferido,qtd_nota:(c.qtdNota===''||c.qtdNota==null)?null:c.qtdNota,qtd_galpao:(c.qtdGalpao===''||c.qtdGalpao==null)?null:c.qtdGalpao};}
+function larExtra(c){return{nf_numero:(c.nf&&String(c.nf).trim())||null,conferido:!!c.conferido,qtd_nota:(c.qtdNota===''||c.qtdNota==null)?null:c.qtdNota,qtd_galpao:(c.qtdGalpao===''||c.qtdGalpao==null)?null:c.qtdGalpao};}
+// Nº da nota: coluna própria; compras antigas que tinham só "NOTA 30" na observação passam a mostrar como nota
+function larNfDe(c,lsC,obsReal){
+  let nf=(c.nf_numero||lsC?.nf||'');let obs=obsReal;
+  if(!nf){const m=String(obsReal||'').match(/^\s*(?:nota(?:\s*fiscal)?|nf-?e?)\s*(?:n[º°o.]*\s*)?[:\-]?\s*(\d+)\s*$/i);if(m){nf=m[1];obs='';}}
+  return {nf,obs};
+}
 function larNum(id){const v=document.getElementById(id)?.value;return v===''||v==null?null:parseFloat(v);}
 function registrarCompraLaranja(){
   const fornId=document.getElementById('lar-forn')?.value;
@@ -4643,7 +4654,7 @@ function registrarCompraLaranja(){
   if(qtd<=0){toast('Informe a quantidade de sacos.');return;}
   if(preco<=0){toast('Informe o preço por saco.');return;}
   const qtdTotal=qtd+bonif;
-  const compra={id:Date.now().toString(),fornId,qtd,bonif,qtdTotal,preco,total:qtd*preco,data,obs,pago:larPagamentoSel==='pago',valorPago:larPagamentoSel==='pago'?qtd*preco:0,conferido:!!document.getElementById('lar-conferido')?.checked,qtdNota:larNum('lar-qtd-nota'),qtdGalpao:larNum('lar-qtd-galpao')};
+  const compra={id:Date.now().toString(),fornId,qtd,bonif,qtdTotal,preco,total:qtd*preco,data,obs,nf:(document.getElementById('lar-nf')?.value||'').trim(),pago:larPagamentoSel==='pago',valorPago:larPagamentoSel==='pago'?qtd*preco:0,conferido:!!document.getElementById('lar-conferido')?.checked,qtdNota:larNum('lar-qtd-nota'),qtdGalpao:larNum('lar-qtd-galpao')};
   comprasLaranja.unshift(compra);
   lsave('slj_compras_lar',comprasLaranja);
   const _obsEnc=compra.bonif>0?`[B:${compra.bonif}:${compra.qtdTotal}] ${obs}`:obs;
@@ -4654,6 +4665,7 @@ function registrarCompraLaranja(){
   document.getElementById('lar-bonificacao').value='';
   document.getElementById('lar-preço').value='';
   document.getElementById('lar-obs').value='';
+  {const _nf=document.getElementById('lar-nf');if(_nf)_nf.value='';}
   ['lar-qtd-nota','lar-qtd-galpao'].forEach(i=>{const e=document.getElementById(i);if(e)e.value='';});const _cf=document.getElementById('lar-conferido');if(_cf)_cf.checked=false;
   larPagamentoSel='pago';
   document.getElementById('lar-btn-pago').classList.add('active');
@@ -4735,6 +4747,7 @@ function abrirEditarCompraLaranja(id){
   document.getElementById('edit-lar-total').value=c.total||'';
   document.getElementById('edit-lar-data').value=c.data||'';
   document.getElementById('edit-lar-obs').value=c.obs||'';
+  {const _nf=document.getElementById('edit-lar-nf');if(_nf)_nf.value=c.nf||'';}
   document.getElementById('edit-lar-qtd-nota').value=c.qtdNota??'';
   document.getElementById('edit-lar-qtd-galpao').value=c.qtdGalpao??'';
   document.getElementById('edit-lar-conferido').checked=!!c.conferido;
@@ -4770,6 +4783,7 @@ function salvarEditarCompraLaranja(){
   c.total=qtd*preco;
   c.data=data;
   c.obs=obs;
+  c.nf=(document.getElementById('edit-lar-nf')?.value||'').trim();
   c.fornId=fornId;
   c.qtdNota=larNum('edit-lar-qtd-nota');c.qtdGalpao=larNum('edit-lar-qtd-galpao');c.conferido=!!document.getElementById('edit-lar-conferido').checked;
   lsave('slj_compras_lar',comprasLaranja);
