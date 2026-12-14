@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-b</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-c</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -5752,6 +5752,7 @@ function confirmarEntrega(){
 
 async function marcarPago(i){
   pedidos[i].pago=true;pedidos[i].pagoAuto=false;
+  try{lsave('slj_ped_bk',pedidos);}catch(e){}
   try{await sbPatch('pedidos',`?id=eq.${pedidos[i].id}`,{pago:true,pago_auto:false});setSyncStatus('ok','Sincronizado — nuvem ativa');}catch(e){setSyncStatus('err','Erro ao sincronizar');}
   atualizarBadges();renderDia();toast('Pagamento confirmado.');
 }
@@ -8131,10 +8132,7 @@ async function marcarPagoHistorico(pedidoId,dataKey){
     if(i!==-1){lista[i].pago=true;lista[i].pagoAuto=false;return true;}
     return false;
   };
-  atualizarNaLista(pedidos);
-  Object.values(historico).forEach(d=>atualizarNaLista(d));
-  lsave('slj_ped_bk',pedidos);
-  lsave('slj_hist_bk',historico);
+  aplicarPedidoLocal(pedidoId,{pago:true,pagoAuto:false});
   try{
     await sbPatch('pedidos',`?id=eq.${pedidoId}`,{pago:true,pago_auto:false});
     setSyncStatus('ok','Sincronizado — nuvem ativa');
@@ -8531,21 +8529,31 @@ function desmarcarEntregueFinItem(pedidoId){
   if(!p) Object.values(historico).forEach(d=>d.forEach(x=>{if(x.id===pedidoId)p=x;}));
   if(!p)return;
   if(!confirm('Desmarcar entrega de '+p.clienteNome+'?'))return;
-  p.entregue=false;p.horaEntrega=null;p.pago=false;
-  lsave('slj_ped_bk',pedidos);
-  sbPatch('pedidos',`?id=eq.${pedidoId}`,{entregue:false,hora_entrega:null,pago:false}).catch(()=>{});
+  aplicarPedidoLocal(pedidoId,{entregue:false,horaEntrega:null,pago:false});
+  salvarPagoBanco(pedidoId,{entregue:false,hora_entrega:null,pago:false});
   renderExtratocliente();renderFinanceiro();atualizarBadges();
   toast('Entrega desmarcada.');
 }
 
+// Grava pago/entregue em TODAS as cópias do pedido (hoje, ontem, amanhã, histórico) e no cache local.
+// Antes só o cache de hoje era salvo: ao atualizar a página o histórico voltava do cache antigo e o pedido aparecia desmarcado.
+function aplicarPedidoLocal(pedidoId,campos){
+  const upd=x=>{if(String(x.id)===String(pedidoId))Object.assign(x,campos);};
+  [pedidos,pedidosOntem,pedidosAmanha].forEach(arr=>arr.forEach(upd));
+  Object.values(historico).forEach(d=>d.forEach(upd));
+  try{lsave('slj_ped_bk',pedidos);lsave('slj_ped_ontem_bk',pedidosOntem);lsave('slj_ped_amanha_bk',pedidosAmanha);lsave('slj_hist_bk',historico);}catch(e){}
+}
+function salvarPagoBanco(pedidoId,campos){
+  return sbPatch('pedidos',`?id=eq.${pedidoId}`,campos).then(()=>{setSyncStatus('ok','Sincronizado — nuvem ativa');}).catch(e=>{setSyncStatus('err','Erro ao sincronizar');toast('⚠ Não salvou no banco: '+String(e&&e.message||e).slice(0,80));});
+}
 function togglePagoFin(pedidoId){
   // Buscar em todos os arrays
-  let p = pedidos.find(x=>x.id===pedidoId);
+  let p = pedidos.find(x=>x.id===pedidoId)||pedidosOntem.find(x=>x.id===pedidoId)||pedidosAmanha.find(x=>x.id===pedidoId);
   if(!p) Object.values(historico).forEach(d=>d.forEach(x=>{if(x.id===pedidoId)p=x;}));
   if(!p) return;
-  p.pago = !p.pago;p.pagoAuto=false;
-  lsave('slj_ped_bk',pedidos);
-  sbPatch('pedidos',`?id=eq.${pedidoId}`,{pago:p.pago,pago_auto:false}).catch(()=>{});
+  const novo=!p.pago;
+  aplicarPedidoLocal(pedidoId,{pago:novo,pagoAuto:false});
+  salvarPagoBanco(pedidoId,{pago:novo,pago_auto:false});
   renderExtratocliente();
   renderFinanceiro();
   atualizarBadges();
@@ -10748,6 +10756,7 @@ async function quitarDebitoAlerta(clienteId){
     Object.values(historico).forEach(d=>d.forEach(x=>{if(x.id===p.id){x.pago=true;x.pagoAuto=false;}}));
     await sbPatch('pedidos',`?id=eq.${p.id}`,{pago:true,pago_auto:false}).catch(()=>{});
   }
+  try{lsave('slj_ped_bk',pedidos);lsave('slj_ped_ontem_bk',pedidosOntem);lsave('slj_ped_amanha_bk',pedidosAmanha);lsave('slj_hist_bk',historico);}catch(e){}
   toast('✓ '+abertos.length+' pedido(s) marcado(s) como pago.');
   atualizarBadges();renderFinanceiro();verificarClientesSemPagar();renderDash();
 }
