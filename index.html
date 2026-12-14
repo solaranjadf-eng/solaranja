@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/13-d</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/13-e</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -4525,7 +4525,7 @@ function renderLaranjas(){
     const ri=document.getElementById('lar-rend');if(ri&&document.activeElement!==ri)ri.value=rend;
   }
   let lista=doFiltro;
-  lista=[...lista].sort((a,b)=>{const n=x=>{const v=parseFloat(String(x.nf||'').replace(/\D/g,''));return isNaN(v)?null:v;};const na=n(a),nb=n(b);if(na!=null&&nb!=null&&na!==nb)return na-nb;const d=(a.data||'').localeCompare(b.data||'');if(d)return d;if(na!=null&&nb==null)return -1;if(na==null&&nb!=null)return 1;return 0;}); // com nota: ordem do nº (menor primeiro); sem nota: entra na posição da sua data
+  lista=[...lista].sort((a,b)=>{const n=x=>{const v=parseFloat(String(x.nf||'').replace(/\D/g,''));return isNaN(v)?null:v;};const na=n(a),nb=n(b);if(na!=null&&nb!=null&&na!==nb)return nb-na;const d=(b.data||'').localeCompare(a.data||'');if(d)return d;if(na!=null&&nb==null)return -1;if(na==null&&nb!=null)return 1;return 0;}); // com nota: ordem do nº (maior em cima); sem nota: entra na posição da sua data
   const el=document.getElementById('lar-lista');
   if(el){
     if(!lista.length){
