@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-f</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-g</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -14107,8 +14107,8 @@ function cobWhatsapp(){
    +'<textarea id="cw-txt" rows="11" style="width:100%;height:240px;box-sizing:border-box;font-size:13px;border:1px solid var(--border2);border-radius:8px;padding:8px"></textarea>'
    +'<div style="border:1px solid var(--border2);border-radius:8px;padding:8px 10px;margin:8px 0 6px;font-size:13px"><b style="font-size:12px">📎 O que anexar</b>'
    +opc('ext','📄 Extrato dos pedidos (PDF)',true)+opc('bol','🏦 Boleto',false)+opc('nf','🧾 Nota fiscal (NF-e)',false)+'</div>'
-   +'<div style="font-size:11px;color:var(--text3);margin:0 0 10px">O botão verde manda direto do número da Só Laranja (ZapFlow): os anexos marcados, com este texto junto do primeiro, e em seguida a chave PIX. As outras opções abrem o WhatsApp para você enviar.</div>'
-   +'<div style="background:var(--bg2);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12px"><b>2ª mensagem · chave PIX (CNPJ 40.776.530/0001-40)</b><div id="cw-pix" style="font-size:15px;font-weight:700;margin-top:4px;user-select:all">'+COB_PIX_CHAVE+'</div></div>'
+   +'<div style="font-size:11px;color:var(--text3);margin:0 0 10px">O botão verde manda direto do número da Só Laranja (ZapFlow): os anexos marcados, com este texto junto do primeiro, e em seguida a chave PIX (sem PIX quando o boleto vai junto). As outras opções abrem o WhatsApp para você enviar.</div>'
+   +'<div id="cw-pixbox" style="background:var(--bg2);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12px"><b>2ª mensagem · chave PIX (CNPJ 40.776.530/0001-40)</b><div id="cw-pix" style="font-size:15px;font-weight:700;margin-top:4px;user-select:all">'+COB_PIX_CHAVE+'</div></div>'
    +'<div style="display:flex;flex-direction:column;gap:8px">'
    +'<button class="btn btn-primary" id="cw-zap" style="background:#25D366;border-color:#25D366"'+(num?'':' disabled')+'>🚀 Enviar agora pelo WhatsApp (texto + anexos + PIX)</button>'
    +(podeShare?'<button class="btn btn-outline" id="cw-share">📤 Compartilhar anexos + texto (escolher contato)</button>':'')
@@ -14145,7 +14145,20 @@ function cobWhatsapp(){
     if(d.nf){ck('nf').disabled=false;stTxt('nf','nº '+d.nf.nfe_numero+' · '+moeda(Number(d.nf.valor)));}
     else stTxt('nf','não gerada para estes pedidos','#b91c1c');
   }).catch(()=>{stTxt('bol','não consegui consultar','#b91c1c');stTxt('nf','não consegui consultar','#b91c1c');});
-  ['bol','nf'].forEach(id=>{ck(id).onchange=()=>{if(ck(id).checked)prepara(id).catch(e=>{stTxt(id,'erro: '+(e.message||e),'#b91c1c');ck(id).checked=false;});};});
+  // com boleto anexado, a cobrança não fala de PIX: tira a frase do texto e não manda a chave
+  const FRASE_PIX='\n\nPagamento via PIX (CNPJ) 👇';
+  const comPix=()=>!ck('bol').checked;
+  const ajustaPix=()=>{
+    const t=T().value;
+    if(comPix()){if(!t.includes(FRASE_PIX.trim()))T().value=t.replace(/\s+$/,'')+FRASE_PIX;}
+    else T().value=t.replace(FRASE_PIX,'').replace(/\n*Pagamento via PIX \(CNPJ\) 👇/,'');
+    document.getElementById('cw-pixbox').style.display=comPix()?'':'none';
+    document.getElementById('cw-zap').textContent='🚀 Enviar agora pelo WhatsApp (texto + anexos'+(comPix()?' + PIX':'')+')';
+  };
+  ['bol','nf'].forEach(id=>{ck(id).onchange=()=>{
+    if(ck(id).checked)prepara(id).catch(e=>{stTxt(id,'erro: '+(e.message||e),'#b91c1c');ck(id).checked=false;if(id==='bol')ajustaPix();});
+    if(id==='bol')ajustaPix();
+  };});
   // anexos marcados, na ordem: extrato, boleto, NF-e
   const anexos=async()=>{
     const out=[];
@@ -14203,7 +14216,7 @@ function cobWhatsapp(){
     if(!confirm('Enviar a cobrança para '+nomeCli+' (+'+num+') agora?\n\nAnexos: '+nomes)){zb.disabled=false;zb.textContent=lb;return;}
     zb.textContent='⏳ Enviando…';
     try{
-      const r=await fetch(SUPABASE_FUNCTIONS_URL+'/enviar-cobranca-whatsapp',{method:'POST',headers:cobHdr(),body:JSON.stringify({cliente_id:cli.id,texto:T().value,anexos:ax,texto_depois:COB_PIX_CHAVE})});
+      const r=await fetch(SUPABASE_FUNCTIONS_URL+'/enviar-cobranca-whatsapp',{method:'POST',headers:cobHdr(),body:JSON.stringify({cliente_id:cli.id,texto:T().value,anexos:ax,texto_depois:comPix()?COB_PIX_CHAVE:''})});
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.ok)throw new Error(j.erro||('HTTP '+r.status));
       zb.textContent='✅ Enviado para +'+j.telefone;zb.style.background='#15803D';
