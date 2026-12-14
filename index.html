@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/11-d</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/13-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -4554,7 +4554,7 @@ function renderLaranjas(){
         const confInfo=(c.qtdNota!=null||c.qtdGalpao!=null)
           ?`<div style="font-size:11px;margin-top:3px;${_div?'color:#B91C1C;font-weight:700':'color:var(--text3)'}">Nota: ${c.qtdNota??'—'} · Galpão: ${c.qtdGalpao??'—'}${_div?' ⚠ diferença de '+Math.abs(c.qtdNota-c.qtdGalpao)+' saco(s)':''}</div>`:'';
         const btnConf=`<button onclick="toggleConferidoLaranja('${c.id}')" style="font-size:11px;color:${c.conferido?'var(--text3)':'#065F46'};background:${c.conferido?'none':'#D1FAE5'};border:1px solid var(--border);border-radius:3px;padding:2px 8px;cursor:pointer;font-weight:700">${c.conferido?'Desmarcar conf.':'✅ Conferir'}</button>`;
-        return`<div class="card" style="margin-bottom:7px">
+        return`<div class="card" style="margin-bottom:7px${c.pago?';background:var(--green-bg);border:1.5px solid var(--green)':''}">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px 10px;flex-wrap:wrap">
             <div style="flex:1;min-width:0">
               <div style="font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap">${forn?forn.nome:'—'} ${c.nf?`<span style="background:#1F2937;color:#fff;font-size:13px;font-weight:800;padding:2px 10px;border-radius:6px;letter-spacing:.02em">🧾 NF ${String(c.nf).replace(/[<>&"]/g,'')}</span>`:''} ${pagoBadge} ${confBadge}</div>
