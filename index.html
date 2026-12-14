@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-l</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-n</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -8592,6 +8592,7 @@ function gerarPDFCliente(opts){
   const cliCad = clientes.find(c=>c.id===cli.id)||{};
   const todos=[...pedidos,...pedidosOntem,...pedidosAmanha];
   Object.values(historico).forEach(d=>d.forEach(p=>{if(!todos.find(x=>x.id===p.id))todos.push(p);}));
+  if(opts&&opts.extras)opts.extras.forEach(p=>{if(!todos.find(x=>x.id===p.id))todos.push(p);});
   const todosCli = todos.filter(p=>p.clienteId===cli.id).sort((a,b)=>b.data.localeCompare(a.data));
 
   // Filtrar pelos selecionados
@@ -13319,10 +13320,13 @@ async function bbDetalhe(nosso){
     '<div id="bbd-emissao">'+L('Data de emissão',x.emissao?escLoc(x.emissao):'<span style="color:var(--text3)">carregando…</span>')+'</div>'+
     L('Vencimento',escLoc(x.vencimento))+L('Situação','<span style="color:'+(venc?'#b42318':'#067647')+'">'+(venc?'🔴 Vencido':'🟢 A vencer')+' · '+dias+'</span>')+
     (x.estado&&x.codEstado!==1?L('Situação no BB',escLoc(x.estado)):'')+'</div>'+
-    '<div id="bbd-msg"></div><div style="display:flex;gap:8px;justify-content:space-between;margin-top:16px;flex-wrap:wrap"><button class="btn btn-outline" onclick="bbAbrirLista(window._bbD,window._bbAviso,true)">← Voltar à lista</button>'+
+    '<div id="bbd-msg"></div><div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">'+
     '<button id="bbd-baixar" onclick="bbBaixarAtual(\''+escLoc(String(x.nosso))+'\')" style="font-size:13px;color:#1D4ED8;background:#EFF6FF;border:1px solid #93C5FD;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:700">⬇ Baixar boleto</button>'+
+    '<button id="bbd-nf" onclick="bbBaixarNF(\''+escLoc(String(x.nosso))+'\')" style="font-size:13px;color:#344054;background:#fff;border:1px solid var(--border2,#D0D5DD);border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:700">🧾 Baixar nota fiscal</button>'+
+    '<button id="bbd-ext" onclick="bbBaixarExtrato(\''+escLoc(String(x.nosso))+'\')" style="font-size:13px;color:#344054;background:#fff;border:1px solid var(--border2,#D0D5DD);border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:700">📄 Baixar extrato</button>'+
+    '</div><div style="display:flex;gap:8px;justify-content:space-between;margin-top:10px;padding-top:12px;border-top:1px solid var(--border);flex-wrap:wrap"><button class="btn btn-outline" onclick="bbAbrirLista(window._bbD,window._bbAviso,true)">← Voltar à lista</button><div style="display:flex;gap:8px;flex-wrap:wrap">'+
     (perfilAtual==='admin'&&venc?'<button id="bbd-novo" onclick="bbNovoBoletoForm(\''+escLoc(String(x.nosso))+'\')" style="font-size:13px;color:#fff;background:var(--orange,#E87722);border:none;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:700">🔁 Gerar novo boleto</button>':'')+
-    (perfilAtual==='admin'?'<button id="bbd-btn" onclick="bbCancelarPedirConfirmacao(\''+escLoc(String(x.nosso))+'\')" style="font-size:13px;color:#b42318;background:#fff;border:1px solid #f1b5b0;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:700">🚫 Cancelar este boleto</button>':'')+'</div></div>';
+    (perfilAtual==='admin'?'<button id="bbd-btn" onclick="bbCancelarPedirConfirmacao(\''+escLoc(String(x.nosso))+'\')" style="font-size:13px;color:#b42318;background:#fff;border:1px solid #f1b5b0;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:700">🚫 Cancelar este boleto</button>':'')+'</div></div></div>';
   try{
     const nn=String(x.nosso).replace(/\D/g,'');
     const r=await sbGet('cobranca_envios','?boleto_nosso_numero=in.('+nn+','+nn.padStart(10,'0')+')&order=created_at.desc&limit=1&select=created_at,enviado_em,email_para,nfe_numero');
@@ -13330,9 +13334,14 @@ async function bbDetalhe(nosso){
     const el=document.getElementById('bbd-emissao');
     if(el){
       const dt=e&&(e.enviado_em||e.created_at);
-      el.innerHTML=L('Data de emissão',x.emissao?escLoc(x.emissao):(dt?new Date(dt).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}):'<span style="color:var(--text3)">não informada pelo BB</span>'))+(e&&e.nfe_numero?L('Nota fiscal',escLoc(String(e.nfe_numero))):'')+(e&&e.email_para?L('Enviado para',escLoc(e.email_para)):'');
+      el.innerHTML=L('Data de emissão',x.emissao?escLoc(x.emissao):(dt?new Date(dt).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}):'<span style="color:var(--text3)">não informada pelo BB</span>'))+'<div id="bbd-nfs">'+(e&&e.nfe_numero?L('Nota fiscal',escLoc(String(e.nfe_numero))):'')+'</div>'+(e&&e.email_para?L('Enviado para',escLoc(e.email_para)):'');
     }
   }catch(err){const el=document.getElementById('bbd-emissao');if(el)el.innerHTML=L('Data de emissão','—');}
+  // todas as NF-e dos pedidos deste boleto (pode ser uma por pedido)
+  try{
+    const dd=await bbDocs(x.nosso);const el=document.getElementById('bbd-nfs');
+    if(el&&dd.nfs.length)el.innerHTML=L(dd.nfs.length>1?'Notas fiscais':'Nota fiscal',dd.nfs.map(n=>escLoc(String(n.nfe_numero))).join(', '));
+  }catch(err){}
 }
 
 // ── Gerar novo boleto (mesmo valor, nova data) a partir de um boleto vencido ──
@@ -13432,31 +13441,80 @@ async function bbBaixarAtual(nosso){
     const peds=((env&&env.pedidos_ids)||[]).map(id=>todos.find(p=>String(p.id)===String(id))).filter(Boolean);
     const b={nossoNum:nn,linha,link:env?env.boleto_link:null,emv:emv||null};
     boletoBaixarPDF(cli,b,Number(x.valor||0),String(x.vencimento||''),peds.map(p=>cobFmtData(p.data)).join(', '));
-    const feitos=['boleto'],faltou=[];
-    // Extrato dos pedidos deste boleto
-    try{
-      if(peds.length&&cli.id){
-        await new Promise(r=>setTimeout(r,700));
-        const _prev=finCliSelecionado;finCliSelecionado=cli;let ex;
-        try{ex=gerarPDFCliente({ids:peds.map(p=>p.id),retornar:true});}finally{finCliSelecionado=_prev;}
-        if(ex&&ex.base64){const a=document.createElement('a');a.href='data:application/pdf;base64,'+ex.base64;a.download=ex.filename;document.body.appendChild(a);a.click();a.remove();feitos.push('extrato');}
-        else faltou.push('extrato');
-      }else faltou.push('extrato (pedidos deste boleto não encontrados)');
-    }catch(e){faltou.push('extrato');}
-    // Nota fiscal
-    try{
-      let nfLink=env&&env.nfe_link?env.nfe_link:null;
-      if(!nfLink&&env&&env.nfe_id){
-        const tk=await blingGetToken();
-        if(tk){const l=await cobBuscarLinkNF(tk,env.nfe_id);if(l&&l.link)nfLink=l.link;}
-      }
-      if(nfLink){await new Promise(r=>setTimeout(r,700));await baixarArquivoNomeado(nfLink,'NF-e '+((env&&env.nfe_numero)||'')+' - '+(cli.nome||x.cliente));feitos.push('nota fiscal');}
-      else faltou.push(env&&env.nfe_numero?'nota fiscal (link não disponível)':'nota fiscal (sem registro)');
-    }catch(e){faltou.push('nota fiscal');}
-    toast('⬇ Baixado: '+feitos.join(', ')+'.');
-    if(faltou.length)msg.innerHTML='<div style="margin-top:12px;color:#92400E;font-size:12px;background:#FEF3C7;border:1px solid #FCD34D;border-radius:8px;padding:8px 10px">Não veio: '+escLoc(faltou.join('; '))+'.</div>';
   }catch(e){erro('Não foi possível baixar o boleto. '+(e.message||String(e)));}
   finally{if(btn){btn.disabled=false;btn.textContent=txt0;}}
+}
+// ── Documentos de um boleto: nota(s) fiscal(is) e extrato dos pedidos ──
+window._bbDocsCache={};
+async function bbDocs(nosso){
+  const nn=String(nosso).replace(/\D/g,'');
+  const c=window._bbDocsCache[nn];if(c&&Date.now()-c.ts<120000)return c;
+  const f=bbAcharBoleto(nosso);const x=f?f.x:{cliente:''};
+  const r=await sbGet('cobranca_envios','?boleto_nosso_numero=in.('+nn+','+nn.padStart(10,'0')+')&order=created_at.desc&limit=1&select=*');
+  const env=(r||[])[0]||null;
+  const nz=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const cli=(env&&clientes.find(c=>String(c.id)===String(env.cliente_id)))||clientes.find(c=>nz(c.nome)===nz(x.cliente)||nz(c.apelido)===nz(x.cliente))||null;
+  const pids=((env&&env.pedidos_ids)||[]).map(String);
+  // NF-e: todos os registros do cliente que tocam os pedidos deste boleto
+  const nfOk=e=>e.nfe_numero&&!/^(manual|s\/?n)$/i.test(String(e.nfe_numero).trim());
+  let nfs=[];
+  if(env){
+    let doCli=[env];
+    if(env.cliente_id&&pids.length){try{doCli=doCli.concat(await sbGet('cobranca_envios','?cliente_id=eq.'+encodeURIComponent(String(env.cliente_id))+'&order=created_at.desc&limit=300&select=*')||[]);}catch(e){}}
+    const set=new Set(pids);
+    doCli.filter(e=>nfOk(e)&&e.status!=='cancelado'&&(e===env||(e.pedidos_ids||[]).some(i=>set.has(String(i))))).forEach(e=>{if(!nfs.some(n=>String(n.nfe_numero)===String(e.nfe_numero)))nfs.push(e);});
+    nfs.sort((a,b)=>String(a.nfe_numero).localeCompare(String(b.nfe_numero),undefined,{numeric:true}));
+  }
+  // pedidos: os deste aparelho; os que faltam vêm do banco
+  const locais=loteTodosLocais();
+  const peds=pids.map(id=>locais.find(p=>String(p.id)===id)).filter(Boolean);
+  const faltam=pids.filter(id=>!peds.some(p=>String(p.id)===id));
+  if(faltam.length){
+    try{const rows=await sbGet('pedidos','?id=in.('+faltam.map(i=>encodeURIComponent(i)).join(',')+')&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,troca,parceria,itens_troca,local_entrega')||[];
+      rows.forEach(rw=>{const p=mapPedido(rw);p.total=Number(p.total)||0;peds.push(p);});}catch(e){console.warn('[bbDocs pedidos]',e);}
+  }
+  peds.sort((a,b)=>String(a.data).localeCompare(String(b.data)));
+  const out={ts:Date.now(),env,cli,nfs,peds,faltam:pids.length-peds.length};
+  window._bbDocsCache[nn]=out;return out;
+}
+function bbAviso(t,cor){
+  const msg=document.getElementById('bbd-msg');if(!msg)return;
+  const c=cor==='ok'?'color:#067647;background:#ECFDF3;border:1px solid #86EFAC':'color:#92400E;background:#FEF3C7;border:1px solid #FCD34D';
+  msg.innerHTML='<div style="margin-top:12px;font-size:12px;border-radius:8px;padding:8px 10px;'+c+'">'+escLoc(t)+'</div>';
+}
+async function bbBotao(id,txt,fn){
+  const btn=document.getElementById(id);const t0=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent=txt;}
+  try{await fn();}catch(e){bbAviso(e.message||String(e));}
+  finally{if(btn){btn.disabled=false;btn.textContent=t0;}}
+}
+function bbBaixarNF(nosso){
+  return bbBotao('bbd-nf','Buscando nota…',async()=>{
+    const d=await bbDocs(nosso);
+    if(!d.env)throw new Error('Este boleto não foi gerado pelo sistema: não sei de quais pedidos ele é.');
+    if(!d.nfs.length)throw new Error('Nenhuma nota fiscal registrada para os pedidos deste boleto.');
+    const nome=d.cli?(d.cli.apelido||d.cli.nome):(d.env.cliente_nome||'cliente');
+    const ok=[],falhou=[];
+    for(const nf of d.nfs){
+      try{const link=await cobLinkNF(nf);if(ok.length)await new Promise(r=>setTimeout(r,700));await baixarArquivoNomeado(link,'NF-e '+nf.nfe_numero+' - '+nome);ok.push(nf.nfe_numero);}
+      catch(e){falhou.push(nf.nfe_numero+' ('+(e.message||e)+')');}
+    }
+    if(falhou.length)bbAviso((ok.length?'Baixada: NF-e '+ok.join(', ')+'. ':'')+'Não veio: NF-e '+falhou.join('; ')+'.');
+    else{bbAviso((ok.length>1?'Baixadas as notas ':'Baixada a nota ')+ok.join(', ')+'.','ok');}
+  });
+}
+function bbBaixarExtrato(nosso){
+  return bbBotao('bbd-ext','Gerando extrato…',async()=>{
+    const d=await bbDocs(nosso);
+    if(!d.env)throw new Error('Este boleto não foi gerado pelo sistema: não sei de quais pedidos ele é.');
+    if(!d.cli)throw new Error('Cliente deste boleto não encontrado no cadastro.');
+    if(!d.peds.length)throw new Error('Não encontrei os pedidos deste boleto.');
+    const _prev=finCliSelecionado;finCliSelecionado=d.cli;let ex;
+    try{ex=gerarPDFCliente({ids:d.peds.map(p=>p.id),extras:d.peds,retornar:true});}finally{finCliSelecionado=_prev;}
+    if(!ex||!ex.base64)throw new Error('Não consegui gerar o extrato.');
+    const a=document.createElement('a');a.href='data:application/pdf;base64,'+ex.base64;a.download=ex.filename;document.body.appendChild(a);a.click();a.remove();
+    bbAviso('Extrato baixado ('+d.peds.length+' pedido'+(d.peds.length>1?'s':'')+').'+(d.faltam?' Atenção: '+d.faltam+' pedido(s) deste boleto não foram encontrados.':''),d.faltam?'':'ok');
+  });
 }
 function bbCancelarPedirConfirmacao(nosso){
   const f=bbAcharBoleto(nosso);if(!f)return;const x=f.x;
