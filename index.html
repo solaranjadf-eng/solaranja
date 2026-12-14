@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-k</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-l</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -12350,7 +12350,7 @@ async function executarCobranca(){
       (env||[]).forEach(e=>{
         if(!e.nfe_numero||e.id===fx.id||['cancelado','erro'].includes(e.status))return;
         if(!(e.pedidos_ids||[]).some(i=>setIds.has(String(i))))return;
-        if(!achadas.find(a=>a.numero===e.nfe_numero))achadas.push({numero:e.nfe_numero,id:e.nfe_id||null,link:e.nfe_link||null});
+        if(!achadas.find(a=>a.numero===e.nfe_numero))achadas.push({numero:e.nfe_numero,id:e.nfe_id||null,link:nfLinkOk(e.nfe_link)});
       });
       for(const a of achadas){
         if(a.link)continue;
@@ -13813,7 +13813,7 @@ async function juntarExecutar(){
       const datas=peds.map(p=>cobFmtData(p.data)).join(', ');
       const anexos=[];
       {const bp=gerarBoletoPDF(cli,boleto,total,vencStr,datas);anexos.push({filename:bp.filename,base64:bp.base64});}
-      sel.forEach(e=>{if(e.nfe_link)anexos.push({filename:'NF-e '+(e.nfe_numero||''),url:e.nfe_link});});
+      sel.forEach(e=>{if(nfLinkOk(e.nfe_link))anexos.push({filename:'NF-e '+(e.nfe_numero||''),url:e.nfe_link});});
       try{const ant=finCliSelecionado;finCliSelecionado=cli;const ex=gerarPDFCliente({ids:pedIds,retornar:true});finCliSelecionado=ant;if(ex&&ex.base64)anexos.push({filename:ex.filename,base64:ex.base64});}catch(er){console.warn('[juntar extrato]',er);}
       const linhas=sel.map(e=>'- Boleto nº '+e.boleto_nosso_numero+' (vencimento '+(e.vencimento||'—')+'): '+moeda(Number(e.valor||0))).join('\n');
       const i=COB_TEXTO_PADRAO.indexOf('\n\nAgradecemos');
@@ -14105,8 +14105,14 @@ async function cobDocsDosPedidos(cli,peds){
   const bol=val.filter(e=>e.boleto_nosso_numero&&e.linha_digitavel).sort((a,b)=>mesmos(b)-mesmos(a))[0]||null;
   return {nf,bol};
 }
+// O link de visualização da NF-e no Bling vence (accessKey = base64 de "validade.hash"). Link vencido = sem link, busca outro no Bling.
+function nfLinkOk(u){
+  if(!u)return null;
+  try{const k=new URL(u).searchParams.get('accessKey');if(k){const t=Number(atob(k).split('.')[0]);if(t>1e9&&t*1000<Date.now()+10*60000)return null;}}catch(e){}
+  return u;
+}
 async function cobLinkNF(nf){
-  if(nf.nfe_link)return nf.nfe_link;
+  if(nfLinkOk(nf.nfe_link))return nf.nfe_link;
   if(!nf.nfe_id)throw new Error('nota sem número do Bling');
   const token=await blingGetToken();
   if(!token)throw new Error('Bling não autorizado neste aparelho (menu "Bling NF")');
@@ -14446,7 +14452,7 @@ async function cobEnviarSoNotas(){
   env.forEach(e=>{
     if(!e.nfe_numero||e.nfe_numero==='s/n'||['cancelado','erro'].includes(e.status))return;
     if(!(e.pedidos_ids||[]).some(i=>set.has(String(i))))return;
-    if(!notas.find(n=>n.numero===e.nfe_numero))notas.push({numero:e.nfe_numero,id:e.nfe_id||null,link:e.nfe_link||null});
+    if(!notas.find(n=>n.numero===e.nfe_numero))notas.push({numero:e.nfe_numero,id:e.nfe_id||null,link:nfLinkOk(e.nfe_link)});
   });
   if(!notas.length){toast('Nenhum desses pedidos tem NF-e gerada.');return;}
   for(const n of notas){
@@ -14552,7 +14558,7 @@ async function cobBaixarDocs(){
   const total=Math.round(peds.reduce((t,p)=>t+(p.total||0),0)*100)/100;
   const mesmos=e=>[...(e.pedidos_ids||[]).map(String)].sort().join()===[...ids].sort().join();
   const bol=env.filter(e=>e.status!=='cancelado'&&e.boleto_nosso_numero&&e.linha_digitavel&&(e.pedidos_ids||[]).some(i=>ids.has(String(i)))).sort((a,b)=>mesmos(b)-mesmos(a))[0];
-  let nfLink=nf&&nf.nfe_link||null,nfMotivo='';
+  let nfLink=nf&&nfLinkOk(nf.nfe_link)||null,nfMotivo='';
   if(nf&&!nfLink&&nf.nfe_id){
     try{const token=await blingGetToken();
       if(!token)nfMotivo='Bling não autorizado neste aparelho (menu "Bling NF")';
@@ -14598,6 +14604,7 @@ async function cobEnviarGerados(){
   if(!bol&&!nf){alert('Não encontrei nota nem boleto gerados para estes pedidos. Confira se marcou os pedidos certos.');return;}
   // a nota foi emitida fora desta tela: busca o link do arquivo direto no Bling
   let nfMotivo='';
+  if(nf)nf.nfe_link=nfLinkOk(nf.nfe_link);
   if(nf&&!nf.nfe_link&&nf.nfe_id){
     toast('Buscando o arquivo da NF-e no Bling...');
     try{
@@ -14750,6 +14757,7 @@ async function grupoEnviar(g,aoTerminar){
   let token;
   for(const it of itens){
     for(const nf of it.nfs){
+      nf.nfe_link=nfLinkOk(nf.nfe_link);
       if(nf.nfe_link||!nf.nfe_id)continue;
       try{if(token===undefined)token=await blingGetToken();
         if(!token){it.avisos.push('Bling não autorizado neste aparelho: NF-e nº '+nf.nfe_numero+' sem arquivo');continue;}
