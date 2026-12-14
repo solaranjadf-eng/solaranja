@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-e</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-f</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -8347,8 +8347,10 @@ async function cobCarregarCobrados(forcar){
     const env=await sbGet('cobranca_envios','?order=created_at.asc&limit=1000&select=id,pedidos_ids,nfe_numero,boleto_nosso_numero,status,created_at,enviado_em');
     const m={};
     (env||[]).forEach(e=>{
-      if(!(e.nfe_numero||e.boleto_nosso_numero))return;
-      (e.pedidos_ids||[]).forEach(i=>{const o=m[String(i)]||{};const manual=e.status==='manual';m[String(i)]={nfe:e.nfe_numero||o.nfe||'',boleto:e.boleto_nosso_numero||o.boleto||'',data:e.enviado_em||e.created_at,envId:e.id,manual:manual&&!o.nfe&&!o.boleto&&!e.boleto_nosso_numero};});
+      // boleto cancelado/baixado no BB não conta mais como "boleto gerado" (a NF continua valendo)
+      const bol=e.status==='cancelado'?'':(e.boleto_nosso_numero||'');
+      if(!(e.nfe_numero||bol))return;
+      (e.pedidos_ids||[]).forEach(i=>{const o=m[String(i)]||{};const manual=e.status==='manual';m[String(i)]={nfe:e.nfe_numero||o.nfe||'',boleto:bol||o.boleto||'',data:(bol||!o.data)?(e.enviado_em||e.created_at):o.data,envId:e.id,manual:manual&&!o.nfe&&!o.boleto&&!bol};});
     });
     const antes=JSON.stringify(cobradosMap);cobradosMap=m;
     if(antes!==JSON.stringify(m)){if(finCliSelecionado)renderExtratocliente();try{if(typeof renderFinanceiro==='function'&&document.getElementById('page-financeiro')&&document.getElementById('page-financeiro').classList.contains('active'))renderFinanceiro();}catch(e){}}
