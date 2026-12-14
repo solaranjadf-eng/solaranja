@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-a</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-b</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -14026,8 +14026,8 @@ function cobWhatsapp(){
   const cli=finCliSelecionado;if(!cli){toast('Selecione um cliente primeiro.');return;}
   const peds=cobPedidosSel();if(!peds.length){toast('Selecione ao menos um pedido.');return;}
   const texto=cobWhatsappTexto(cli,peds);
-  const tel=(cli.tel||'').replace(/\D/g,'');
-  const num=!tel?'':(tel.startsWith('55')&&tel.length>=12?tel:'55'+(tel.length===10?tel.slice(0,2)+'9'+tel.slice(2):tel));
+  const numDe=t=>{t=String(t||'').replace(/\D/g,'');return !t?'':(t.startsWith('55')&&t.length>=12?t:'55'+(t.length===10?t.slice(0,2)+'9'+t.slice(2):t));};
+  let num=numDe(cli.tel);
   let arq=null,pdf64='';
   try{
     const ex=gerarPDFCliente({ids:peds.map(p=>p.id),retornar:true});pdf64=ex.base64;
@@ -14040,7 +14040,8 @@ function cobWhatsapp(){
   const podeShare=!!(navigator.canShare&&navigator.canShare({files:[arq]}));
   m.innerHTML='<div style="background:var(--white);border-radius:var(--radius);padding:16px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto">'
    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>💬 Cobrar no WhatsApp</strong><button id="cw-x" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button></div>'
-   +'<div style="font-size:12px;color:var(--text3);margin-bottom:8px">'+escLoc(cli.apelido||cli.nome)+' · '+peds.length+' pedido(s) · '+moeda(peds.reduce((t,p)=>t+(p.total||0),0))+(num?' · +'+num:' · <b style="color:#b91c1c">cliente sem telefone cadastrado</b>')+'</div>'
+   +'<div style="font-size:12px;color:var(--text3);margin-bottom:8px">'+escLoc(cli.apelido||cli.nome)+' · '+peds.length+' pedido(s) · '+moeda(peds.reduce((t,p)=>t+(p.total||0),0))+'</div>'
+   +'<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:12px"><label for="cw-tel" style="white-space:nowrap">📱 WhatsApp do cliente:</label><input id="cw-tel" type="text" inputmode="numeric" maxlength="15" placeholder="(61) 99999-9999" style="flex:1;min-width:0;font-size:14px;padding:6px 8px;border:1px solid var(--border2);border-radius:8px"><span id="cw-tel-st" style="font-size:11px;white-space:nowrap"></span></div>'
    +'<textarea id="cw-txt" rows="11" style="width:100%;height:240px;box-sizing:border-box;font-size:13px;border:1px solid var(--border2);border-radius:8px;padding:8px"></textarea>'
    +'<div style="font-size:11px;color:var(--text3);margin:6px 0 10px">O botão verde manda direto do número da Só Laranja (ZapFlow): este texto, o PDF do extrato e, em seguida, a chave PIX. As outras opções abrem o WhatsApp para você enviar.</div>'
    +'<div style="background:var(--bg2);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12px"><b>2ª mensagem · chave PIX (CNPJ 40.776.530/0001-40)</b><div id="cw-pix" style="font-size:15px;font-weight:700;margin-top:4px;user-select:all">'+COB_PIX_CHAVE+'</div></div>'
@@ -14051,6 +14052,23 @@ function cobWhatsapp(){
    +'<button class="btn btn-outline" id="cw-txtcp">📋 Copiar texto (com os ícones)</button><button class="btn btn-outline" id="cw-pixwpp" style="color:#25D366;border-color:#25D366">💠 2ª mensagem: abrir conversa só com a chave PIX</button><button class="btn btn-outline" id="cw-pixcp">📋 Copiar chave PIX</button><button class="btn btn-outline" id="cw-pdf">📄 Só baixar o extrato</button></div></div>';
   document.body.appendChild(m);
   const T=()=>document.getElementById('cw-txt');T().value=texto;
+  // telefone editável: ao mudar, grava no cadastro do cliente
+  const telEl=document.getElementById('cw-tel'),telSt=document.getElementById('cw-tel-st');
+  const loc=t=>{t=String(t||'').replace(/\D/g,'');return t.startsWith('55')&&t.length>=12?t.slice(2):t;};
+  telEl.value=loc(cli.tel);mascaraTel(telEl);
+  if(!num){telSt.innerHTML='<b style="color:#b91c1c">sem telefone</b>';}
+  telEl.oninput=()=>mascaraTel(telEl);
+  telEl.onchange=async()=>{
+    const d=telEl.value.replace(/\D/g,'');
+    if(d.length<10){telSt.innerHTML='<b style="color:#b91c1c">número incompleto</b>';return;}
+    if(d===loc(cli.tel)){return;}
+    telSt.textContent='salvando…';telSt.style.color='var(--text3)';
+    try{await sbPatch('clientes',`?id=eq.${cli.id}`,{tel:telEl.value});}catch(e){telSt.innerHTML='<b style="color:#b91c1c">não salvou</b>';return;}
+    cli.tel=telEl.value;const c2=(typeof clientes!=='undefined'?clientes:[]).find(c=>String(c.id)===String(cli.id));if(c2)c2.tel=telEl.value;
+    try{lsave('slj_cli_bk',clientes);}catch(e){}
+    num=numDe(cli.tel);const zb2=document.getElementById('cw-zap');if(zb2)zb2.disabled=false;
+    telSt.textContent='✓ salvo no cadastro';telSt.style.color='#15803D';toast('✓ Telefone do cliente atualizado');
+  };
   const baixar=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(arq);a.download=arq.name;document.body.appendChild(a);a.click();a.remove();};
   document.getElementById('cw-x').onclick=()=>m.remove();
   document.getElementById('cw-pdf').onclick=baixar;
@@ -14062,6 +14080,7 @@ function cobWhatsapp(){
   if(sh)sh.onclick=async()=>{try{await navigator.share({files:[arq],text:T().value});}catch(e){}};
   const zb=document.getElementById('cw-zap');
   zb.onclick=async()=>{
+    if(telEl.value.replace(/\D/g,'')!==loc(cli.tel)){await telEl.onchange();if(telEl.value.replace(/\D/g,'')!==loc(cli.tel))return;}
     if(!num){toast('Cliente sem telefone cadastrado.');return;}
     if(!confirm('Enviar a cobrança para '+(cli.apelido||cli.nome)+' (+'+num+') agora?'))return;
     zb.disabled=true;const lb=zb.textContent;zb.textContent='⏳ Enviando…';
