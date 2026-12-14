@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-h</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-i</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -8292,6 +8292,7 @@ let novoFinSaborAtual = 'laranja';
 
 function setFinAba(aba, btn){
   finAbaAtual = aba;
+  try{localStorage.setItem('slj_fin_aba',aba);}catch(e){}
   document.querySelectorAll('#page-financeiro .fbtn[id^="fin-aba"]').forEach(b=>b.style.borderBottomColor='transparent');
   if(btn) btn.style.borderBottomColor='var(--orange)';
   document.getElementById('fin-view-lista').style.display = aba==='lista'?'':'none';
@@ -8318,6 +8319,7 @@ function buscarClienteFin(){
 function selecionarClienteFin(id){
   finCliSelecionado = clientes.find(c=>c.id===id);
   if(!finCliSelecionado) return;
+  try{localStorage.setItem('slj_fin_cli',String(id));}catch(e){}
   document.getElementById('fin-busca-cli').value = finCliSelecionado.nome;
   document.getElementById('fin-cli-results').innerHTML = '';
   document.getElementById('fin-cli-nome').textContent = finCliSelecionado.nome;
@@ -8328,6 +8330,7 @@ function selecionarClienteFin(id){
 
 function limparClienteFin(){
   finCliSelecionado = null;
+  try{localStorage.removeItem('slj_fin_cli');}catch(e){}
   document.getElementById('fin-busca-cli').value = '';
   document.getElementById('fin-cli-results').innerHTML = '';
   document.getElementById('fin-cli-extrato').style.display = 'none';
@@ -9924,14 +9927,20 @@ function iniciarSistema(){
   if(_cidUrl){window.history.replaceState({},'',location.pathname);_jaAbriu=_abrirCli();}
   if(finParcIds){setTab('financeiro');}
   const abaAtiva=_jaAbriu||finParcIds?'financeiro':(localStorage.getItem('slj_aba_ativa')||'dash');
-  const _gen0=window._tabGen||0;
+  // Ao atualizar a página: já abre na aba em que o usuário estava (com os dados do cache), sem passar pelo Início
+  let _gen0=window._tabGen||0;
+  if(!_jaAbriu&&!finParcIds){
+    // espera o resto do script carregar (algumas abas usam variáveis declaradas mais abaixo)
+    const _ini=()=>{if((window._tabGen||0)!==_gen0)return;try{_restaurarAba(abaAtiva);}catch(e){}_gen0=window._tabGen||0;};
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_ini,{once:true});else setTimeout(_ini,0);
+  }
   sincronizar().finally(()=>{
     document.getElementById('loading').classList.add('hidden');
     renderClienteList();
     atualizarBadges();
     // Ir direto para a aba que estava ativa — mas só se o usuário não trocou de aba enquanto a sincronização rodava
     if((window._tabGen||0)!==_gen0){ /* usuário já escolheu outra aba: respeita */ }
-    else if(_jaAbriu){ _abrirCli(); } else setTab(abaAtiva);
+    else if(_jaAbriu){ _abrirCli(); } else _restaurarAba(abaAtiva);
     if(finParcIds) renderFinanceiro();
     // Re-renderizar rota/dia após sync completa (pode ter novos pedidos de amanhã)
     if(document.getElementById('page-rota')?.classList.contains('active')) renderRota();
@@ -9942,6 +9951,23 @@ function iniciarSistema(){
   _syncRapidoTimer=setInterval(sincronizarRapido,30000);
   // Se já há pedidos hoje ou amanhã, inicia em modo ativo imediatamente
   if(pedidos.length>0||pedidosAmanha.length>0) registrarAtividadePedido();
+}
+
+// Abre a aba salva e também a sub-aba (Financeiro: Pedidos/Por cliente/Novo; Compras: Cartão/Boletos/Semanais)
+function _restaurarAba(t){
+  setTab(t);
+  if(t==='financeiro'){
+    const sub=localStorage.getItem('slj_fin_aba');
+    if(sub&&sub!=='lista'&&document.getElementById('fin-aba-'+sub)){
+      setFinAba(sub,document.getElementById('fin-aba-'+sub));
+      const cid=localStorage.getItem('slj_fin_cli');
+      if(sub==='cliente'&&cid){const c=clientes.find(x=>String(x.id)===cid);if(c)selecionarClienteFin(c.id);}
+    }
+  }
+  if(t==='compras'){
+    const sub=localStorage.getItem('slj_compras_aba');
+    if(sub&&sub!=='cartao'&&document.getElementById('compras-tab-'+sub))setComprasTab(sub,document.getElementById('compras-tab-'+sub));
+  }
 }
 
 function iniciarSistemaEntregador(){
@@ -11409,6 +11435,7 @@ function renderSemanais(){
   document.getElementById('sem-prox').textContent=moeda(prox);
 }
 function setComprasTab(tab,btn){
+  try{localStorage.setItem('slj_compras_aba',tab);}catch(e){}
   document.getElementById('compras-cartao').style.display=tab==='cartao'?'':'none';
   document.getElementById('compras-boleto').style.display=tab==='boleto'?'':'none';
   const _ps=document.getElementById('compras-semanal');if(_ps)_ps.style.display=tab==='semanal'?'':'none';
