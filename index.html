@@ -422,6 +422,51 @@ textarea{height:74px}
 @supports(padding-bottom:env(safe-area-inset-bottom)){
   .sidebar{padding-top:env(safe-area-inset-top)}
 }
+
+/* ══ ACABAMENTO PROFISSIONAL (v12/14-m) ══ */
+:root{--shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06)}
+body{font-size:13.5px;-webkit-font-smoothing:antialiased}
+.card,.stat-card,.pedido-card,.client-item,.fin-item,.rota-card,.rank-item{box-shadow:var(--shadow)}
+.stat-label,.sec-label,label{color:#6B7280;letter-spacing:.05em}
+/* cabeçalho da página (título da aba) */
+@media(min-width:769px){
+  .top-bar{display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 34px;background:rgba(255,255,255,.85);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--border);flex-shrink:0}
+  .top-bar-title{font-size:18px;font-weight:700;letter-spacing:-.02em}
+  .top-bar-right{font-size:12px;color:var(--text3)}
+  .main-content{height:calc(100vh - 60px);padding:24px 34px 40px}
+}
+/* botões grandes de largura total: viram botões normais */
+.page>.btn-full.btn-primary{width:auto;display:inline-flex;padding:0 18px;margin-right:8px}
+/* abas internas (sublinhado, sem bloco laranja) */
+.fbtn[style*="border-radius:0"]{background:transparent!important;color:var(--text3)!important;font-size:13px!important;font-weight:600}
+.fbtn[style*="border-radius:0"].active{color:var(--text)!important;border-bottom-color:var(--orange)!important}
+.fbtn[style*="border-radius:0"]:hover{color:var(--text)!important}
+/* filtros: selecionado discreto */
+.fbtn{height:32px;padding:0 12px;font-size:12px;border-color:var(--border);border-radius:999px;color:#4B5563}
+.fbtn.active{background:#1F2328;border-color:#1F2328;color:#fff}
+/* tabelas: cabeçalho claro em vez de preto */
+tr[style*="background:var(--text)"],th[style*="background:var(--text)"],thead[style*="background:var(--text)"]{background:#F3F2EF!important;color:#4B5563!important}
+th{text-transform:uppercase;letter-spacing:.04em;font-size:11px}
+tbody tr+tr td{border-top-color:var(--border)}
+/* modais centralizados no computador */
+@media(min-width:769px){
+  .modal-bg{align-items:center}
+  .modal-box{border-radius:18px;max-height:88vh;padding:20px 24px 24px}
+  .modal-handle{display:none}
+  .modal-title{font-size:17px;font-weight:700;letter-spacing:-.01em;margin-bottom:16px}
+}
+/* Início: cartões neutros, sem faixas coloridas; sem título duplicado */
+.kpi-grid .stat-card,.kpi-grid .stat-card.orange,.kpi-grid .stat-card.dark,.kpi-grid .stat-card.sand{border-left:1px solid var(--border)!important;background:var(--white)!important}
+.rec-box{background:var(--white)!important;border:1px solid var(--border)!important;transition:border-color .12s,box-shadow .12s}
+.rec-box:hover{border-color:var(--border2)!important;box-shadow:var(--shadow)}
+@media(min-width:769px){
+  body:has(#page-dash.active) .top-bar{display:none}
+  body:has(#page-dash.active) .main-content{height:100vh}
+}
+/* login */
+.login-screen{background:radial-gradient(1200px 600px at 50% -10%,#3A2A1C 0%,#1E2126 60%)}
+.login-title{font-size:24px;font-weight:800}
+.login-btn{max-width:300px;height:46px;border-radius:12px;font-size:14px}
 </style>
 </head>
 <body>
@@ -438,13 +483,13 @@ textarea{height:74px}
   <div class="login-title">Só Laranja</div>
   <div class="login-sub">Sistema de Pedidos</div>
   <button class="login-btn login-btn-admin" onclick="abrirSenhaAdmin()">
-    <span style="font-size:20px">🔐</span> Entrar como Administrador
+    Entrar como Administrador
   </button>
   <button class="login-btn" style="background:rgba(255,255,255,.15);color:white;border:1.5px solid rgba(255,255,255,.3)" onclick="abrirSenhaGerente()">
-    <span style="font-size:20px">📋</span> Entrar como Gerente
+    Entrar como Gerente
   </button>
   <button class="login-btn login-btn-entregador" onclick="entrarEntregador()">
-    <span style="font-size:20px">🚚</span> Entrar como Entregador
+    Entrar como Entregador
   </button>
   <div style="font-size:11px;color:rgba(255,255,255,.25);margin-top:24px;text-align:center">Só Laranja — Suco Natural de Laranja</div>
 </div>
@@ -491,7 +536,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-l</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-m</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -763,7 +808,7 @@ textarea{height:74px}
   <!-- Parcerias -->
   <div id="dash-parceria-row" style="display:none;margin-bottom:8px">
     <div class="stat-card" onclick="dashAbrirParcerias()" title="Clique para ver os pedidos de parceria no Financeiro (nova aba)" style="background:#EFF6FF;border:1px solid #93C5FD;cursor:pointer">
-      <div class="stat-label" style="color:#1D4ED8">🤝 Parcerias (entregas gratuitas) ↗</div>
+      <div class="stat-label" style="color:#1D4ED8">Parcerias (entregas gratuitas) ↗</div>
       <div class="stat-val" id="dash-parceria-qtd" style="color:#1D4ED8">0 un</div>
       <div class="stat-sub" id="dash-parceria-sub" style="color:#1D4ED8"></div>
     </div>
@@ -772,7 +817,7 @@ textarea{height:74px}
   <!-- Brindes -->
   <div id="dash-brinde-row" style="display:none;margin-bottom:8px">
     <div class="stat-card" style="background:#FFF7ED;border:1px solid #FDBA74">
-      <div class="stat-label" style="color:#C2410C" id="dash-brinde-lbl">🎁 Brindes entregues</div>
+      <div class="stat-label" style="color:#C2410C" id="dash-brinde-lbl">Brindes entregues</div>
       <div class="stat-val" id="dash-brinde-qtd" style="color:#C2410C">0 un</div>
       <div style="font-size:15px;font-weight:800;color:#9A3412;margin-top:2px" id="dash-brinde-val"></div>
       <div class="stat-sub" id="dash-brinde-sub" style="color:#C2410C"></div>
@@ -783,25 +828,25 @@ textarea{height:74px}
   <!-- Dinheiro a receber (boletos no BB) — só admin -->
   <div class="card" id="dash-card-receber" style="display:none">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
-      <div style="font-size:13px;font-weight:700;color:var(--text)">💵 Dinheiro a receber (boletos)</div>
+      <div style="font-size:13px;font-weight:700;color:var(--text)">Dinheiro a receber (boletos)</div>
       <div style="display:flex;gap:6px">
         <button class="btn btn-outline" style="height:28px;font-size:11px;padding:0 10px" onclick="dashReceberLista()">Ver lista</button>
-        <button class="btn btn-outline" style="height:28px;font-size:11px;padding:0 10px" onclick="dashReceberAtualizar(false)">🔄 Atualizar</button>
+        <button class="btn btn-outline" style="height:28px;font-size:11px;padding:0 10px" onclick="dashReceberAtualizar(false)">Atualizar</button>
       </div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
       <div class="rec-box" onclick="dashReceberLista('v')" title="Ver os boletos vencidos" style="background:var(--red-bg);border:1px solid var(--red-b);cursor:pointer">
-        <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em">🔴 Vencidos</div>
+        <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em">Vencidos</div>
         <div style="font-size:20px;font-weight:700;color:var(--red);margin-top:2px" id="rec-venc-total">—</div>
         <div style="font-size:11px;color:var(--text3);margin-top:2px" id="rec-venc-sub"></div>
       </div>
       <div class="rec-box" onclick="dashReceberLista('a')" title="Ver os boletos a vencer" style="background:var(--green-bg);border:1px solid var(--green-b);cursor:pointer">
-        <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em">🟢 A vencer</div>
+        <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em">A vencer</div>
         <div style="font-size:20px;font-weight:700;color:var(--green);margin-top:2px" id="rec-av-total">—</div>
         <div style="font-size:11px;color:var(--text3);margin-top:2px" id="rec-av-sub"></div>
       </div>
       <div class="rec-box" onclick="dashPagosHojeLista()" title="Ver os boletos pagos hoje" style="background:#EFF6FF;border:1px solid #BFDBFE;cursor:pointer">
-        <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em">✅ Pagos hoje</div>
+        <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em">Pagos hoje</div>
         <div style="font-size:20px;font-weight:700;color:#1D4ED8;margin-top:2px" id="rec-pg-total">—</div>
         <div style="font-size:11px;color:var(--text3);margin-top:2px" id="rec-pg-sub"></div>
       </div>
@@ -812,7 +857,7 @@ textarea{height:74px}
   <!-- Meta do mês -->
   <div class="card" style="margin-bottom:12px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
-      <div style="font-size:13px;font-weight:700;color:var(--text)">🎯 Meta do mês</div>
+      <div style="font-size:13px;font-weight:700;color:var(--text)">Meta do mês</div>
       <div style="display:flex;gap:6px;align-items:center">
         <input type="number" id="meta-mes-input" placeholder="Ex: 30000" style="width:130px;height:30px;font-size:12px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 8px" oninput="salvarMetaMes()">
         <span style="font-size:11px;color:var(--text3)">R$/mês</span>
@@ -845,7 +890,7 @@ textarea{height:74px}
 
   <!-- GRÁFICO: Garrafas por embalagem hoje -->
   <div class="card" style="margin-bottom:12px">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📦 Mix de embalagens</div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">Mix de embalagens</div>
     <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;min-width:0">
       <div style="position:relative;height:120px;width:120px;flex-shrink:0;margin:0 auto">
         <canvas id="chart-embalagens"></canvas>
@@ -858,7 +903,7 @@ textarea{height:74px}
   <div id="alerta-estoque-global" style="display:none;padding:8px 16px 0"></div>
   <div class="dash-2col">
   <div class="card" style="margin-bottom:12px">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px">📈 Faturamento — dias do mês</div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px">Faturamento — dias do mês</div>
     <div style="position:relative;height:180px">
       <canvas id="chart-fat-custos"></canvas>
     </div>
@@ -867,7 +912,7 @@ textarea{height:74px}
   <!-- GRÁFICO: Volume mensal do ano -->
   <div class="card" style="margin-bottom:12px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
-      <div style="font-size:13px;font-weight:700;color:var(--text)">📊 Faturamento mensal — <span id="chart-ano-label"></span></div>
+      <div style="font-size:13px;font-weight:700;color:var(--text)">Faturamento mensal — <span id="chart-ano-label"></span></div>
       <div id="dash-crescimento-badge" style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:5px"></div>
     </div>
     <div style="position:relative;height:180px">
@@ -881,7 +926,7 @@ textarea{height:74px}
   <!-- GRÁFICO COMPARATIVO -->
   <div class="card" style="margin-bottom:12px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <div style="font-size:13px;font-weight:700;color:var(--text)">📊 Comparativo anual</div>
+      <div style="font-size:13px;font-weight:700;color:var(--text)">Comparativo anual</div>
       <button class="btn btn-outline" style="font-size:11px;padding:4px 10px" onclick="renderGraficoComparativo()">Atualizar</button>
     </div>
     <div style="position:relative;height:160px">
@@ -891,15 +936,15 @@ textarea{height:74px}
 
   <!-- BOTÃO RELATÓRIO PDF -->
   <div class="card" style="margin-bottom:12px">
-    <div class="card-title">📄 Relatório Mensal</div>
+    <div class="card-title">Relatório Mensal</div>
     <p style="font-size:12px;color:var(--text3);margin-bottom:10px">Gera um PDF completo com faturamento, custos, lucro e top clientes do mês selecionado.</p>
-    <button class="btn btn-primary btn-full" onclick="gerarRelatorioMensal()">📄 Gerar Relatório PDF</button>
+    <button class="btn btn-primary btn-full" onclick="gerarRelatorioMensal()">Gerar Relatório PDF</button>
   </div>
 
   <!-- GRÁFICO: Resultado do mês -->
   <div class="card" style="margin-bottom:12px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-      <div class="card-title" style="margin-bottom:0">💰 Resultado do mês</div>
+      <div class="card-title" style="margin-bottom:0">Resultado do mês</div>
       <div id="dash-lucro-badge" style="font-size:16px;font-weight:700;color:var(--green)">R$ 0</div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px">
@@ -942,59 +987,59 @@ textarea{height:74px}
       <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
         <!-- COLUNA 1 -->
         <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🍊 Laranjas</div>
+          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Laranjas</div>
           <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-laranja">R$ 0</div>
           <div style="font-size:10px;color:var(--text3)" id="dash-custo-laranja-sub"></div>
         </div>
         <!-- COLUNA 2 -->
         <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">⛽ Gasolina</div>
+          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Gasolina</div>
           <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-gas">R$ 0</div>
         </div>
         <!-- COLUNA 1 -->
         <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🫙 Garrafas</div>
+          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Garrafas</div>
           <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-garrafas">R$ 0</div>
         </div>
         <!-- COLUNA 2 -->
         <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">👤 Colaboradores</div>
+          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Colaboradores</div>
           <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-colab">R$ 0</div>
           <div style="font-size:10px;color:var(--text3);margin-top:3px;line-height:1.5" id="dash-custo-colab-sub"></div>
         </div>
         <!-- COLUNA 1 -->
         <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🏷️ Adesivos</div>
+          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Adesivos</div>
           <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-adesivos">R$ 0</div>
         </div>
         <!-- COLUNA 2 -->
         <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🚚 Entregador</div>
+          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Entregador</div>
           <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-entregador">R$ 0</div>
         </div>
         <!-- COLUNA 1 -->
         <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">♻️ Resíduo</div>
+          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Resíduo</div>
           <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-residuo">R$ 0</div>
         </div>
         <!-- COLUNA 2 -->
         <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🏠 Aluguel</div>
+          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Aluguel</div>
           <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-aluguel">R$ 0</div>
         </div>
         <!-- COLUNA 1 -->
         <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">💰 Gastos Aleatórios</div>
+          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Gastos Aleatórios</div>
           <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-aleatorio">R$ 0</div>
         </div>
         <!-- COLUNA 2 -->
         <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">⚡ Energia</div>
+          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Energia</div>
           <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-energia">R$ 0</div>
         </div>
         <!-- COMPRAS PARCELADAS -->
         <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">💳 Compras Parceladas</div>
+          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Compras Parceladas</div>
           <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-parcelas">R$ 0</div>
         </div>
       </div>
@@ -1003,13 +1048,13 @@ textarea{height:74px}
 
   <!-- GRÁFICO: Margem de lucro por embalagem -->
   <div class="card" style="margin-bottom:12px">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px">📐 Margem de lucro por embalagem — <span id="dash-margem-periodo"></span></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px">Margem de lucro por embalagem — <span id="dash-margem-periodo"></span></div>
     <div id="dash-margem-lista"></div>
   </div>
 
   <!-- GRÁFICO: Sabores faturados + Trocas -->
   <div class="card" style="margin-bottom:12px">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px">🍹 Sabores faturados</div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px">Sabores faturados</div>
     <div style="font-size:11px;color:var(--text3);margin-bottom:12px" id="dash-sabor-periodo-label"></div>
     <div style="position:relative;height:180px;margin-bottom:10px">
       <canvas id="chart-sabores"></canvas>
@@ -1017,7 +1062,7 @@ textarea{height:74px}
     <div id="dash-sabor-legenda"></div>
     <!-- Trocas por sabor -->
     <div id="dash-troca-sabor-wrap" style="margin-top:14px;display:none">
-      <div style="font-size:12px;font-weight:700;color:#5B21B6;margin-bottom:8px">🔄 Trocas por sabor</div>
+      <div style="font-size:12px;font-weight:700;color:#5B21B6;margin-bottom:8px">Trocas por sabor</div>
       <div id="dash-troca-sabor-lista"></div>
     </div>
   </div>
@@ -1036,7 +1081,7 @@ textarea{height:74px}
 
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <div class="card-title" style="margin-bottom:0">🏆 Top clientes</div>
+      <div class="card-title" style="margin-bottom:0">Top clientes</div>
       <button class="psm psm-edit" onclick="setTab('ranking')">Ver ranking</button>
     </div>
     <div id="dash-ranking"></div>
@@ -1044,7 +1089,7 @@ textarea{height:74px}
 </main>
 <main class="page active" id="page-pedido">
   <div class="search-wrap"><span class="si">⊙</span><input type="search" id="busca" placeholder="Buscar por nome ou CNPJ..." oninput="filtrar()" autocomplete="off"></div>
-  <button class="btn btn-outline btn-full" style="margin-bottom:10px" onclick="abrirColarPedidos()">📋 Colar a lista de pedidos do dia (lançar vários de uma vez)</button>
+  <button class="btn btn-outline btn-full" style="margin-bottom:10px" onclick="abrirColarPedidos()">Colar a lista de pedidos do dia (lançar vários de uma vez)</button>
   <p class="sec-label">Selecionar cliente</p>
   <div id="client-list"></div>
   <div id="order-area" style="display:none">
@@ -1069,7 +1114,7 @@ textarea{height:74px}
         </div>
         <div id="entrega-label" style="font-size:12px;color:var(--orange);font-weight:600;margin-top:6px"></div>
       </div>
-      <div class="form-group" id="local-wrap" style="display:none;margin-bottom:12px"><label style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em">📍 Local de entrega</label><select id="pedido-local" style="width:100%;height:42px"></select></div>
+      <div class="form-group" id="local-wrap" style="display:none;margin-bottom:12px"><label style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em">Local de entrega</label><select id="pedido-local" style="width:100%;height:42px"></select></div>
       <div class="obs-wrap"><label>Observações</label><textarea id="obs" placeholder="Instruções de entrega, preferências..."></textarea></div>
       <div id="resumo-ped" class="resumo-ped" style="display:none">
         <p class="sec-label" style="margin-bottom:7px;color:var(--orange-deeper)">Resumo do pedido</p>
@@ -1079,7 +1124,7 @@ textarea{height:74px}
           <div style="display:flex;align-items:center;gap:10px">
             <input type="checkbox" id="novo-brinde" style="width:18px;height:18px;cursor:pointer;accent-color:#EA580C" onclick="event.stopPropagation()">
             <div>
-              <div style="font-size:13px;font-weight:700;color:#C2410C">🎁 Brinde</div>
+              <div style="font-size:13px;font-weight:700;color:#C2410C">Brinde</div>
               <div style="font-size:11px;color:var(--text3)">Suco de brinde para o cliente — valor zerado, aparece como "Brinde" na cobrança e no PDF</div>
             </div>
           </div>
@@ -1088,7 +1133,7 @@ textarea{height:74px}
           <div style="display:flex;align-items:center;gap:10px">
             <input type="checkbox" id="novo-parceria" style="width:18px;height:18px;cursor:pointer;accent-color:#2563EB" onclick="event.stopPropagation()">
             <div>
-              <div style="font-size:13px;font-weight:700;color:#1D4ED8">🤝 É uma entrega em parceria</div>
+              <div style="font-size:13px;font-weight:700;color:#1D4ED8">É uma entrega em parceria</div>
               <div style="font-size:11px;color:var(--text3)">Investimento em parceria — não conta como venda, aparece separado no painel</div>
             </div>
           </div>
@@ -1123,7 +1168,7 @@ textarea{height:74px}
     <button class="fbtn" onclick="setFiltro('debito',this)">Em Débito</button>
   </div>
   <div style="margin-bottom:10px">
-    <input type="text" id="dia-busca" placeholder="🔍 Buscar cliente..." oninput="renderDia()" style="width:100%;height:36px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 12px;font-size:13px;font-family:'DM Sans',sans-serif;background:var(--bg)">
+    <input type="text" id="dia-busca" placeholder="Buscar cliente..." oninput="renderDia()" style="width:100%;height:36px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 12px;font-size:13px;font-family:'DM Sans',sans-serif;background:var(--bg)">
   </div>
   <p class="sec-label" id="dia-sec-label">Pedidos confirmados</p>
   <div id="pedidos-list"></div>
@@ -1132,7 +1177,7 @@ textarea{height:74px}
 <!-- ROTA -->
 <main class="page" id="page-rota">
   <div class="info-box" style="margin-bottom:12px">
-    <strong>📍 Ponto de partida:</strong> Jardins Mangueiral PA 04 LT 04 LJ 105 — São Sebastião, Brasília - DF<br>
+    <strong>Ponto de partida:</strong> Jardins Mangueiral PA 04 LT 04 LJ 105 — São Sebastião, Brasília - DF<br>
     <a href="https://maps.google.com/?q=Jardins+Mangueiral+PA+04+LT+04+LJ+105+São+Sebastião+Brasília+DF" target="_blank" style="color:var(--orange-dark);font-weight:700;font-size:12px">Abrir no Google Maps ↗</a>
   </div>
   <!-- Seletor de data da rota -->
@@ -1143,24 +1188,24 @@ textarea{height:74px}
   </div>
   <div class="action-row" style="margin-bottom:12px">
     <button class="btn btn-primary" onclick="ordenarRota()" style="flex:1">Ordenar por Distância</button>
-    <button class="btn btn-green" onclick="abrirEntregues()" style="flex:1">✅ Entregues</button>
+    <button class="btn btn-green" onclick="abrirEntregues()" style="flex:1">Entregues</button>
     <button class="btn btn-outline" onclick="imprimirRota()" style="flex:1">Imprimir</button>
   </div>
-  <button id="btn-entregar-todos" class="btn btn-green btn-full" onclick="entregarTodosRota()" style="margin-bottom:12px;display:none">✅ Marcar todos como entregues</button>
-  <button id="btn-extrato-rota" class="btn btn-outline btn-full" onclick="abrirExtrato()" style="margin-bottom:12px;display:none">📋 Extrato para WhatsApp</button>
+  <button id="btn-entregar-todos" class="btn btn-green btn-full" onclick="entregarTodosRota()" style="margin-bottom:12px;display:none">Marcar todos como entregues</button>
+  <button id="btn-extrato-rota" class="btn btn-outline btn-full" onclick="abrirExtrato()" style="margin-bottom:12px;display:none">Extrato para WhatsApp</button>
 
   <!-- Modal extrato whatsapp -->
   <div class="modal-bg" id="modal-extrato-rota">
     <div class="modal">
       <div class="modal-header">
-        <h3>📋 Extrato da Rota</h3>
+        <h3>Extrato da Rota</h3>
         <button class="modal-close" onclick="fecharModal('extrato-rota')">✕</button>
       </div>
       <div class="modal-body">
         <textarea id="extrato-texto" rows="18" readonly style="width:100%;font-size:13px;font-family:monospace;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px;resize:none;background:var(--bg);color:var(--text)"></textarea>
         <div style="display:flex;gap:8px;margin-top:12px">
-          <button class="btn btn-outline" onclick="copiarExtrato()" style="flex:1">📋 Copiar</button>
-          <button class="btn btn-green" onclick="enviarWhatsApp()" style="flex:2">📱 Enviar WhatsApp</button>
+          <button class="btn btn-outline" onclick="copiarExtrato()" style="flex:1">Copiar</button>
+          <button class="btn btn-green" onclick="enviarWhatsApp()" style="flex:2">Enviar WhatsApp</button>
         </div>
       </div>
     </div>
@@ -1169,21 +1214,21 @@ textarea{height:74px}
   <!-- MODAL WHATSAPP CLIENTE -->
   <!-- Separação por rota -->
   <div class="card" style="margin-bottom:12px">
-    <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">🚚 Separar por Viagem</div>
+    <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">Separar por Viagem</div>
     <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Cada pedido pertence a uma viagem do carro. Arraste os pedidos e defina a viagem de cada um.</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
       <select id="rota-num-sel" style="height:32px;font-size:12px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 8px;background:var(--bg)">
         <option value="0">Todas as viagens</option>
-        <option value="1">🚚 Viagem 1</option>
-        <option value="2">🚚 Viagem 2</option>
-        <option value="3">🚚 Viagem 3</option>
-        <option value="4">🚚 Viagem 4</option>
+        <option value="1">Viagem 1</option>
+        <option value="2">Viagem 2</option>
+        <option value="3">Viagem 3</option>
+        <option value="4">Viagem 4</option>
       </select>
       <button class="fbtn" onclick="renderRota()" style="white-space:nowrap">Filtrar</button>
       <button class="btn btn-outline" style="height:32px;font-size:11px" onclick="mostrarResumoViagens()">Ver resumo</button>
     </div>
   </div>
-  <p style="font-size:12px;color:var(--text3);margin-bottom:12px">💡 Toque no número do pedido para escolher a nova posição na rota.</p>
+  <p style="font-size:12px;color:var(--text3);margin-bottom:12px">Toque no número do pedido para escolher a nova posição na rota.</p>
   <div id="rota-list"></div>
 </main>
 
@@ -1223,17 +1268,17 @@ textarea{height:74px}
 
   <!-- Seletor de data para imprimir -->
   <div class="card" style="margin-bottom:12px">
-    <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px">🖨 Selecione a data de entrega para produzir</div>
+    <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px">Selecione a data de entrega para produzir</div>
     <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Mostra os pedidos que serão entregues na data selecionada — ou seja, o que produzir hoje.</div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <div style="display:flex;gap:5px;flex-wrap:wrap">
         <button class="fbtn" id="prod-btn-hoje" onclick="setProdData('hoje',this)">Entrega hoje</button>
-        <button class="fbtn active" id="prod-btn-amanha" onclick="setProdData('amanha',this)">Entrega amanhã ⭐</button>
-        <button class="fbtn" id="prod-btn-todos" onclick="setProdData('todos',this)">Todos do dia 🔀</button>
+        <button class="fbtn active" id="prod-btn-amanha" onclick="setProdData('amanha',this)">Entrega amanhã </button>
+        <button class="fbtn" id="prod-btn-todos" onclick="setProdData('todos',this)">Todos do dia </button>
         <button class="fbtn" id="prod-btn-custom" onclick="setProdData('custom',this)">Outra data</button>
       </div>
       <input type="date" id="prod-data-custom" style="height:30px;font-size:12px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 8px;display:none" onchange="renderProducao()">
-      <button class="btn btn-primary" onclick="imprimirOrdemProducao()" style="height:34px">🖨 Imprimir</button>
+      <button class="btn btn-primary" onclick="imprimirOrdemProducao()" style="height:34px">Imprimir</button>
     </div>
     <div style="font-size:11px;color:var(--orange);font-weight:600;margin-top:6px" id="prod-data-label"></div>
   </div>
@@ -1253,10 +1298,10 @@ textarea{height:74px}
   <div class="card" style="margin-top:12px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
       <div>
-        <div class="card-title" style="margin-bottom:2px">🖨️ Tabela de Preços</div>
+        <div class="card-title" style="margin-bottom:2px">Tabela de Preços</div>
         <div style="font-size:12px;color:var(--text3)">Gere uma tabela para o vendedor negociar com o cliente</div>
       </div>
-      <button class="btn btn-primary" onclick="imprimirTabelaPrecos()" style="white-space:nowrap">🖨️ Imprimir</button>
+      <button class="btn btn-primary" onclick="imprimirTabelaPrecos()" style="white-space:nowrap">Imprimir</button>
     </div>
     <div style="font-size:12px;color:var(--text2);margin-bottom:8px">Selecione os sabores a exibir:</div>
     <div id="print-sabor-sel" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
@@ -1264,18 +1309,18 @@ textarea{height:74px}
   </div>
   <!-- CONFIG BLING POR SABOR+TAMANHO -->
   <div class="card" style="margin-bottom:14px">
-    <div class="card-title">🏷️ Configuração NF-e — Código de barras por sabor</div>
+    <div class="card-title">Configuração NF-e — Código de barras por sabor</div>
     <p style="font-size:11px;color:var(--text3);margin-bottom:10px">Configure o código de barras (EAN) e o nome do produto para cada combinação de sabor + embalagem. Usado na emissão de NF-e no Bling.</p>
     <div id="bling-config-tabela"></div>
     <div style="margin-top:10px;display:flex;gap:8px">
-      <button class="btn btn-orange" style="flex:1;height:36px;font-size:12px" onclick="salvarBlingConfig()">💾 Salvar configuração</button>
+      <button class="btn btn-orange" style="flex:1;height:36px;font-size:12px" onclick="salvarBlingConfig()">Salvar configuração</button>
     </div>
-    <p style="font-size:11px;color:var(--text3);margin-top:8px">⚠ Campos vazios usam o código/nome padrão da laranja para aquele tamanho.</p>
+    <p style="font-size:11px;color:var(--text3);margin-top:8px">Campos vazios usam o código/nome padrão da laranja para aquele tamanho.</p>
   </div>
 
   <!-- CÓDIGOS DE BARRAS EM STAND-BY -->
   <div class="card" style="margin-bottom:14px">
-    <div class="card-title">📦 Códigos de barras em stand-by (reserva)</div>
+    <div class="card-title">Códigos de barras em stand-by (reserva)</div>
     <p style="font-size:11px;color:var(--text3);margin-bottom:10px">Guarde aqui os códigos comprados a mais. Quando precisar, escolha o sabor + embalagem e clique em "Usar": o código vai para a configuração acima e sai da reserva.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <input type="text" id="ean-sb-cod" inputmode="numeric" maxlength="40" placeholder="Código de barras (EAN)" style="flex:2;min-width:180px;padding:9px;border:1px solid var(--border);border-radius:8px;font-size:13px">
@@ -1298,7 +1343,7 @@ textarea{height:74px}
     <div class="stat-card full"><div class="stat-label">Total em débito — todos os períodos</div><div class="stat-val" id="fin-debito-total">R$ 0</div><div class="stat-sub" id="fin-debito-clientes"></div></div>
   </div>
 
-  <button class="btn btn-primary btn-full" style="margin-bottom:12px" onclick="abrirCobrancaLote()">🚀 Cobrança em lote (vários clientes de uma vez)</button>
+  <button class="btn btn-primary btn-full" style="margin-bottom:12px" onclick="abrirCobrancaLote()">Cobrança em lote (vários clientes de uma vez)</button>
 
   <!-- ABAS INTERNAS -->
   <div style="display:flex;border-bottom:2px solid var(--border);margin-bottom:14px;gap:0">
@@ -1349,28 +1394,28 @@ textarea{height:74px}
       </div>
       <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Documentos</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="gerarPDFCliente()">📄 PDF</button>
-        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#25D366;border-color:#25D366" onclick="gerarTextoWhatsappCliente()">💬 WhatsApp</button>
-        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#0066cc;border-color:#0066cc" onclick="emitirNFeCliente()">🧾 Emitir NF-e</button>
-        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#ea4335;border-color:#ea4335" onclick="enviarEmailCliente()">📧 E-mail</button>
-        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#f5a623;border-color:#f5a623" onclick="gerarBoletoBB()">🏦 Boleto BB</button>
-        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="cobBaixarDocs()">📥 Baixar NF-e, boleto e extrato</button>
-        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#0066cc;border-color:#0066cc" onclick="nfeVincularBling()">🔗 Vincular NF já emitida no Bling</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="gerarPDFCliente()">PDF</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#25D366;border-color:#25D366" onclick="gerarTextoWhatsappCliente()">WhatsApp</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#0066cc;border-color:#0066cc" onclick="emitirNFeCliente()">Emitir NF-e</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#ea4335;border-color:#ea4335" onclick="enviarEmailCliente()">E-mail</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#f5a623;border-color:#f5a623" onclick="gerarBoletoBB()">Boleto BB</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="cobBaixarDocs()">Baixar NF-e, boleto e extrato</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;color:#0066cc;border-color:#0066cc" onclick="nfeVincularBling()">Vincular NF já emitida no Bling</button>
       </div>
       <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Cobrança</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="cobEnviarSoNotas()">📧 Enviar só a(s) NF-e por e-mail</button>
-        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="cobEnviarGerados()">✉ Enviar e-mail (NF-e + boleto já gerados)</button>
-        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="grupoEnviarDoCliente()">👥 Enviar o grupo num e-mail só</button>
-        <button class="btn btn-primary" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;background:#25D366;border-color:#25D366" onclick="cobWhatsapp()">💬 Enviar cobrança no WhatsApp (texto + PDF)</button>
-        <button class="btn btn-primary" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="abrirCobrancaAuto()">🚀 Cobrar: NF + Boleto + E-mail</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="cobEnviarSoNotas()">Enviar só a(s) NF-e por e-mail</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="cobEnviarGerados()">Enviar e-mail (NF-e + boleto já gerados)</button>
+        <button class="btn btn-outline" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="grupoEnviarDoCliente()">Enviar o grupo num e-mail só</button>
+        <button class="btn btn-primary" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px;background:#25D366;border-color:#25D366" onclick="cobWhatsapp()">Enviar cobrança no WhatsApp (texto + PDF)</button>
+        <button class="btn btn-primary" style="min-height:34px;padding:6px 14px;white-space:nowrap;font-size:12px" onclick="abrirCobrancaAuto()">Cobrar: NF + Boleto + E-mail</button>
       </div>
       <!-- Área WhatsApp -->
       <div id="wpp-area" style="display:none;margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <span style="font-size:12px;font-weight:600;color:var(--text)">💬 Texto para WhatsApp</span>
+          <span style="font-size:12px;font-weight:600;color:var(--text)">Texto para WhatsApp</span>
           <div style="display:flex;gap:6px">
-            <button class="btn btn-primary" style="font-size:12px;padding:4px 12px" onclick="copiarWppCliente()">📋 Copiar</button>
+            <button class="btn btn-primary" style="font-size:12px;padding:4px 12px" onclick="copiarWppCliente()">Copiar</button>
             <button style="background:none;border:none;font-size:16px;cursor:pointer;color:var(--text3)" onclick="document.getElementById('wpp-area').style.display='none'">✕</button>
           </div>
         </div>
@@ -1383,7 +1428,7 @@ textarea{height:74px}
       </div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;align-items:stretch">
       <div class="card" style="margin:0;flex:1 1 380px;background:#FFFBEB;border:1px solid #FCD34D">
-        <div style="font-weight:800;font-size:13px;color:#92400E;margin-bottom:2px">➕ Valor residual (saldo de cobrança anterior)</div>
+        <div style="font-weight:800;font-size:13px;color:#92400E;margin-bottom:2px">Valor residual (saldo de cobrança anterior)</div>
         <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Quando o cliente paga só uma parte, lance aqui o que ficou faltando. Na hora de cobrar você escolhe incluir esse valor no boleto.</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <input type="number" id="fin-res-valor" onchange="residualSalvar()" step="0.01" min="0" inputmode="decimal" placeholder="R$ 0,00" style="width:130px;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-weight:700">
@@ -1394,7 +1439,7 @@ textarea{height:74px}
         <div id="fin-res-info" style="font-size:12px;font-weight:700;color:#92400E;margin-top:6px"></div>
       </div>
       <div class="card" style="margin:0;flex:0 1 250px;background:#EFF6FF;border:1px solid #93C5FD">
-        <div style="font-weight:800;font-size:13px;color:#1E40AF;margin-bottom:2px">🚚 Taxa de entrega</div>
+        <div style="font-weight:800;font-size:13px;color:#1E40AF;margin-bottom:2px">Taxa de entrega</div>
         <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Valor próprio deste cliente. Entra na cobrança junto com o residual.</div>
         <div style="display:flex;gap:8px;align-items:center">
           <input type="number" id="fin-taxa-valor" onchange="taxaSalvar()" step="0.01" min="0" inputmode="decimal" placeholder="R$ 0,00" style="width:110px;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-weight:700">
@@ -1436,21 +1481,21 @@ textarea{height:74px}
       <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff8e1;border:1px solid #f5a623;border-radius:var(--radius);margin-bottom:8px;cursor:pointer" onclick="document.getElementById('novo-fin-troca').click()">
         <input type="checkbox" id="novo-fin-troca" style="width:18px;height:18px;cursor:pointer;accent-color:var(--orange)">
         <div>
-          <div style="font-size:13px;font-weight:700;color:var(--orange-dark)">🔄 É uma troca / substituição</div>
+          <div style="font-size:13px;font-weight:700;color:var(--orange-dark)">É uma troca / substituição</div>
           <div style="font-size:11px;color:var(--text3)">Pedido não será cobrado do cliente</div>
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#FFF7ED;border:1px solid #FDBA74;border-radius:var(--radius);margin-bottom:12px;cursor:pointer" onclick="document.getElementById('novo-fin-brinde').click()">
         <input type="checkbox" id="novo-fin-brinde" style="width:18px;height:18px;cursor:pointer;accent-color:#EA580C" onclick="event.stopPropagation()">
         <div>
-          <div style="font-size:13px;font-weight:700;color:#C2410C">🎁 Brinde</div>
+          <div style="font-size:13px;font-weight:700;color:#C2410C">Brinde</div>
           <div style="font-size:11px;color:var(--text3)">Suco de brinde — valor zerado, aparece como "Brinde"</div>
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#EFF6FF;border:1px solid #93C5FD;border-radius:var(--radius);margin-bottom:12px;cursor:pointer" onclick="document.getElementById('novo-fin-parceria').click()">
         <input type="checkbox" id="novo-fin-parceria" style="width:18px;height:18px;cursor:pointer;accent-color:#2563EB">
         <div>
-          <div style="font-size:13px;font-weight:700;color:#1D4ED8">🤝 É uma entrega em parceria</div>
+          <div style="font-size:13px;font-weight:700;color:#1D4ED8">É uma entrega em parceria</div>
           <div style="font-size:11px;color:var(--text3)">Investimento em parceria — não conta como venda, aparece separado no painel</div>
         </div>
       </div>
@@ -1468,11 +1513,11 @@ textarea{height:74px}
   <div id="alerta-vencimento-cob" style="margin-bottom:12px"></div>
 
   <!-- COBRANÇA DO CICLO: lista pronta + 1 clique -->
-  <button class="btn btn-primary btn-full" style="margin-bottom:12px" onclick="abrirCobrancaLote()">📅 Cobrar clientes do ciclo (semanal / quinzenal): revisar e gerar</button>
+  <button class="btn btn-primary btn-full" style="margin-bottom:12px" onclick="abrirCobrancaLote()">Cobrar clientes do ciclo (semanal / quinzenal): revisar e gerar</button>
 
   <!-- AUTOMAÇÃO DE COBRANÇA: lembretes + baixa -->
   <div class="card" id="card-automacao-cob" style="margin-bottom:12px">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px">🔔 Lembretes e baixa automática</div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px">Lembretes e baixa automática</div>
     <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Todo dia às 7h30 o sistema consulta o BB e dá baixa nos boletos pagos. Às 8h avisa o cliente 2 dias antes do vencimento e depois de 1, 5, 10, 15 e 20 dias de atraso; a partir daí, a cada 15 dias até o pagamento. Boletos já pagos são ignorados.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <label style="font-size:12px;font-weight:600">Lembretes:</label>
@@ -1481,9 +1526,9 @@ textarea{height:74px}
         <option value="teste">Modo teste (e-mails só para mim)</option>
         <option value="ligado">Ligado (envia aos clientes)</option>
       </select>
-      <button class="btn btn-outline" onclick="lembEnviarExemplo()" style="height:34px;font-size:12px">✉ Enviar exemplo para mim</button>
-      <button class="btn btn-primary" onclick="baixaConsultarBB()" style="height:34px;font-size:12px">🔄 Consultar BB agora</button>
-      <button class="btn btn-outline" onclick="concAbrir()" style="height:34px;font-size:12px">💰 Por extrato (reserva)</button>
+      <button class="btn btn-outline" onclick="lembEnviarExemplo()" style="height:34px;font-size:12px">Enviar exemplo para mim</button>
+      <button class="btn btn-primary" onclick="baixaConsultarBB()" style="height:34px;font-size:12px">Consultar BB agora</button>
+      <button class="btn btn-outline" onclick="concAbrir()" style="height:34px;font-size:12px">Por extrato (reserva)</button>
     </div>
     <div id="lemb-status" style="font-size:11px;color:var(--text3);margin-top:8px"></div>
   </div>
@@ -1495,7 +1540,7 @@ textarea{height:74px}
   <div class="card" style="margin-bottom:12px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
       <div>
-        <div style="font-size:14px;font-weight:700">🔗 Juntar boletos em aberto</div>
+        <div style="font-size:14px;font-weight:700">Juntar boletos em aberto</div>
         <div style="font-size:12px;color:var(--text3);margin-top:2px">Soma 2 ou mais boletos do mesmo cliente, gera um boleto novo com o total e cancela os antigos no BB. As notas fiscais continuam as mesmas.</div>
       </div>
       <button class="btn btn-primary" onclick="juntarAbrir()" style="white-space:nowrap">Juntar boletos</button>
@@ -1520,7 +1565,7 @@ textarea{height:74px}
   </div>
 
   <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
-    <button class="btn btn-outline" onclick="abrirDatasManuais()" style="height:32px;font-size:12px">📅 Definir datas de cobrança do mês</button>
+    <button class="btn btn-outline" onclick="abrirDatasManuais()" style="height:32px;font-size:12px">Definir datas de cobrança do mês</button>
     <span style="font-size:11px;color:var(--text3)" id="cob-datas-info"></span>
   </div>
 
@@ -1547,7 +1592,7 @@ textarea{height:74px}
           <input type="date" id="cob-nova-data-mes" style="flex:1;height:34px;font-size:13px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 8px">
           <button class="btn btn-primary" onclick="addDataMes()" style="height:34px">+ Adicionar</button>
         </div>
-        <button class="btn btn-outline btn-full" onclick="limparDatasMes()" style="margin-top:14px;color:var(--red)">🗑 Zerar todas as datas deste mês</button>
+        <button class="btn btn-outline btn-full" onclick="limparDatasMes()" style="margin-top:14px;color:var(--red)">Zerar todas as datas deste mês</button>
       </div>
     </div>
   </div>
@@ -1556,7 +1601,7 @@ textarea{height:74px}
   <div id="modal-editar-cob" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:16px">
     <div style="background:var(--white);border-radius:var(--radius);padding:20px;width:100%;max-width:420px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-        <strong style="font-size:15px">✏️ Editar Estabelecimento</strong>
+        <strong style="font-size:15px">Editar Estabelecimento</strong>
         <button onclick="document.getElementById('modal-editar-cob').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text3)">✕</button>
       </div>
       <input type="hidden" id="edit-cob-id">
@@ -1565,9 +1610,9 @@ textarea{height:74px}
       <div class="form-group"><label>Dias NF/Boleto (ex: 15, 30)</label><input type="text" id="edit-cob-dias" oninput="renderEditCobVenc()" placeholder="ex: 15, 30" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"></div>
       <div class="form-group"><label>Ou toda semana</label><select id="edit-cob-semana" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"><option value="">— não —</option><option value="1">Toda segunda</option><option value="2">Toda terça</option><option value="3">Toda quarta</option><option value="4">Toda quinta</option><option value="5">Toda sexta</option><option value="6">Todo sábado</option><option value="0">Todo domingo</option></select><div style="font-size:11px;color:var(--text3);margin-top:4px">Cobrança semanal: avisa no dia (tela inicial e WhatsApp). Com "cobrar só os pedidos do período", pega os pedidos dos 7 dias até esse dia.</div></div>
       <div class="form-group"><label>Prazo de vencimento do boleto (dias)</label><input type="number" min="1" max="120" id="edit-cob-prazo" placeholder="7" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"><div style="font-size:11px;color:var(--text3);margin-top:4px">Quantos dias depois de gerar o boleto ele vence. Vazio = 7 dias.</div></div>
-      <div class="form-group"><label>👥 Grupo de cobrança (um e-mail só)</label><input type="text" id="edit-cob-grupo" placeholder="ex: LA BOULANGERIE" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"><div style="font-size:11px;color:var(--text3);margin-top:4px">Estabelecimentos com o mesmo grupo recebem as cobranças (cada um com sua NF-e, boleto e extrato) num e-mail só. Vazio = e-mail separado.</div></div>
+      <div class="form-group"><label>Grupo de cobrança (um e-mail só)</label><input type="text" id="edit-cob-grupo" placeholder="ex: LA BOULANGERIE" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"><div style="font-size:11px;color:var(--text3);margin-top:4px">Estabelecimentos com o mesmo grupo recebem as cobranças (cada um com sua NF-e, boleto e extrato) num e-mail só. Vazio = e-mail separado.</div></div>
       <div class="form-group" style="background:var(--bg);border:1px solid var(--border2);border-radius:10px;padding:10px 12px">
-        <label>📅 Vencimento do boleto por ciclo <span style="font-size:10px;color:var(--text3)">(opcional — se vazio, usa o prazo acima)</span></label>
+        <label>Vencimento do boleto por ciclo <span style="font-size:10px;color:var(--text3)">(opcional — se vazio, usa o prazo acima)</span></label>
         <div id="edit-cob-venc" style="font-size:12px;color:var(--text3)">Preencha os dias acima.</div>
         <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;text-transform:none;letter-spacing:0;font-weight:500;cursor:pointer"><input type="checkbox" id="edit-cob-periodo" style="width:16px;height:16px;accent-color:var(--orange)"> Cobrar só os pedidos do período de cada ciclo (ex.: dia 15 = pedidos do dia 1 ao 15; dia 30 = do dia 16 ao fim do mês)</label>
       </div>
@@ -1579,7 +1624,7 @@ textarea{height:74px}
 
   <!-- SEGUNDA SEÇÃO: Acompanhamento semanal -->
   <div style="margin-top:20px;padding-top:16px;border-top:2px solid var(--border)">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📞 Acompanhamento Semanal de Cobrança <span style="font-size:10px;font-weight:400;color:var(--muted,#888)">(v12/02-a)</span></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">Acompanhamento Semanal de Cobrança</div>
 
     <div class="card" style="margin-bottom:12px">
       <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">+ Adicionar cliente</div>
@@ -1588,7 +1633,7 @@ textarea{height:74px}
         <button class="btn btn-primary" onclick="addAcompanhamento()" style="height:36px">Adicionar</button>
       </div>
       <div style="margin-top:8px">
-        <button class="btn btn-outline btn-full" onclick="importarDevedores()" style="height:34px;font-size:12px;color:var(--red);border-color:var(--red-b)">📥 Importar clientes com débito em aberto</button>
+        <button class="btn btn-outline btn-full" onclick="importarDevedores()" style="height:34px;font-size:12px;color:var(--red);border-color:var(--red-b)">Importar clientes com débito em aberto</button>
       </div>
     </div>
 
@@ -1611,7 +1656,7 @@ textarea{height:74px}
 
 <!-- ESTOQUE -->
 <main class="page" id="page-estoque">
-  <div class="alert-banner" id="est-alerta"><strong>⚠ Atenção — Estoque Baixo</strong><span id="est-alerta-txt"></span></div>
+  <div class="alert-banner" id="est-alerta"><strong>Atenção — Estoque Baixo</strong><span id="est-alerta-txt"></span></div>
   <p class="sec-label">Saldo atual</p>
   <div class="estoque-grid" id="estoque-grid"></div>
   <div class="card">
@@ -1667,7 +1712,7 @@ textarea{height:74px}
     <button class="fbtn" onclick="setCopFiltro('tudo',this)">Tudo</button>
     <button class="fbtn" onclick="setCopFiltro('data',this)">Data</button>
     <input type="date" id="cop-data-filtro" style="height:30px;font-size:11px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 6px;display:none" onchange="renderCustos()">
-    <button class="btn btn-outline" onclick="gasAbrir()" style="height:30px;font-size:12px;margin-left:auto">⛽ Importar gasolina do extrato</button>
+    <button class="btn btn-outline" onclick="gasAbrir()" style="height:30px;font-size:12px;margin-left:auto">Importar gasolina do extrato</button>
   </div>
 
   <!-- KPIs -->
@@ -1690,20 +1735,20 @@ textarea{height:74px}
     <div class="form-group">
       <label>Categoria</label>
       <select id="cop-cat" onchange="toggleCopColab()">
-        <option value="gasolina">⛽ Gasolina</option>
-        <option value="gasolina-visita">⛽ Gasolina — Visitas</option>
-        <option value="gasolina-entrega">🚚 Gasolina — Entregas</option>
-        <option value="entregador">🚚 Entregador</option>
-        <option value="colaborador-1">👤 Colaborador 1</option>
-        <option value="colaborador-2">👤 Colaborador 2</option>
-        <option value="aluguel">🏠 Aluguel</option>
-        <option value="energia">⚡ Energia Elétrica</option>
-        <option value="residuo">♻️ Resíduo</option>
-        <option value="manutencao">🔧 Manutenção</option>
-        <option value="embalagem">📦 Embalagem / Material</option>
-        <option value="garrafa">🫙 Garrafas</option>
-        <option value="adesivo">🏷️ Adesivos</option>
-        <option value="diverso">💰 Gasto Diverso</option>
+        <option value="gasolina">Gasolina</option>
+        <option value="gasolina-visita">Gasolina — Visitas</option>
+        <option value="gasolina-entrega">Gasolina — Entregas</option>
+        <option value="entregador">Entregador</option>
+        <option value="colaborador-1">Colaborador 1</option>
+        <option value="colaborador-2">Colaborador 2</option>
+        <option value="aluguel">Aluguel</option>
+        <option value="energia">Energia Elétrica</option>
+        <option value="residuo">Resíduo</option>
+        <option value="manutencao">Manutenção</option>
+        <option value="embalagem">Embalagem / Material</option>
+        <option value="garrafa">Garrafas</option>
+        <option value="adesivo">Adesivos</option>
+        <option value="diverso">Gasto Diverso</option>
       </select>
     </div>
     <div id="cop-colab-nome-wrap" style="display:none" class="form-group">
@@ -1742,7 +1787,7 @@ textarea{height:74px}
 <main class="page" id="page-colaboradores">
   <!-- Adicionar Diarista -->
   <div class="card" style="margin-bottom:12px">
-    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px">👤 Adicionar Diarista</div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px">Adicionar Diarista</div>
     <div style="display:flex;gap:8px">
       <input type="text" id="colab-novo-nome" placeholder="Nome do diarista" style="flex:1;height:36px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 10px;font-size:13px">
       <button class="btn btn-primary" onclick="addColaborador()" style="height:36px">Adicionar</button>
@@ -1764,7 +1809,7 @@ textarea{height:74px}
 
   <!-- MENSALISTAS -->
   <div style="border-top:2px solid var(--border);margin:20px 0 16px;display:flex;align-items:center;gap:10px">
-    <span style="font-size:13px;font-weight:700;color:var(--text);white-space:nowrap">💼 Mensalistas</span>
+    <span style="font-size:13px;font-weight:700;color:var(--text);white-space:nowrap">Mensalistas</span>
     <div style="flex:1;height:1px;background:var(--border)"></div>
     <button class="btn btn-outline" style="font-size:12px;white-space:nowrap" onclick="abrirModalMensalista()">+ Adicionar</button>
   </div>
@@ -1772,7 +1817,7 @@ textarea{height:74px}
 
   <!-- SEPARADOR -->
   <div style="border-top:2px solid var(--border);margin:20px 0 16px;display:flex;align-items:center;gap:10px">
-    <span style="font-size:13px;font-weight:700;color:var(--text);white-space:nowrap">📅 Fábio — Pagamento Semanal</span>
+    <span style="font-size:13px;font-weight:700;color:var(--text);white-space:nowrap">Fábio — Pagamento Semanal</span>
     <div style="flex:1;height:1px;background:var(--border)"></div>
   </div>
 
@@ -1784,7 +1829,7 @@ textarea{height:74px}
   <div id="modal-cad-diarista" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:16px">
     <div style="background:var(--white);border-radius:var(--radius);padding:20px;width:100%;max-width:380px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-        <strong>👤 Cadastrar Diarista</strong>
+        <strong>Cadastrar Diarista</strong>
         <button onclick="document.getElementById('modal-cad-diarista').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button>
       </div>
       <input type="hidden" id="cad-diarista-id">
@@ -1805,7 +1850,7 @@ textarea{height:74px}
   <div id="modal-mensalista" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:16px">
     <div style="background:var(--white);border-radius:var(--radius);padding:20px;width:100%;max-width:380px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-        <strong>💼 Mensalista</strong>
+        <strong>Mensalista</strong>
         <button onclick="document.getElementById('modal-mensalista').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button>
       </div>
       <input type="hidden" id="mens-id">
@@ -1822,7 +1867,7 @@ textarea{height:74px}
   <div id="modal-adiantamento" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:16px">
     <div style="background:var(--white);border-radius:var(--radius);padding:20px;width:100%;max-width:360px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-        <strong>💸 Adiantamento</strong>
+        <strong>Adiantamento</strong>
         <button onclick="document.getElementById('modal-adiantamento').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button>
       </div>
       <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:12px" id="adiant-nome-label"></div>
@@ -1854,7 +1899,7 @@ textarea{height:74px}
   </div>
   <div class="stats-row" style="margin-bottom:8px">
     <div class="stat-card" style="background:#ECFDF5;border:1px solid #6EE7B7">
-      <div class="stat-label" style="color:#065F46" id="lar-lbl-jpago">✅ Já pago — mês</div>
+      <div class="stat-label" style="color:#065F46" id="lar-lbl-jpago">Já pago — mês</div>
       <div class="stat-val" id="lar-ja-pago" style="color:#065F46">R$ 0</div>
       <div class="stat-sub" id="lar-ja-pago-sub" style="color:#065F46"></div>
     </div>
@@ -1878,21 +1923,21 @@ textarea{height:74px}
   </div>
   <div class="stats-row" style="margin-bottom:14px">
     <div class="stat-card" style="background:#ECFDF5;border:1px solid #6EE7B7">
-      <div class="stat-label" style="color:#065F46">💰 Economizado c/ bonif.</div>
+      <div class="stat-label" style="color:#065F46">Economizado c/ bonif.</div>
       <div class="stat-val" id="lar-economizado" style="color:#065F46">R$ 0</div>
       <div class="stat-sub" id="lar-economizado-sub" style="color:#065F46"></div>
     </div>
     <div class="stat-card" style="background:#FFF7ED;border:1px solid #FDBA74">
-      <div class="stat-label" style="color:#9A3412">🧃 Litros de suco</div>
+      <div class="stat-label" style="color:#9A3412">Litros de suco</div>
       <div class="stat-val" id="lar-litros-prod" style="color:#9A3412">0 L</div>
       <div class="stat-sub" id="lar-litros-prod-sub" style="color:#9A3412"></div>
       <div style="margin-top:6px;padding-top:6px;border-top:1px solid #FDBA74;font-size:12px;color:#9A3412">
         <div style="display:flex;justify-content:space-between"><span>Vendido</span><strong id="lar-litros-vend">0 L</strong></div>
         <div style="display:flex;justify-content:space-between"><span id="lar-litros-saldo-l">Diferença</span><strong id="lar-litros-saldo">0 L</strong></div>
         <div style="margin-top:6px;padding:6px 8px;background:#fff;border:1px dashed #FDBA74;border-radius:8px;font-size:11px;color:#7C2D12">
-          <div style="display:flex;justify-content:space-between"><span>🍍 Outros sabores vendidos</span><strong id="lar-litros-outros">0 L</strong></div>
+          <div style="display:flex;justify-content:space-between"><span>Outros sabores vendidos</span><strong id="lar-litros-outros">0 L</strong></div>
           <div id="lar-litros-outros-det" style="color:var(--text3);margin-top:2px"></div>
-          <div style="color:var(--text3);margin-top:2px">⚠ Não entram no cálculo acima (só suco de laranja).</div>
+          <div style="color:var(--text3);margin-top:2px">Não entram no cálculo acima (só suco de laranja).</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;margin-top:6px"><span>Rendimento:</span><input type="number" id="lar-rend" min="1" step="0.5" style="width:62px;padding:3px 6px;border:1px solid #FDBA74;border-radius:6px;font-size:12px;background:#fff" onchange="larSetRend(this.value)"><span>L por saco</span></div>
       </div>
@@ -1947,7 +1992,7 @@ textarea{height:74px}
       <div class="rp-row sub"><span>Peso total recebido</span><span id="lar-total-kg">0 kg</span></div>
     </div>
     <div class="form-group">
-      <label>🧾 Nº da nota fiscal</label>
+      <label>Nº da nota fiscal</label>
       <input type="text" id="lar-nf" inputmode="numeric" maxlength="20" placeholder="Ex: 30" style="font-weight:800;font-size:16px">
     </div>
     <div class="form-group">
@@ -1955,12 +2000,12 @@ textarea{height:74px}
       <input type="text" id="lar-obs" placeholder="Ex: Laranja pera, qualidade boa">
     </div>
     <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;margin-bottom:10px">
-      <div style="font-size:12px;font-weight:700;margin-bottom:8px">📦 Conferência no galpão</div>
+      <div style="font-size:12px;font-weight:700;margin-bottom:8px">Conferência no galpão</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <div class="form-group" style="flex:1;min-width:120px;margin:0"><label>Qtd. na nota (sacos)</label><input type="number" id="lar-qtd-nota" min="0" placeholder="0" inputmode="numeric" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text)"></div>
         <div class="form-group" style="flex:1;min-width:120px;margin:0"><label>Qtd. contada no galpão</label><input type="number" id="lar-qtd-galpao" min="0" placeholder="0" inputmode="numeric" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text)"></div>
       </div>
-      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;font-weight:700;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--text)"><input type="checkbox" id="lar-conferido" style="width:22px;height:22px;flex:none"> ✅ Compra conferida no galpão</label>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;font-weight:700;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--text)"><input type="checkbox" id="lar-conferido" style="width:22px;height:22px;flex:none"> Compra conferida no galpão</label>
     </div>
     <div class="form-group">
       <label>Situação do pagamento</label>
@@ -2019,7 +2064,7 @@ textarea{height:74px}
   <div id="modal-edit-lar" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:16px">
     <div style="background:var(--white);border-radius:var(--radius);padding:20px;width:100%;max-width:400px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-        <strong>✏️ Editar Compra de Laranja</strong>
+        <strong>Editar Compra de Laranja</strong>
         <button onclick="document.getElementById('modal-edit-lar').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button>
       </div>
       <input type="hidden" id="edit-lar-id">
@@ -2040,8 +2085,8 @@ textarea{height:74px}
         <div class="form-group" style="margin:0"><label>Qtd. na nota</label><input type="number" id="edit-lar-qtd-nota" min="0" inputmode="numeric" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;color:var(--text)"></div>
         <div class="form-group" style="margin:0"><label>Qtd. contada no galpão</label><input type="number" id="edit-lar-qtd-galpao" min="0" inputmode="numeric" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;color:var(--text)"></div>
       </div>
-      <label style="display:flex;align-items:center;gap:8px;margin:10px 0;font-size:14px;font-weight:700;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--text)"><input type="checkbox" id="edit-lar-conferido" style="width:22px;height:22px;flex:none"> ✅ Compra conferida no galpão</label>
-      <div class="form-group"><label>🧾 Nº da nota fiscal</label><input type="text" id="edit-lar-nf" inputmode="numeric" maxlength="20" placeholder="Ex: 30" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:16px;font-weight:800;color:var(--text)"></div>
+      <label style="display:flex;align-items:center;gap:8px;margin:10px 0;font-size:14px;font-weight:700;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--text)"><input type="checkbox" id="edit-lar-conferido" style="width:22px;height:22px;flex:none"> Compra conferida no galpão</label>
+      <div class="form-group"><label>Nº da nota fiscal</label><input type="text" id="edit-lar-nf" inputmode="numeric" maxlength="20" placeholder="Ex: 30" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:16px;font-weight:800;color:var(--text)"></div>
       <div class="form-group"><label>Observação</label><input type="text" id="edit-lar-obs" placeholder="Opcional" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;color:var(--text)"></div>
       <button class="btn btn-primary btn-full" onclick="salvarEditarCompraLaranja()">Salvar alterações</button>
     </div>
@@ -2072,13 +2117,13 @@ textarea{height:74px}
   </div>
   <!-- GERENCIAR SABORES -->
   <div class="card" style="margin-bottom:14px">
-    <div class="card-title">🧃 Sabores de Suco</div>
+    <div class="card-title">Sabores de Suco</div>
     <div id="sabores-lista" style="margin-bottom:10px"></div>
     <div style="display:flex;gap:8px;align-items:center">
       <input type="text" id="novo-sabor-nome" placeholder="Nome do sabor (ex: Manga)" maxlength="30" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:inherit">
       <button class="btn btn-orange" style="height:36px;padding:0 14px;font-size:12px;white-space:nowrap" onclick="adicionarSabor()">+ Adicionar</button>
     </div>
-    <p style="font-size:11px;color:var(--text3);margin-top:8px">⚠ Após adicionar um sabor, recarregue a página para que apareça nos pedidos.</p>
+    <p style="font-size:11px;color:var(--text3);margin-top:8px">Após adicionar um sabor, recarregue a página para que apareça nos pedidos.</p>
   </div>
 
   <p class="sec-label">Clientes por faturamento</p>
@@ -2087,7 +2132,7 @@ textarea{height:74px}
   <!-- RANKING DO MÊS -->
   <div class="card" style="margin-top:14px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <div class="card-title" style="margin:0">🏆 Top Clientes do Mês</div>
+      <div class="card-title" style="margin:0">Top Clientes do Mês</div>
       <button class="btn btn-outline" style="font-size:11px;padding:4px 10px" onclick="renderRankingClientes()">Atualizar</button>
     </div>
     <div id="ranking-clientes-lista"><p style="font-size:12px;color:var(--text3)">Clique em Atualizar para carregar.</p></div>
@@ -2110,7 +2155,7 @@ textarea{height:74px}
     </div>
     <div class="form-group"><label>Endereço completo</label><input type="text" id="new-endereco" placeholder="Ex: SQN 204 Bloco A Loja 1"></div>
     <div class="form-group">
-      <label>Link do Google Maps 📍 (para ordenar rota por distância)</label>
+      <label>Link do Google Maps (para ordenar rota por distância)</label>
       <input type="text" id="new-maps" placeholder="Cole aqui o link do cliente no Google Maps">
       <p style="font-size:11px;color:var(--text3);margin-top:4px">No Google Maps, busque o local → clique em Compartilhar → copie o link</p>
     </div>
@@ -2131,7 +2176,7 @@ textarea{height:74px}
   </div>
   <div class="action-row" style="margin-bottom:14px;gap:8px">
     <button class="btn btn-outline" onclick="exportarClientes()" style="flex:1">Exportar (.csv)</button>
-    <button class="btn btn-primary" onclick="importarDoBlIng()" style="flex:1">⬇ Importar do Bling</button>
+    <button class="btn btn-primary" onclick="importarDoBlIng()" style="flex:1">Importar do Bling</button>
   </div>
   <p class="sec-label">Cadastrados (<span id="total-clientes">0</span>)</p>
   <div class="search-wrap" style="margin-bottom:10px">
@@ -2143,7 +2188,7 @@ textarea{height:74px}
   <!-- Alterar senha — discreto -->
   <div style="margin-top:32px;padding-top:16px;border-top:1px solid var(--border)">
     <details>
-      <summary style="font-size:11px;color:var(--text3);cursor:pointer;letter-spacing:.04em;list-style:none;user-select:none">⚙ Configurações de acesso</summary>
+      <summary style="font-size:11px;color:var(--text3);cursor:pointer;letter-spacing:.04em;list-style:none;user-select:none">Configurações de acesso</summary>
       <div style="margin-top:12px;background:var(--sand);border-radius:var(--radius);padding:14px">
         <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:10px">Alterar senha do Administrador</div>
         <input type="password" id="senha-nova" placeholder="Nova senha (mín. 4 caracteres)" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;margin-bottom:8px;background:white">
@@ -2168,9 +2213,9 @@ textarea{height:74px}
 
   <!-- ABAS INTERNAS -->
   <div style="display:flex;gap:6px;margin-bottom:16px;background:var(--bg2);padding:4px;border-radius:var(--radius)">
-    <button id="compras-tab-cartao" onclick="setComprasTab('cartao',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:var(--orange);color:#fff;font-family:'DM Sans',sans-serif">💳 Cartão Parcelado</button>
-    <button id="compras-tab-boleto" onclick="setComprasTab('boleto',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif">📄 Boletos</button>
-    <button id="compras-tab-semanal" onclick="setComprasTab('semanal',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif">🔁 Semanais</button>
+    <button id="compras-tab-cartao" onclick="setComprasTab('cartao',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:var(--orange);color:#fff;font-family:'DM Sans',sans-serif">Cartão Parcelado</button>
+    <button id="compras-tab-boleto" onclick="setComprasTab('boleto',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif">Boletos</button>
+    <button id="compras-tab-semanal" onclick="setComprasTab('semanal',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif">Semanais</button>
   </div>
 
   <!-- CARTÃO PARCELADO -->
@@ -2240,7 +2285,7 @@ textarea{height:74px}
         Novo boleto
       </summary>
       <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
-        <div class="form-group"><label>📎 Enviar PDF(s) do boleto (lê sozinho valor, vencimento e fornecedor)</label><input type="file" id="bol-pdf" accept="application/pdf" multiple onchange="bolLerPDFs(this.files)"><div id="bol-pdf-lista" style="margin-top:8px"></div></div>
+        <div class="form-group"><label>Enviar PDF(s) do boleto (lê sozinho valor, vencimento e fornecedor)</label><input type="file" id="bol-pdf" accept="application/pdf" multiple onchange="bolLerPDFs(this.files)"><div id="bol-pdf-lista" style="margin-top:8px"></div></div>
         <div class="form-group"><label>Linha digitável / código de barras (opcional — preenche valor e vencimento sozinho)</label><input type="text" id="bol-linha" placeholder="Cole aqui a linha digitável do boleto" autocomplete="off" oninput="bolLerLinha(this.value)"><div id="bol-linha-info" style="font-size:11px;color:var(--text3);margin-top:3px"></div></div>
         <div class="form-group"><label>Descrição</label><input type="text" id="bol-desc" placeholder="Ex: Fornecedor XYZ - Insumos" autocomplete="off"></div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">
@@ -2292,7 +2337,7 @@ textarea{height:74px}
   <div id="modal-editar-cc" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:16px">
     <div style="background:var(--white);border-radius:var(--radius);padding:20px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-        <strong style="font-size:15px">✏️ Editar Compra</strong>
+        <strong style="font-size:15px">Editar Compra</strong>
         <button onclick="document.getElementById('modal-editar-cc').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text3)">✕</button>
       </div>
       <input type="hidden" id="edit-cc-id">
@@ -2314,7 +2359,7 @@ textarea{height:74px}
   <div id="modal-editar-bol" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:16px">
     <div style="background:var(--white);border-radius:var(--radius);padding:20px;width:100%;max-width:420px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-        <strong style="font-size:15px">✏️ Editar Boleto</strong>
+        <strong style="font-size:15px">Editar Boleto</strong>
         <button onclick="document.getElementById('modal-editar-bol').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text3)">✕</button>
       </div>
       <input type="hidden" id="edit-bol-id">
@@ -2334,7 +2379,7 @@ textarea{height:74px}
 <div id="modal-boleto-bb" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:16px">
   <div style="background:var(--white);border-radius:var(--radius);padding:20px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-      <div style="font-size:16px;font-weight:700;color:var(--text)">🏦 Boleto Banco do Brasil</div>
+      <div style="font-size:16px;font-weight:700;color:var(--text)">Boleto Banco do Brasil</div>
       <button onclick="document.getElementById('modal-boleto-bb').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text3)">✕</button>
     </div>
     <div id="boleto-bb-status" style="text-align:center;padding:20px;color:var(--text2);font-size:14px">Gerando boleto...</div>
@@ -2351,16 +2396,16 @@ textarea{height:74px}
         <div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600">LINHA DIGITÁVEL</div>
         <div style="display:flex;gap:8px;align-items:center">
           <div id="boleto-bb-linha" style="font-size:13px;font-family:monospace;background:var(--bg2);border-radius:6px;padding:10px;flex:1;word-break:break-all;color:var(--text)"></div>
-          <button onclick="copiarLinhaBoleto()" class="btn btn-outline" style="height:36px;font-size:12px;white-space:nowrap">📋 Copiar</button>
+          <button onclick="copiarLinhaBoleto()" class="btn btn-outline" style="height:36px;font-size:12px;white-space:nowrap">Copiar</button>
         </div>
       </div>
       <div style="display:flex;gap:8px">
-        <a id="boleto-bb-link" href="#" target="_blank" class="btn btn-primary" style="flex:1;text-align:center;text-decoration:none">📥 Baixar boleto</a>
-        <a id="boleto-bb-pix" href="#" target="_blank" class="btn btn-outline" style="flex:1;text-align:center;text-decoration:none;display:none">📱 PIX</a>
+        <a id="boleto-bb-link" href="#" target="_blank" class="btn btn-primary" style="flex:1;text-align:center;text-decoration:none">Baixar boleto</a>
+        <a id="boleto-bb-pix" href="#" target="_blank" class="btn btn-outline" style="flex:1;text-align:center;text-decoration:none;display:none">PIX</a>
       </div>
     </div>
     <div id="boleto-bb-erro" style="display:none;background:#fff0f0;border:1px solid #ffcccc;border-radius:8px;padding:14px;font-size:13px;color:#c00">
-      <div style="font-weight:700;margin-bottom:6px">❌ Erro ao gerar boleto</div>
+      <div style="font-weight:700;margin-bottom:6px">Erro ao gerar boleto</div>
       <div id="boleto-bb-erro-msg"></div>
     </div>
   </div>
@@ -2370,11 +2415,11 @@ textarea{height:74px}
 <div id="modal-colar" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:12px">
   <div style="background:var(--white);border-radius:var(--radius);padding:16px;width:100%;max-width:680px;max-height:94vh;display:flex;flex-direction:column">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <strong style="font-size:15px">📋 Colar pedidos do dia</strong>
+      <strong style="font-size:15px">Colar pedidos do dia</strong>
       <button onclick="fecharColarPedidos()" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button>
     </div>
     <div id="colar-passo1" style="display:flex;flex-direction:column;gap:8px;overflow-y:auto">
-      <div style="font-size:12px;color:var(--text3)">Cole aqui a lista como recebeu da produção. Exemplo: <b>📍Moca cafe(10)1L</b> ou <b>📍Pad.Milênio (8)1L(8)300</b>. A palavra PAGO na linha vai para a observação do pedido.</div>
+      <div style="font-size:12px;color:var(--text3)">Cole aqui a lista como recebeu da produção. Exemplo: <b>Moca cafe(10)1L</b> ou <b>Pad.Milênio (8)1L(8)300</b>. A palavra PAGO na linha vai para a observação do pedido.</div>
       <textarea id="colar-texto" rows="20" placeholder="QUARTA&#10;(10)1L Moca cafe&#10;(8)1L + (10)300 Toscanelle&#10;(15)300 Arabian B. Shop" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;min-height:48vh;resize:vertical"></textarea>
       <button class="btn btn-primary btn-full" onclick="analisarColar()">Analisar lista</button>
     </div>
@@ -2393,11 +2438,11 @@ textarea{height:74px}
 <div id="modal-cob-lote" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:12px">
   <div style="background:var(--white);border-radius:var(--radius);padding:16px;width:100%;max-width:640px;max-height:94vh;display:flex;flex-direction:column">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <strong style="font-size:15px">🚀 Cobrança em lote</strong>
+      <strong style="font-size:15px">Cobrança em lote</strong>
       <button onclick="fecharCobrancaLote()" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button>
     </div>
     <div id="lote-info" style="font-size:12px;color:var(--text3);margin-bottom:8px"></div>
-    <input type="text" id="lote-busca" placeholder="🔍 Buscar cliente..." oninput="loteRender()" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;margin-bottom:8px;box-sizing:border-box">
+    <input type="text" id="lote-busca" placeholder="Buscar cliente..." oninput="loteRender()" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;margin-bottom:8px;box-sizing:border-box">
     <div id="lote-lista" style="flex:1;overflow-y:auto;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;min-height:120px"></div>
     <div id="lote-opcoes">
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:6px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;color:var(--text)"><input type="checkbox" id="lote-enviar" style="width:16px;height:16px;accent-color:var(--orange)"> Enviar o e-mail ao cliente já (desmarcado = só prepara a NF-e, o boleto e o extrato para você revisar antes)</label>
@@ -2410,7 +2455,7 @@ textarea{height:74px}
 <div id="modal-juntar" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:12px">
   <div style="background:var(--white);border-radius:var(--radius);padding:18px;width:100%;max-width:560px;max-height:92vh;overflow-y:auto">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <strong style="font-size:15px">🔗 Juntar boletos em aberto</strong>
+      <strong style="font-size:15px">Juntar boletos em aberto</strong>
       <button onclick="juntarFechar()" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button>
     </div>
     <div id="juntar-corpo" style="font-size:13px">Carregando boletos em aberto...</div>
@@ -2419,13 +2464,13 @@ textarea{height:74px}
 <div id="modal-cob-auto" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:12px">
   <div style="background:var(--white);border-radius:var(--radius);padding:18px;width:100%;max-width:560px;max-height:92vh;overflow-y:auto">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <strong style="font-size:15px">🚀 Cobrar cliente</strong>
+      <strong style="font-size:15px">Cobrar cliente</strong>
       <button onclick="fecharCobrancaAuto()" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button>
     </div>
     <div id="cob-resumo" style="background:var(--bg2);border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.6;margin-bottom:10px"></div>
     <div id="cob-aviso" style="display:none;background:#FFF7ED;border:1px solid #FDBA74;color:#9A3412;border-radius:8px;padding:9px 12px;font-size:12px;margin-bottom:10px"></div>
     <div id="cob-form">
-      <div class="form-group"><label>E-mail do cliente</label><input type="text" id="cob-para" placeholder="cliente@empresa.com.br (vários: separe por espaço, vírgula ou ponto e vírgula)"><a onclick="cobEnviarTeste()" style="display:inline-block;margin-top:6px;font-size:12px;color:var(--blue);cursor:pointer;text-decoration:underline">✉️ Enviar e-mail de TESTE para este endereço (sem NF-e e sem boleto)</a></div>
+      <div class="form-group"><label>E-mail do cliente</label><input type="text" id="cob-para" placeholder="cliente@empresa.com.br (vários: separe por espaço, vírgula ou ponto e vírgula)"><a onclick="cobEnviarTeste()" style="display:inline-block;margin-top:6px;font-size:12px;color:var(--blue);cursor:pointer;text-decoration:underline">Enviar e-mail de TESTE para este endereço (sem NF-e e sem boleto)</a></div>
       <div class="form-group"><label>Assunto</label><input type="text" id="cob-assunto"></div>
       <div class="form-group"><label>Mensagem <span style="font-size:10px;color:var(--text3)">(vencimento, valor e linha digitável do boleto são inseridos automaticamente antes do agradecimento)</span></label><textarea id="cob-texto" rows="9" style="width:100%;font-size:12px"></textarea></div>
       <div style="background:var(--bg2);border-radius:8px;padding:10px 12px 2px;margin-bottom:10px">
@@ -2448,21 +2493,21 @@ textarea{height:74px}
 <div id="modal-email-cli" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:16px">
   <div style="background:var(--white);border-radius:var(--radius);padding:20px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-      <strong style="font-size:15px">📧 Enviar E-mail</strong>
+      <strong style="font-size:15px">Enviar E-mail</strong>
       <button onclick="document.getElementById('modal-email-cli').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button>
     </div>
     <div class="form-group">
       <label>Para</label>
       <div style="display:flex;gap:8px;align-items:center">
         <input type="text" id="email-cli-para" readonly style="flex:1;background:var(--bg2)">
-        <button onclick="navigator.clipboard.writeText(document.getElementById('email-cli-para').value);toast('✓ Copiado!')" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;font-size:12px;cursor:pointer;white-space:nowrap">📋 Copiar</button>
+        <button onclick="navigator.clipboard.writeText(document.getElementById('email-cli-para').value);toast('✓ Copiado!')" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;font-size:12px;cursor:pointer;white-space:nowrap">Copiar</button>
       </div>
     </div>
     <div class="form-group">
       <label>Assunto</label>
       <div style="display:flex;gap:8px;align-items:center">
         <input type="text" id="email-cli-assunto" readonly style="flex:1;background:var(--bg2);font-size:12px">
-        <button onclick="navigator.clipboard.writeText(document.getElementById('email-cli-assunto').value);toast('✓ Copiado!')" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;font-size:12px;cursor:pointer;white-space:nowrap">📋 Copiar</button>
+        <button onclick="navigator.clipboard.writeText(document.getElementById('email-cli-assunto').value);toast('✓ Copiado!')" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;font-size:12px;cursor:pointer;white-space:nowrap">Copiar</button>
       </div>
     </div>
     <div class="form-group">
@@ -2470,9 +2515,9 @@ textarea{height:74px}
       <textarea id="email-cli-corpo" rows="12" style="width:100%;font-size:13px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;resize:vertical;background:var(--bg)"></textarea>
     </div>
     <div style="display:flex;gap:8px;margin-top:8px">
-      <button class="btn btn-outline" style="flex:1" onclick="navigator.clipboard.writeText(document.getElementById('email-cli-corpo').value);toast('✓ Texto copiado!')">📋 Copiar texto</button>
-      <button class="btn btn-outline" style="flex:1" onclick="gerarPDFCliente()">📄 Baixar PDF</button>
-      <button class="btn btn-primary" style="flex:1" onclick="window.open('https://mail.hostinger.com','_blank')">🌐 Hostinger</button>
+      <button class="btn btn-outline" style="flex:1" onclick="navigator.clipboard.writeText(document.getElementById('email-cli-corpo').value);toast('✓ Texto copiado!')">Copiar texto</button>
+      <button class="btn btn-outline" style="flex:1" onclick="gerarPDFCliente()">Baixar PDF</button>
+      <button class="btn btn-primary" style="flex:1" onclick="window.open('https://mail.hostinger.com','_blank')">Hostinger</button>
     </div>
   </div>
 </div>
@@ -2480,15 +2525,15 @@ textarea{height:74px}
 <!-- PÁGINA ANOTAÇÕES -->
 <main class="page" id="page-notas">
   <div class="card">
-    <div class="card-title">📝 Anotações do Dia</div>
+    <div class="card-title">Anotações do Dia</div>
 
     <!-- Formulário nova anotação -->
     <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
       <input type="text" id="nota-texto" placeholder="O que precisa fazer?" style="flex:1;min-width:180px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:14px" onkeydown="if(event.key==='Enter')adicionarNota()">
       <select id="nota-prioridade" style="padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:14px;background:var(--white)">
-        <option value="normal">🟡 Normal</option>
-        <option value="urgente">🔴 Urgente</option>
-        <option value="baixa">🟢 Baixa</option>
+        <option value="normal">Normal</option>
+        <option value="urgente">Urgente</option>
+        <option value="baixa">Baixa</option>
       </select>
       <button class="btn btn-primary" onclick="adicionarNota()">+ Adicionar</button>
     </div>
@@ -2510,8 +2555,8 @@ textarea{height:74px}
   <!-- RASCUNHOS -->
   <div class="card" style="margin-bottom:12px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <div class="card-title" style="margin:0">📝 Rascunhos</div>
-      <button class="btn btn-outline" style="font-size:11px;padding:4px 10px" onclick="salvarRascunhoOrc()">💾 Salvar rascunho</button>
+      <div class="card-title" style="margin:0">Rascunhos</div>
+      <button class="btn btn-outline" style="font-size:11px;padding:4px 10px" onclick="salvarRascunhoOrc()">Salvar rascunho</button>
     </div>
     <div id="orc-rascunhos-lista"><p style="font-size:12px;color:var(--text3)">Nenhum rascunho salvo.</p></div>
   </div>
@@ -2716,13 +2761,13 @@ textarea{height:74px}
     <!-- Botões pós-emissão -->
     <div id="nfe-acoes" style="display:none;margin-bottom:12px">
       <div class="action-row" style="gap:8px;margin-bottom:10px">
-        <button class="btn btn-outline" onclick="abrirDanfe()" style="flex:1">📄 Abrir PDF</button>
-        <button class="btn btn-green" onclick="enviarNFeWhats()" style="flex:1">📲 WhatsApp</button>
+        <button class="btn btn-outline" onclick="abrirDanfe()" style="flex:1">Abrir PDF</button>
+        <button class="btn btn-green" onclick="enviarNFeWhats()" style="flex:1">WhatsApp</button>
       </div>
       <!-- Visualizador de PDF inline -->
       <div id="nfe-pdf-wrap" style="display:none;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-top:8px">
         <div style="background:var(--sand);padding:8px 12px;font-size:12px;color:var(--text3);display:flex;justify-content:space-between;align-items:center">
-          <span>📄 DANFE — NF-e <span id="nfe-pdf-numero"></span></span>
+          <span>DANFE — NF-e <span id="nfe-pdf-numero"></span></span>
           <a id="nfe-pdf-link" href="#" target="_blank" style="font-size:11px;color:var(--blue);font-weight:700;text-decoration:none">Abrir em nova aba ↗</a>
         </div>
         <iframe id="nfe-pdf-iframe" style="width:100%;height:500px;border:none;background:white"></iframe>
@@ -2746,7 +2791,7 @@ textarea{height:74px}
     <div style="margin:0 0 12px;background:#FFF7ED;border:1px solid #FDBA74;border-radius:10px;padding:10px 12px;cursor:pointer" onclick="document.getElementById('modal-brinde').click()">
       <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0" onclick="event.stopPropagation()">
         <input type="checkbox" id="modal-brinde" style="width:18px;height:18px;cursor:pointer;accent-color:#EA580C">
-        <div><div style="font-size:13px;font-weight:700;color:#C2410C">🎁 Brinde (não cobrar)</div>
+        <div><div style="font-size:13px;font-weight:700;color:#C2410C">Brinde (não cobrar)</div>
         <div style="font-size:11px;color:var(--text3)">Valor zerado: não entra em cobrança, boleto nem nota fiscal</div></div>
       </label>
     </div>
@@ -2779,10 +2824,10 @@ textarea{height:74px}
     <div id="nao-entregue-nome" style="font-size:13px;color:var(--text3);margin-bottom:12px"></div>
     <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px">Motivo (opcional):</div>
     <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
-      <button class="btn btn-outline btn-full" onclick="selecionarMotivo('Estabelecimento fechado')" style="height:44px;text-align:left;padding:0 14px">🔒 Estabelecimento fechado</button>
-      <button class="btn btn-outline btn-full" onclick="selecionarMotivo('Cliente ausente')" style="height:44px;text-align:left;padding:0 14px">🚶 Cliente ausente</button>
-      <button class="btn btn-outline btn-full" onclick="selecionarMotivo('Endereço não encontrado')" style="height:44px;text-align:left;padding:0 14px">📍 Endereço não encontrado</button>
-      <button class="btn btn-outline btn-full" onclick="selecionarMotivo('Pedido cancelado pelo cliente')" style="height:44px;text-align:left;padding:0 14px">❌ Pedido cancelado pelo cliente</button>
+      <button class="btn btn-outline btn-full" onclick="selecionarMotivo('Estabelecimento fechado')" style="height:44px;text-align:left;padding:0 14px">Estabelecimento fechado</button>
+      <button class="btn btn-outline btn-full" onclick="selecionarMotivo('Cliente ausente')" style="height:44px;text-align:left;padding:0 14px">Cliente ausente</button>
+      <button class="btn btn-outline btn-full" onclick="selecionarMotivo('Endereço não encontrado')" style="height:44px;text-align:left;padding:0 14px">Endereço não encontrado</button>
+      <button class="btn btn-outline btn-full" onclick="selecionarMotivo('Pedido cancelado pelo cliente')" style="height:44px;text-align:left;padding:0 14px">Pedido cancelado pelo cliente</button>
     </div>
     <input type="text" id="nao-entregue-motivo" placeholder="Ou escreva outro motivo..." style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;margin-bottom:12px">
     <div class="action-row" style="gap:8px">
@@ -2796,7 +2841,7 @@ textarea{height:74px}
 <div class="modal-bg" id="modal-entregues">
   <div class="modal-box">
     <div class="modal-handle"></div>
-    <div class="modal-title">✅ Entregues hoje</div>
+    <div class="modal-title">Entregues hoje</div>
     <div id="modal-entregues-list"></div>
     <button class="btn btn-outline btn-full" onclick="fecharModal('entregues')" style="margin-top:12px">Fechar</button>
   </div>
@@ -2806,10 +2851,10 @@ textarea{height:74px}
 <div class="modal-bg" id="modal-inserir-foto">
   <div class="modal-box">
     <div class="modal-handle"></div>
-    <div class="modal-title">📷 Inserir Foto da Entrega</div>
+    <div class="modal-title">Inserir Foto da Entrega</div>
     <p style="font-size:13px;color:var(--text3);margin-bottom:12px" id="inserir-foto-nome"></p>
     <input type="file" id="inserir-foto-input" accept="image/*" capture="environment" style="display:none" onchange="inserirFotoSelecionada()">
-    <button class="btn btn-outline btn-full" onclick="document.getElementById('inserir-foto-input').click()" style="margin-bottom:10px">📷 Escolher Foto</button>
+    <button class="btn btn-outline btn-full" onclick="document.getElementById('inserir-foto-input').click()" style="margin-bottom:10px">Escolher Foto</button>
     <img id="inserir-foto-preview" class="foto-preview">
     <div class="action-row" style="margin-top:12px">
       <button class="btn btn-outline" onclick="fecharModal('inserir-foto')" style="flex:1">Cancelar</button>
@@ -2822,7 +2867,7 @@ textarea{height:74px}
 <div class="modal-bg" id="modal-ver-foto">
   <div class="modal-box" style="text-align:center">
     <div class="modal-handle"></div>
-    <div class="modal-title">📷 Comprovante de Entrega</div>
+    <div class="modal-title">Comprovante de Entrega</div>
     <div id="ver-foto-nome" style="font-size:13px;color:var(--text3);margin-bottom:12px"></div>
     <img id="ver-foto-img" style="width:100%;max-height:60vh;object-fit:contain;border-radius:var(--radius);border:1px solid var(--border)">
     <button class="btn btn-outline btn-full" onclick="fecharModal('ver-foto')" style="margin-top:14px">Fechar</button>
@@ -2836,7 +2881,7 @@ textarea{height:74px}
     <div class="modal-title">Confirmar Entrega</div>
     <p style="font-size:13px;color:var(--text3);margin-bottom:12px">A foto é opcional. Você pode confirmar a entrega com ou sem foto.</p>
     <input type="file" id="foto-input" accept="image/*" capture="environment" style="display:none" onchange="fotoSelecionada()">
-    <button class="btn btn-outline btn-full" onclick="document.getElementById('foto-input').click()" style="margin-bottom:10px">📷 Tirar Foto (opcional)</button>
+    <button class="btn btn-outline btn-full" onclick="document.getElementById('foto-input').click()" style="margin-bottom:10px">Tirar Foto (opcional)</button>
     <img id="foto-preview" class="foto-preview">
     <div class="action-row" style="margin-top:12px">
       <button class="btn btn-outline" onclick="fecharModal('foto')" style="flex:1">Cancelar</button>
@@ -2849,7 +2894,7 @@ textarea{height:74px}
 <div class="modal-bg" id="modal-trocar-local">
   <div class="modal-box">
     <div class="modal-handle"></div>
-    <div class="modal-title">📍 Local de entrega do pedido</div>
+    <div class="modal-title">Local de entrega do pedido</div>
     <div id="tl-info" style="font-size:12px;color:var(--text3);margin-bottom:10px"></div>
     <div class="form-group"><label>Local de entrega</label><select id="tl-select" style="width:100%;height:42px"></select></div>
     <div style="font-size:11px;color:var(--text3);margin-bottom:12px">Altera apenas este pedido. O cadastro do cliente não muda.</div>
@@ -2878,11 +2923,11 @@ textarea{height:74px}
       <div class="form-group" style="flex:1;margin:0"><label>CEP</label><input type="text" id="ec-cep" placeholder="00000-000" maxlength="9" inputmode="numeric"></div>
     </div>
     <div class="form-group">
-      <label>Link do Google Maps 📍</label>
+      <label>Link do Google Maps </label>
       <input type="text" id="ec-maps" placeholder="Cole aqui o link do Google Maps">
     </div>
     <div class="form-group" style="background:var(--bg);border:1px solid var(--border2);border-radius:10px;padding:10px 12px">
-      <label>📍 Locais de entrega <span style="font-size:10px;color:var(--text3)">(para CNPJ com mais de um endereço de entrega)</span></label>
+      <label>Locais de entrega <span style="font-size:10px;color:var(--text3)">(para CNPJ com mais de um endereço de entrega)</span></label>
       <div id="ec-locais"></div>
       <button type="button" class="btn btn-outline" onclick="addEcLocal()" style="height:34px;font-size:12px;margin-top:6px">+ Adicionar outro local (um para cada lugar de entrega)</button>
     </div>
@@ -2894,14 +2939,14 @@ textarea{height:74px}
     <div class="form-group"><label>Valor mínimo (R$)</label><input type="number" id="ec-minimo" step="0.01" min="0" inputmode="decimal"></div>
     <!-- Status do cliente -->
     <div style="border:1px solid var(--border2);border-radius:10px;padding:12px;margin-bottom:12px">
-      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">⚠ Status do cliente</div>
+      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Status do cliente</div>
       <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:8px 0;border-bottom:1px solid var(--border)">
         <div style="position:relative;width:40px;height:22px;flex-shrink:0">
           <input type="checkbox" id="ec-mal-pagador" style="opacity:0;position:absolute;width:100%;height:100%;margin:0;cursor:pointer;z-index:2" onchange="atualizarToggle('ec-mal-pagador','track-mal-pagador')">
           <div id="track-mal-pagador" style="position:absolute;inset:0;border-radius:11px;background:var(--border2);transition:.2s"><div style="position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s"></div></div>
         </div>
         <div>
-          <div style="font-size:13px;font-weight:700;color:#DC2626">🚨 Mal pagador</div>
+          <div style="font-size:13px;font-weight:700;color:#DC2626">Mal pagador</div>
           <div style="font-size:11px;color:var(--text3)">Exibe alerta ao lançar pedido para este cliente</div>
         </div>
       </label>
@@ -2911,7 +2956,7 @@ textarea{height:74px}
           <div id="track-bloqueado" style="position:absolute;inset:0;border-radius:11px;background:var(--border2);transition:.2s"><div style="position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s"></div></div>
         </div>
         <div>
-          <div style="font-size:13px;font-weight:700;color:#7C3AED">🔒 Devedor / Bloqueado</div>
+          <div style="font-size:13px;font-weight:700;color:#7C3AED">Devedor / Bloqueado</div>
           <div style="font-size:11px;color:var(--text3)">Bloqueia novo pedido até a dívida ser quitada</div>
         </div>
       </label>
@@ -3470,7 +3515,7 @@ async function sincronizar(){
 function mapPedido(p){return{id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,tel:p.tel||'',hora:p.hora,obs:p.obs,itens:p.itens||[],itensTroca:p.itens_troca||[],total:p.total,precos:p.precos||{},entregue:p.entregue||false,horaEntrega:p.hora_entrega,data:p.data,pago:p.pago||false,pagoAuto:!!p.pago_auto,foto:p.foto||null,numeroPedido:p.numero_pedido||null,troca:p.troca||false,parceria:p.parceria||false,brinde:p.brinde||false,localEntrega:p.local_entrega||''};}
 
 // ── TABS ───────────────────────────────────────────────────────────────────
-const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes'};
+const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
 
 function setTab(t){
   if(perfilAtual==='entregador')t='rota';
