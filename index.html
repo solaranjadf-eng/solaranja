@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-d</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-e</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -14049,36 +14049,110 @@ function cobWhatsappTexto(cli,peds){
   return t+'\n*Total: '+moeda(total+_res.valor+_tx)+'*\n\nPagamento via PIX (CNPJ) 👇';
 }
 const COB_PIX_CHAVE='40776530000140';
+// PDF (base64) de um link, pela função baixar-arquivo (o link da NF no Bling precisa de PDF=true)
+async function cobPdfDeUrl(url){
+  try{const uu=new URL(url);if(/bling\.com\.br$/i.test(uu.hostname)&&/doc\.view\.php$/.test(uu.pathname)&&uu.searchParams.get('PDF')!=='true'){uu.searchParams.set('PDF','true');url=uu.toString();}}catch(_){}
+  const r=await fetch(SUPABASE_FUNCTIONS_URL+'/baixar-arquivo',{method:'POST',headers:cobHdr(),body:JSON.stringify({url})});
+  const d=await r.json().catch(()=>({}));
+  if(!d.success||!d.base64)throw new Error(d.erro||'não consegui baixar o arquivo');
+  if(atob(d.base64.slice(0,8)).slice(0,4)!=='%PDF')throw new Error('o arquivo baixado não é um PDF');
+  return d.base64;
+}
+// NF-e e boleto já gerados (não cancelados) que incluem os pedidos selecionados; prefere o que tem exatamente os mesmos pedidos
+async function cobDocsDosPedidos(cli,peds){
+  const ids=new Set(peds.map(p=>String(p.id)));
+  const env=await sbGet('cobranca_envios','?cliente_id=eq.'+encodeURIComponent(String(cli.id))+'&order=created_at.desc&limit=200&select=*')||[];
+  const toca=e=>(e.pedidos_ids||[]).some(i=>ids.has(String(i)));
+  const mesmos=e=>(e.pedidos_ids||[]).map(String).sort().join()===[...ids].sort().join();
+  const val=env.filter(e=>e.status!=='cancelado'&&toca(e));
+  const nf=val.filter(e=>e.nfe_numero&&e.nfe_numero!=='s/n').sort((a,b)=>mesmos(b)-mesmos(a))[0]||null;
+  const bol=val.filter(e=>e.boleto_nosso_numero&&e.linha_digitavel).sort((a,b)=>mesmos(b)-mesmos(a))[0]||null;
+  return {nf,bol};
+}
+async function cobLinkNF(nf){
+  if(nf.nfe_link)return nf.nfe_link;
+  if(!nf.nfe_id)throw new Error('nota sem número do Bling');
+  const token=await blingGetToken();
+  if(!token)throw new Error('Bling não autorizado neste aparelho (menu "Bling NF")');
+  const l=await cobBuscarLinkNF(token,nf.nfe_id);
+  if(!l||!l.link)throw new Error(l?'nota ainda não autorizada pela SEFAZ':'não consegui consultar o Bling');
+  nf.nfe_link=l.link;try{await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(nf.id),{nfe_link:l.link});}catch(e){}
+  return l.link;
+}
+const cobArqDe=(b64,nome)=>{const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],nome,{type:'application/pdf'});};
 function cobWhatsapp(){
   const cli=finCliSelecionado;if(!cli){toast('Selecione um cliente primeiro.');return;}
   const peds=cobPedidosSel();if(!peds.length){toast('Selecione ao menos um pedido.');return;}
   const texto=cobWhatsappTexto(cli,peds);
+  const nomeCli=cli.apelido||cli.nome;
   const numDe=t=>{t=String(t||'').replace(/\D/g,'');return !t?'':(t.startsWith('55')&&t.length>=12?t:'55'+(t.length===10?t.slice(0,2)+'9'+t.slice(2):t));};
   let num=numDe(cli.tel);
-  let arq=null,pdf64='';
-  try{
-    const ex=gerarPDFCliente({ids:peds.map(p=>p.id),retornar:true});pdf64=ex.base64;
-    const bin=atob(ex.base64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-    arq=new File([u],ex.filename,{type:'application/pdf'});
-  }catch(e){toast('Não consegui montar o extrato em PDF.');return;}
+  // anexos: extrato (sempre disponível), boleto e NF-e (se já gerados para estes pedidos)
+  const anx={ext:null,bol:null,nf:null};
+  try{const ex=gerarPDFCliente({ids:peds.map(p=>p.id),retornar:true});anx.ext={base64:ex.base64,filename:ex.filename};}
+  catch(e){toast('Não consegui montar o extrato em PDF.');return;}
+  const arq=cobArqDe(anx.ext.base64,anx.ext.filename);
+  let docs=null;
   const old=document.getElementById('modal-cob-wpp');if(old)old.remove();
   const m=document.createElement('div');m.id='modal-cob-wpp';
   m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';
   const podeShare=!!(navigator.canShare&&navigator.canShare({files:[arq]}));
+  const opc=(id,rot,marcado)=>'<label style="display:flex;gap:8px;align-items:center;margin:6px 0 0;cursor:pointer;text-transform:none;letter-spacing:normal;font-size:13px;font-weight:500;color:var(--text)"><input type="checkbox" id="cw-a-'+id+'"'+(marcado?' checked':' disabled')+' style="width:18px;height:18px;flex:none"><span>'+rot+' <span id="cw-a-'+id+'-st" style="color:var(--text3);font-size:11px">'+(marcado?'':'procurando…')+'</span></span></label>';
   m.innerHTML='<div style="background:var(--white);border-radius:var(--radius);padding:16px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto">'
    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>💬 Cobrar no WhatsApp</strong><button id="cw-x" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button></div>'
-   +'<div style="font-size:12px;color:var(--text3);margin-bottom:8px">'+escLoc(cli.apelido||cli.nome)+' · '+peds.length+' pedido(s) · '+moeda(peds.reduce((t,p)=>t+(p.total||0),0))+'</div>'
+   +'<div style="font-size:12px;color:var(--text3);margin-bottom:8px">'+escLoc(nomeCli)+' · '+peds.length+' pedido(s) · '+moeda(peds.reduce((t,p)=>t+(p.total||0),0))+'</div>'
    +'<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:12px"><label for="cw-tel" style="white-space:nowrap">📱 WhatsApp do cliente:</label><input id="cw-tel" type="text" inputmode="numeric" maxlength="15" placeholder="(61) 99999-9999" style="flex:1;min-width:0;font-size:14px;padding:6px 8px;border:1px solid var(--border2);border-radius:8px"><span id="cw-tel-st" style="font-size:11px;white-space:nowrap"></span></div>'
    +'<textarea id="cw-txt" rows="11" style="width:100%;height:240px;box-sizing:border-box;font-size:13px;border:1px solid var(--border2);border-radius:8px;padding:8px"></textarea>'
-   +'<div style="font-size:11px;color:var(--text3);margin:6px 0 10px">O botão verde manda direto do número da Só Laranja (ZapFlow): este texto, o PDF do extrato e, em seguida, a chave PIX. As outras opções abrem o WhatsApp para você enviar.</div>'
+   +'<div style="border:1px solid var(--border2);border-radius:8px;padding:8px 10px;margin:8px 0 6px;font-size:13px"><b style="font-size:12px">📎 O que anexar</b>'
+   +opc('ext','📄 Extrato dos pedidos (PDF)',true)+opc('bol','🏦 Boleto',false)+opc('nf','🧾 Nota fiscal (NF-e)',false)+'</div>'
+   +'<div style="font-size:11px;color:var(--text3);margin:0 0 10px">O botão verde manda direto do número da Só Laranja (ZapFlow): os anexos marcados, com este texto junto do primeiro, e em seguida a chave PIX. As outras opções abrem o WhatsApp para você enviar.</div>'
    +'<div style="background:var(--bg2);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12px"><b>2ª mensagem · chave PIX (CNPJ 40.776.530/0001-40)</b><div id="cw-pix" style="font-size:15px;font-weight:700;margin-top:4px;user-select:all">'+COB_PIX_CHAVE+'</div></div>'
    +'<div style="display:flex;flex-direction:column;gap:8px">'
-   +'<button class="btn btn-primary" id="cw-zap" style="background:#25D366;border-color:#25D366"'+(num?'':' disabled')+'>🚀 Enviar agora pelo WhatsApp (texto + PDF + PIX)</button>'
-   +(podeShare?'<button class="btn btn-outline" id="cw-share">📤 Compartilhar PDF + texto (escolher contato)</button>':'')
-   +'<button class="btn btn-outline" id="cw-abrir">💬 Abrir conversa com o cliente + baixar PDF</button>'
+   +'<button class="btn btn-primary" id="cw-zap" style="background:#25D366;border-color:#25D366"'+(num?'':' disabled')+'>🚀 Enviar agora pelo WhatsApp (texto + anexos + PIX)</button>'
+   +(podeShare?'<button class="btn btn-outline" id="cw-share">📤 Compartilhar anexos + texto (escolher contato)</button>':'')
+   +'<button class="btn btn-outline" id="cw-abrir">💬 Abrir conversa com o cliente + baixar anexos</button>'
    +'<button class="btn btn-outline" id="cw-txtcp">📋 Copiar texto (com os ícones)</button><button class="btn btn-outline" id="cw-pixwpp" style="color:#25D366;border-color:#25D366">💠 2ª mensagem: abrir conversa só com a chave PIX</button><button class="btn btn-outline" id="cw-pixcp">📋 Copiar chave PIX</button><button class="btn btn-outline" id="cw-pdf">📄 Só baixar o extrato</button></div></div>';
   document.body.appendChild(m);
   const T=()=>document.getElementById('cw-txt');T().value=texto;
+  const ck=id=>document.getElementById('cw-a-'+id),st=id=>document.getElementById('cw-a-'+id+'-st');
+  const stTxt=(id,t,cor)=>{const e=st(id);if(e){e.textContent=t;e.style.color=cor||'var(--text3)';}};
+  // monta (uma vez) o PDF do boleto / baixa o da NF-e
+  const prep={};
+  const prepara=id=>{
+    if(anx[id])return Promise.resolve(anx[id]);
+    if(prep[id])return prep[id];
+    prep[id]=(async()=>{
+      if(id==='bol'){
+        const b=docs.bol;const pb=peds.filter(p=>(b.pedidos_ids||[]).map(String).includes(String(p.id)));
+        const bp=gerarBoletoPDF(cli,{nossoNum:b.boleto_nosso_numero,linha:b.linha_digitavel,link:b.boleto_link||null,pix:null,emv:null},Number(b.valor),b.vencimento||'',(pb.length?pb:peds).map(p=>cobFmtData(p.data)).join(', '));
+        anx.bol={base64:bp.base64,filename:bp.filename};
+      }else{
+        const n=docs.nf;stTxt('nf','baixando…');
+        const b64=await cobPdfDeUrl(await cobLinkNF(n));
+        anx.nf={base64:b64,filename:nomeArquivoSeguro('NF-e '+n.nfe_numero+' - '+nomeCli)+'.pdf'};
+        stTxt('nf','nº '+n.nfe_numero+' · '+moeda(Number(n.valor))+' ✓');
+      }
+      return anx[id];
+    })().catch(e=>{prep[id]=null;throw e;});
+    return prep[id];
+  };
+  cobDocsDosPedidos(cli,peds).then(d=>{
+    docs=d;
+    if(d.bol){ck('bol').disabled=false;stTxt('bol','nosso nº '+d.bol.boleto_nosso_numero+' · '+moeda(Number(d.bol.valor))+' · venc. '+(d.bol.vencimento?String(d.bol.vencimento).split('-').reverse().join('/'):'—'));}
+    else stTxt('bol','não gerado para estes pedidos','#b91c1c');
+    if(d.nf){ck('nf').disabled=false;stTxt('nf','nº '+d.nf.nfe_numero+' · '+moeda(Number(d.nf.valor)));}
+    else stTxt('nf','não gerada para estes pedidos','#b91c1c');
+  }).catch(()=>{stTxt('bol','não consegui consultar','#b91c1c');stTxt('nf','não consegui consultar','#b91c1c');});
+  ['bol','nf'].forEach(id=>{ck(id).onchange=()=>{if(ck(id).checked)prepara(id).catch(e=>{stTxt(id,'erro: '+(e.message||e),'#b91c1c');ck(id).checked=false;});};});
+  // anexos marcados, na ordem: extrato, boleto, NF-e
+  const anexos=async()=>{
+    const out=[];
+    for(const id of ['ext','bol','nf']){
+      if(!ck(id).checked)continue;
+      try{out.push(await prepara(id));}catch(e){throw new Error((id==='nf'?'Nota fiscal':'Boleto')+': '+(e.message||e));}
+    }
+    return out;
+  };
   // telefone editável: ao mudar, grava no cadastro do cliente
   const telEl=document.getElementById('cw-tel'),telSt=document.getElementById('cw-tel-st');
   const loc=t=>{t=String(t||'').replace(/\D/g,'');return t.startsWith('55')&&t.length>=12?t.slice(2):t;};
@@ -14096,23 +14170,38 @@ function cobWhatsapp(){
     num=numDe(cli.tel);const zb2=document.getElementById('cw-zap');if(zb2)zb2.disabled=false;
     telSt.textContent='✓ salvo no cadastro';telSt.style.color='#15803D';toast('✓ Telefone do cliente atualizado');
   };
-  const baixar=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(arq);a.download=arq.name;document.body.appendChild(a);a.click();a.remove();};
+  const baixarArq=f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();};
   document.getElementById('cw-x').onclick=()=>m.remove();
-  document.getElementById('cw-pdf').onclick=baixar;
+  document.getElementById('cw-pdf').onclick=()=>baixarArq(arq);
   document.getElementById('cw-txtcp').onclick=()=>{try{navigator.clipboard.writeText(T().value);}catch(e){}toast('✓ Texto copiado!');};
   document.getElementById('cw-pixwpp').onclick=()=>window.open('https://api.whatsapp.com/send?phone='+num+'&text='+encodeURIComponent(COB_PIX_CHAVE),'_blank');
   document.getElementById('cw-pixcp').onclick=()=>{try{navigator.clipboard.writeText(COB_PIX_CHAVE);}catch(e){}toast('✓ Chave PIX copiada!');};
-  document.getElementById('cw-abrir').onclick=()=>{baixar();window.open('https://api.whatsapp.com/send?phone='+num+'&text='+encodeURIComponent(T().value),'_blank');};
+  document.getElementById('cw-abrir').onclick=async()=>{
+    const w=window.open('about:blank','_blank');
+    let ax=[];try{ax=await anexos();}catch(e){alert(e.message||e);}
+    ax.forEach((a,i)=>setTimeout(()=>baixarArq(cobArqDe(a.base64,a.filename)),i*400));
+    const u='https://api.whatsapp.com/send?phone='+num+'&text='+encodeURIComponent(T().value);
+    if(w)w.location.href=u;else window.open(u,'_blank');
+  };
   const sh=document.getElementById('cw-share');
-  if(sh)sh.onclick=async()=>{try{await navigator.share({files:[arq],text:T().value});}catch(e){}};
+  if(sh)sh.onclick=async()=>{
+    let ax;try{ax=await anexos();}catch(e){alert(e.message||e);return;}
+    const fs=ax.map(a=>cobArqDe(a.base64,a.filename));
+    try{await navigator.share(fs.length?{files:fs,text:T().value}:{text:T().value});}
+    catch(e){if(e&&e.name==='NotAllowedError')toast('Toque de novo em Compartilhar.');}
+  };
   const zb=document.getElementById('cw-zap');
   zb.onclick=async()=>{
     if(telEl.value.replace(/\D/g,'')!==loc(cli.tel)){await telEl.onchange();if(telEl.value.replace(/\D/g,'')!==loc(cli.tel))return;}
     if(!num){toast('Cliente sem telefone cadastrado.');return;}
-    if(!confirm('Enviar a cobrança para '+(cli.apelido||cli.nome)+' (+'+num+') agora?'))return;
-    zb.disabled=true;const lb=zb.textContent;zb.textContent='⏳ Enviando…';
+    const lb=zb.textContent;
+    zb.disabled=true;zb.textContent='⏳ Preparando anexos…';
+    let ax;try{ax=await anexos();}catch(e){zb.disabled=false;zb.textContent=lb;alert('Não consegui preparar o anexo.\n'+(e.message||e));return;}
+    const nomes=ax.map(a=>a.filename).join(', ')||'nenhum';
+    if(!confirm('Enviar a cobrança para '+nomeCli+' (+'+num+') agora?\n\nAnexos: '+nomes)){zb.disabled=false;zb.textContent=lb;return;}
+    zb.textContent='⏳ Enviando…';
     try{
-      const r=await fetch(SUPABASE_FUNCTIONS_URL+'/enviar-cobranca-whatsapp',{method:'POST',headers:cobHdr(),body:JSON.stringify({cliente_id:cli.id,texto:T().value,pdf_base64:pdf64,filename:arq.name,texto_depois:COB_PIX_CHAVE})});
+      const r=await fetch(SUPABASE_FUNCTIONS_URL+'/enviar-cobranca-whatsapp',{method:'POST',headers:cobHdr(),body:JSON.stringify({cliente_id:cli.id,texto:T().value,anexos:ax,texto_depois:COB_PIX_CHAVE})});
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.ok)throw new Error(j.erro||('HTTP '+r.status));
       zb.textContent='✅ Enviado para +'+j.telefone;zb.style.background='#15803D';
