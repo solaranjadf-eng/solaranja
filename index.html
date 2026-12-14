@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/13-e</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -11885,6 +11885,8 @@ function fecharCobrancaAuto(){
   if(_voltar){setTimeout(()=>{try{setTab('cobrancas');abrirCobrancaLote();}catch(e){}},150);}
 }
 
+// Aspas e sinais < > no endereço fazem o Bling dar "erro interno" ao salvar a nota (ex.: B Hotel: Lote "L" Bloco "J")
+function nfeTxt(t){return String(t||'').replace(/["“”<>]/g,'').replace(/\s+/g,' ').trim();}
 function cobMontarPayloadNF(cli,peds){
   const qtd={},preco={};
   peds.forEach(p=>p.itens.forEach(it=>{
@@ -11901,7 +11903,7 @@ function cobMontarPayloadNF(cli,peds){
   const soma=Math.round(itens.reduce((t,i)=>t+i.quantidade*i.valor,0)*100)/100;
   const payload={tipo:1,finalidade:1,dataOperacao:new Date().toISOString().slice(0,10),naturezaOperacao:'Venda de mercadoria a não contribuinte',
     contato:{nome:cli.nome,tipoPessoa:(cli.cnpj||'').replace(/\D/g,'').length>11?'J':'F',numeroDocumento:(cli.cnpj||'').replace(/\D/g,''),ie:cli.ie||'',indicadorIE:9,email:cli.email||'',telefone:(cli.tel||'').replace(/\D/g,''),
-      endereco:{endereco:(cli.endereco||'Nao informado').slice(0,100),numero:cli.numero||'SN',complemento:cli.complemento||'',bairro:cli.bairro||'Centro',municipio:cli.cidade||'Brasilia',uf:cli.uf||'DF',cep:(cli.cep||'').replace(/\D/g,''),pais:'Brasil'}},
+      endereco:{endereco:nfeTxt(cli.endereco||'Nao informado').slice(0,100),numero:nfeTxt(cli.numero)||'SN',complemento:nfeTxt(cli.complemento),bairro:nfeTxt(cli.bairro)||'Centro',municipio:cli.cidade||'Brasilia',uf:cli.uf||'DF',cep:(cli.cep||'').replace(/\D/g,''),pais:'Brasil'}},
     itens};
   return {payload,soma,temItemZerado:itens.some(i=>!(i.valor>0)||!(i.quantidade>0))};
 }
@@ -14518,10 +14520,10 @@ async function emitirNFeCliente(){
       email: cli.email||'',
       telefone: (cli.tel||'').replace(/\D/g,''),
       endereco:{
-        endereco: (cli.endereco||'Nao informado').slice(0,100),
-        numero: cli.numero||'SN',
-        complemento: cli.complemento||'',
-        bairro: cli.bairro||'Centro',
+        endereco: nfeTxt(cli.endereco||'Nao informado').slice(0,100),
+        numero: nfeTxt(cli.numero)||'SN',
+        complemento: nfeTxt(cli.complemento),
+        bairro: nfeTxt(cli.bairro)||'Centro',
         municipio: cli.cidade||'Brasilia',
         uf: cli.uf||'DF',
         cep: (cli.cep||'').replace(/\D/g,''),
