@@ -491,7 +491,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-c</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-d</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1562,6 +1562,7 @@ textarea{height:74px}
       <div class="form-group"><label>Nome</label><input type="text" id="edit-cob-nome" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"></div>
       <div class="form-group"><label>E-mail</label><input type="text" id="edit-cob-email" placeholder="email@..." style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"></div>
       <div class="form-group"><label>Dias NF/Boleto (ex: 15, 30)</label><input type="text" id="edit-cob-dias" oninput="renderEditCobVenc()" placeholder="ex: 15, 30" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"></div>
+      <div class="form-group"><label>Ou toda semana</label><select id="edit-cob-semana" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"><option value="">— não —</option><option value="1">Toda segunda</option><option value="2">Toda terça</option><option value="3">Toda quarta</option><option value="4">Toda quinta</option><option value="5">Toda sexta</option><option value="6">Todo sábado</option><option value="0">Todo domingo</option></select><div style="font-size:11px;color:var(--text3);margin-top:4px">Cobrança semanal: avisa no dia (tela inicial e WhatsApp). Com "cobrar só os pedidos do período", pega os pedidos dos 7 dias até esse dia.</div></div>
       <div class="form-group"><label>Prazo de vencimento do boleto (dias)</label><input type="number" min="1" max="120" id="edit-cob-prazo" placeholder="7" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"><div style="font-size:11px;color:var(--text3);margin-top:4px">Quantos dias depois de gerar o boleto ele vence. Vazio = 7 dias.</div></div>
       <div class="form-group" style="background:var(--bg);border:1px solid var(--border2);border-radius:10px;padding:10px 12px">
         <label>📅 Vencimento do boleto por ciclo <span style="font-size:10px;color:var(--text3)">(opcional — se vazio, usa o prazo acima)</span></label>
@@ -3351,7 +3352,7 @@ async function sincronizar(){
                 c.diasVencimento=ex.diasVencimento||[];
                 c.diaVencimento=ex.diaVencimento||null;
                 c.obs=ex.obs||'';
-                c.vencRegras=ex.vencRegras||null;c.periodoCiclo=!!ex.periodoCiclo;c.prazoDias=Number(ex.prazoDias)||null;
+                c.vencRegras=ex.vencRegras||null;c.periodoCiclo=!!ex.periodoCiclo;c.prazoDias=Number(ex.prazoDias)||null;c.diaSemana=(ex.diaSemana===0||ex.diaSemana>0)?Number(ex.diaSemana):null;
                 cobOrdenadas.push(c);
               }
             });
@@ -7443,7 +7444,7 @@ function renderCobrancas(){
         <span style="color:var(--text3);margin-right:6px;cursor:grab">⠿</span>${_nomeFinLink(c)}
       </td>
       <td style="padding:6px 8px;text-align:center">
-        <input type="text" value="${(c.diasVencimento||[c.diaVencimento]).filter(Boolean).join(', ')}" placeholder="—" onchange="salvarDiaVencimento('${c.id}',this.value)" style="width:70px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:3px 6px;font-size:12px;text-align:center;background:${(c.diasVencimento||[]).length||(c.diaVencimento)?'#FFF3CD':'var(--bg)'}">
+        <input type="text" value="${[...(c.diasVencimento||[c.diaVencimento]).filter(Boolean),...(cobDiaSemana(c)!=null?[COB_SEMANA[cobDiaSemana(c)]]:[])].join(', ')}" placeholder="—" title="Dias do mês (ex: 15, 30) ou dia da semana (ex: sexta)" onchange="salvarDiaVencimento('${c.id}',this.value)" style="width:80px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:3px 6px;font-size:12px;text-align:center;background:${(c.diasVencimento||[]).length||(c.diaVencimento)||cobDiaSemana(c)!=null?'#FFF3CD':'var(--bg)'}">
       </td>
       <td style="padding:9px 12px;min-width:160px">
         <input type="text" value="${c.email||''}" placeholder="email@..." onchange="salvarEmailCobranca('${c.id}',this.value)" style="width:100%;border:none;background:none;font-size:12px;color:var(--text2)">
@@ -11180,6 +11181,8 @@ async function renderAlertaCobranca(){
         const falta=alvo-dia;
         if(falta>=0&&falta<=3)itens.push({c,dia:alvo,falta});
       });
+      const ws=cobDiaSemana(c);
+      if(ws!=null&&new Date(Date.UTC(ano,mes,dia)).getUTCDay()===ws&&!itens.some(i=>i.c===c&&i.falta===0))itens.push({c,dia,falta:0,semana:ws});
     });
     if(!itens.length){el.innerHTML='';return;}
     // quem já recebeu o e-mail de cobrança hoje
@@ -11196,7 +11199,7 @@ async function renderAlertaCobranca(){
       const hojeA=a.falta===0;
       const cor=hojeA?'var(--red)':'var(--orange)',bg=hojeA?'var(--red-bg)':'#FFF3CD',border=hojeA?'var(--red)':'#FBBF24';
       const msg=hojeA
-        ?'🔴 <strong>HOJE dia '+a.dia+'</strong> — Gerar boleto/NF para <strong>'+escLoc(a.c.nome)+'</strong>'
+        ?'🔴 <strong>HOJE '+(a.semana!=null?'('+COB_SEMANA[a.semana]+')':'dia '+a.dia)+'</strong> — Gerar boleto/NF para <strong>'+escLoc(a.c.nome)+'</strong>'
         :'⚠ Em <strong>'+a.falta+' dia'+(a.falta>1?'s':'')+'</strong> (dia '+a.dia+') — Gerar boleto/NF para <strong>'+escLoc(a.c.nome)+'</strong>';
       return '<div onclick="setTab(\'cobrancas\')" style="cursor:pointer;background:'+bg+';border:1px solid '+border+';border-radius:var(--radius);padding:10px 14px;margin-bottom:6px;font-size:13px;color:'+cor+'">'+msg+'</div>';
     }).join('');
@@ -13174,11 +13177,26 @@ function cobEntradaDe(cli){
 }
 function cobUltimoDia(y,m){return new Date(y,m+1,0).getDate();}
 // Dia 30 (ou 31) cadastrado = último dia do mês: 31, 30 ou 28/29 em fevereiro
+// Cobrança semanal: dia da semana (0=domingo … 5=sexta) ou null
+const COB_SEMANA=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+function cobDiaSemana(c){const v=c&&c.diaSemana;return (v===0||v>0)&&v<=6?Number(v):null;}
+// lê "sexta", "sex", "toda sexta" etc. → 0..6 ou null
+function cobLerDiaSemana(txt){const t=String(txt||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const m=[['dom',0],['seg',1],['ter',2],['qua',3],['qui',4],['sex',5],['sab',6]].find(([k])=>new RegExp('\\b'+k).test(t));return m?m[1]:null;}
 function cobDiaReal(d,ult){d=Number(d);return d>=30?ult:Math.min(d,ult);}
 function cobIso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 // Descobre o ciclo a cobrar agora: o próximo corte em até 3 dias, ou o último corte dos últimos 10 dias
 function cobCicloAtual(cli){
   const c=cobEntradaDe(cli);if(!c)return null;
+  const ws=cobDiaSemana(c);
+  if(ws!=null&&!(c.diasVencimento||[]).filter(Boolean).length){
+    // semanal: o dia da semana de hoje ou dos próximos 3 dias, senão o último que passou; período = 7 dias até ele
+    const h=new Date();const hoje0=new Date(h.getFullYear(),h.getMonth(),h.getDate());
+    let off=(ws-hoje0.getDay()+7)%7;if(off>3)off-=7;
+    const fim=new Date(hoje0);fim.setDate(fim.getDate()+off);
+    const ini=new Date(fim);ini.setDate(ini.getDate()-6);
+    const venc=new Date(h);venc.setDate(venc.getDate()+cobPrazoDias(cli));
+    return {dia:COB_SEMANA[ws],ini:cobIso(ini),fim:cobIso(fim),venc,periodo:!!c.periodoCiclo,temRegra:false};
+  }
   const dias=[...new Set((c.diasVencimento||[]).filter(Boolean))].sort((a,b)=>a-b);
   if(!dias.length||!(c.vencRegras||c.periodoCiclo))return null;
   const h=new Date();const hoje0=new Date(h.getFullYear(),h.getMonth(),h.getDate());
@@ -14627,6 +14645,7 @@ function editarClienteCobranca(id){
    sel.innerHTML='<option value="">— sem vínculo —</option>'+[...clientes].sort((x,y)=>String(x.nome).localeCompare(String(y.nome))).map(k=>`<option value="${k.id}"${at&&String(at.id)===String(k.id)?' selected':''}>${String(k.apelido||k.nome).replace(/</g,'&lt;')}</option>`).join('');}
   document.getElementById('edit-cob-periodo').checked=!!c.periodoCiclo;
   document.getElementById('edit-cob-prazo').value=c.prazoDias||'';
+  document.getElementById('edit-cob-semana').value=cobDiaSemana(c)==null?'':String(cobDiaSemana(c));
   renderEditCobVenc();
   document.getElementById('modal-editar-cob').style.display='flex';
 }
@@ -14645,6 +14664,7 @@ function salvarEdicaoCobranca(){
   c.vencRegras=cobColetarRegras([...new Set(dias)]);
   c.periodoCiclo=!!document.getElementById('edit-cob-periodo').checked;
   {const pz=parseInt(document.getElementById('edit-cob-prazo').value,10);c.prazoDias=(pz>=1&&pz<=120)?pz:null;}
+  {const ws=document.getElementById('edit-cob-semana').value;c.diaSemana=ws===''?null:Number(ws);}
   c.clienteId=document.getElementById('edit-cob-cli').value||null;
   salvarCobrancasExtra();
   sbUps('cobrancas',[{id:c.id,nome:c.nome,email:c.email,ativo:true,cliente_id:c.clienteId}]).catch(()=>{});
@@ -14664,7 +14684,7 @@ function salvarObsCobranca(id,val){
 function salvarCobrancasExtra(){
   lsave('slj_cobrancas',cobrancas);
   // Salvar dados extras (ordem, dias, obs) no banco via bling_tokens
-  const dados=cobrancas.map(c=>({id:c.id,diasVencimento:c.diasVencimento||[],diaVencimento:c.diaVencimento||null,obs:c.obs||'',vencRegras:c.vencRegras||null,periodoCiclo:!!c.periodoCiclo,prazoDias:c.prazoDias||null}));
+  const dados=cobrancas.map(c=>({id:c.id,diasVencimento:c.diasVencimento||[],diaVencimento:c.diaVencimento||null,obs:c.obs||'',vencRegras:c.vencRegras||null,periodoCiclo:!!c.periodoCiclo,prazoDias:c.prazoDias||null,diaSemana:cobDiaSemana(c)}));
   sbUps('bling_tokens',[{
     id:5,
     access_token:JSON.stringify(dados),
@@ -14680,7 +14700,9 @@ function salvarDiaVencimento(id,val){
   const dias=val?val.split(',').map(d=>parseInt(d.trim())).filter(d=>d>=1&&d<=31):[];
   c.diasVencimento=dias;
   c.diaVencimento=dias[0]||null;
+  c.diaSemana=cobLerDiaSemana(val);
   salvarCobrancasExtra();
+  if(c.diaSemana!=null)toast('✓ Cobrança toda '+COB_SEMANA[c.diaSemana]);
   verificarAlertasVencimento();
 }
 
@@ -14697,6 +14719,8 @@ function verificarAlertasVencimento(){
       if(diff===0) alertas.push({nome:c.nome,dia,tipo:'hoje'});
       else if(diff>0&&diff<=3) alertas.push({nome:c.nome,dia,tipo:'breve',diff});
     });
+    const ws=cobDiaSemana(c);
+    if(ws!=null&&hoje.getDay()===ws&&!alertas.some(a=>a.nome===c.nome&&a.tipo==='hoje'))alertas.push({nome:c.nome,dia:diaHoje,tipo:'hoje',semana:ws});
   });
   if(!alertas.length){el.innerHTML='';return;}
   alertas.sort((a,b)=>a.dia-b.dia);
@@ -14705,7 +14729,7 @@ function verificarAlertasVencimento(){
     const bg=a.tipo==='hoje'?'var(--red-bg)':'#FFF3CD';
     const border=a.tipo==='hoje'?'var(--red)':'#FBBF24';
     const msg=a.tipo==='hoje'
-      ?'🔴 <strong>HOJE dia '+a.dia+'</strong> — Gerar boleto/NF para <strong>'+a.nome+'</strong>'
+      ?'🔴 <strong>HOJE '+(a.semana!=null?'('+COB_SEMANA[a.semana]+')':'dia '+a.dia)+'</strong> — Gerar boleto/NF para <strong>'+a.nome+'</strong>'
       :'⚠ Em <strong>'+a.diff+' dia'+(a.diff>1?'s':'')+'</strong> (dia '+a.dia+') — Gerar boleto/NF para <strong>'+a.nome+'</strong>';
     return '<div style="background:'+bg+';border:1px solid '+border+';border-radius:var(--radius);padding:10px 14px;margin-bottom:6px;font-size:13px;color:'+cor+'">'+msg+'</div>';
   }).join('');
