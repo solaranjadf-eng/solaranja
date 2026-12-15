@@ -437,13 +437,16 @@ textarea{height:74px}
   </div>
   <div class="login-title">Só Laranja</div>
   <div class="login-sub">Sistema de Pedidos</div>
-  <button class="login-btn login-btn-admin" onclick="abrirSenhaAdmin()">
-    <span style="font-size:20px">🔐</span> Entrar como Administrador
-  </button>
-  <button class="login-btn" style="background:rgba(255,255,255,.15);color:white;border:1.5px solid rgba(255,255,255,.3)" onclick="abrirSenhaGerente()">
-    <span style="font-size:20px">📋</span> Entrar como Gerente
-  </button>
-  <button class="login-btn login-btn-entregador" onclick="entrarEntregador()">
+  <form id="login-form" onsubmit="event.preventDefault();entrarComLogin()" style="width:100%;max-width:320px;display:flex;flex-direction:column;gap:10px">
+    <input id="login-usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="E-mail ou usuário" style="width:100%;padding:13px 14px;border:0;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:15px">
+    <input id="login-senha" type="password" autocomplete="current-password" placeholder="Senha" style="width:100%;padding:13px 14px;border:0;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:15px">
+    <div style="font-size:12px;color:rgba(255,255,255,.6);text-align:center;margin-bottom:2px">Para trocar de pessoa, digite o e-mail e a senha de quem vai usar.</div>
+    <button type="submit" id="login-entrar" class="login-btn login-btn-admin" style="margin:4px 0 0;width:100%;max-width:none;justify-content:center">
+      <span style="font-size:20px">🔐</span> Entrar
+    </button>
+    <div id="login-msg" style="display:none;font-size:13px;color:#fff;background:rgba(180,30,30,.55);padding:8px 10px;border-radius:10px;text-align:center"></div>
+  </form>
+  <button type="button" id="login-entregador" class="login-btn login-btn-entregador" onclick="entrarEntregadorSalvo()" style="display:none;width:100%;max-width:320px;margin-top:14px">
     <span style="font-size:20px">🚚</span> Entrar como Entregador
   </button>
   <div style="font-size:11px;color:rgba(255,255,255,.25);margin-top:24px;text-align:center">Só Laranja — Suco Natural de Laranja</div>
@@ -2145,13 +2148,13 @@ textarea{height:74px}
     <details>
       <summary style="font-size:11px;color:var(--text3);cursor:pointer;letter-spacing:.04em;list-style:none;user-select:none">⚙ Configurações de acesso</summary>
       <div style="margin-top:12px;background:var(--sand);border-radius:var(--radius);padding:14px">
-        <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:10px">Alterar senha do Administrador</div>
-        <input type="password" id="senha-nova" placeholder="Nova senha (mín. 4 caracteres)" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;margin-bottom:8px;background:white">
+        <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:10px">Trocar a minha senha</div>
+        <input type="password" id="senha-nova" placeholder="Nova senha (mín. 8 caracteres)" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;margin-bottom:8px;background:white">
         <input type="password" id="senha-confirma" placeholder="Confirmar nova senha" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;margin-bottom:8px;background:white">
         <button class="btn btn-outline btn-full" style="height:36px;font-size:12px" onclick="alterarSenha()">Salvar nova senha</button>
         <div id="senha-erro-alt" style="font-size:12px;color:var(--red);margin-top:6px;display:none"></div>
         <div id="senha-ok-alt" style="font-size:12px;color:var(--green);margin-top:6px;display:none">✓ Senha alterada com sucesso!</div>
-        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);display:none">
           <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:10px">Alterar senha da Gerente</div>
           <input type="password" id="senha-gerente-nova" placeholder="Nova senha gerente" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;margin-bottom:8px;background:white">
           <input type="password" id="senha-gerente-confirma" placeholder="Confirmar nova senha" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;margin-bottom:8px;background:white">
@@ -2945,8 +2948,57 @@ window.addEventListener('unhandledrejection',e=>{try{toast('⚠ Erro: '+((e.reas
 const SB_URL='https://sbqzoljcohzaokkdtsaq.supabase.co/rest/v1';
 const SB_KEY='sb_publishable_Hey5dk7q7WHpgKhnmnte2g_X-jIbE83';
 const HDR={'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Prefer':'return=representation'};
+// ── LOGIN DE VERDADE (Supabase Auth) ──────────────────────────────────────
+// Cada pessoa tem usuário e senha próprios; o perfil (admin/gerente/entregador) vem do servidor,
+// dentro do token, e o banco só libera o que cada perfil pode ver. Sem login, o banco não responde.
+const SB_AUTH_URL=SB_URL.replace(/\/rest\/v1$/,'/auth/v1');
+const DOMINIO_USUARIO='solaranja.app'; // "entregador" vira entregador@solaranja.app
+let sbSessao=null;try{sbSessao=JSON.parse(localStorage.getItem('slj_sessao')||'null');}catch(_){sbSessao=null;}
+function sbToken(){return sbSessao&&sbSessao.access_token||SB_KEY;}
+function sbAplicarToken(){HDR.Authorization='Bearer '+sbToken();}
+sbAplicarToken();
+function sbDadosDoToken(){try{const p=sbSessao.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(escape(atob(p))));}catch(_){return null;}}
+function sbPapel(){const d=sbDadosDoToken();return d&&d.app_metadata&&d.app_metadata.papel||null;}
+function sbNomeUsuario(){const d=sbDadosDoToken();return d&&((d.user_metadata&&d.user_metadata.nome)||d.email)||'';}
+async function sbAuth(grant,corpo){
+  const r=await fetch(`${SB_AUTH_URL}/token?grant_type=${grant}`,{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY},body:JSON.stringify(corpo)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.access_token){const e=new Error(d.error_description||d.msg||d.message||('HTTP '+r.status));e.status=r.status;throw e;}
+  sbSessao={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:d.expires_at||Math.floor(Date.now()/1000)+(d.expires_in||3600)};
+  localStorage.setItem('slj_sessao',JSON.stringify(sbSessao));
+  sbAplicarToken();
+  return sbSessao;
+}
+let _sbRenovando=null;
+// Renova o token antes de vencer. Sem internet: mantém a sessão; senha trocada/usuário desligado: volta para a entrada.
+function sbGarantirToken(forcar){
+  if(!sbSessao)return Promise.resolve();
+  if(!forcar&&sbSessao.expires_at-Date.now()/1000>120)return Promise.resolve();
+  if(!_sbRenovando){
+    _sbRenovando=sbAuth('refresh_token',{refresh_token:sbSessao.refresh_token})
+      .catch(e=>{if(e.status>=400&&e.status<500)sbSair(true);})
+      .finally(()=>{_sbRenovando=null;});
+  }
+  return _sbRenovando;
+}
+setInterval(()=>{sbGarantirToken();},240000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sbGarantirToken();});
+function sbSair(expirou){
+  const t=sbSessao&&sbSessao.access_token;
+  sbSessao=null;localStorage.removeItem('slj_sessao');sbAplicarToken();
+  if(t)fetch(`${SB_AUTH_URL}/logout`,{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+t}}).catch(()=>{});
+  if(expirou){try{toast('Sua sessão terminou. Entre de novo.');}catch(_){}try{if(perfilAtual)fazerLogout();}catch(_){}}
+}
+function sbHdr(){return {'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+sbToken()};}
+async function sbFetch(url,opts){
+  await sbGarantirToken();
+  const montar=()=>({...opts,headers:{...(opts&&opts.headers||{}),'Authorization':'Bearer '+sbToken()}});
+  let r=await fetch(url,montar());
+  if(r.status===401&&sbSessao){await sbGarantirToken(true);r=await fetch(url,montar());}
+  return r;
+}
 async function sb(m,t,b,q=''){
-  const r=await fetch(`${SB_URL}/${t}${q}`,{method:m,headers:HDR,body:b?JSON.stringify(b):null});
+  const r=await sbFetch(`${SB_URL}/${t}${q}`,{method:m,headers:HDR,body:b?JSON.stringify(b):null});
   if(!r.ok){const e=await r.text();throw new Error(e);}
   const tx=await r.text();return tx?JSON.parse(tx):null;
 }
@@ -2955,7 +3007,7 @@ const sbGetAll=async(t,q)=>{let out=[],off=0;for(let i=0;i<20;i++){const r=await
 const sbPost=(t,b)=>sb('POST',t,b);
 const sbPatch=(t,q,b)=>sb('PATCH',t,b,q);
 const sbDel=(t,q)=>sb('DELETE',t,null,q);
-const sbUps=async(t,b)=>{const r=await fetch(`${SB_URL}/${t}`,{method:'POST',headers:{...HDR,'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(b)});if(!r.ok){const e=await r.text();throw new Error(e);}const tx=await r.text();return tx?JSON.parse(tx):null;};
+const sbUps=async(t,b)=>{const r=await sbFetch(`${SB_URL}/${t}`,{method:'POST',headers:{...HDR,'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(b)});if(!r.ok){const e=await r.text();throw new Error(e);}const tx=await r.text();return tx?JSON.parse(tx):null;};
 
 // ── Sincronização dos dados de diaristas/mensalistas (antes ficavam só no navegador) ──
 const KV_KEYS=['slj_diaristas','slj_diaristas_dias','slj_diaristas_adiant','slj_mensalistas','slj_ean_standby','slj_residuais','slj_taxas_entrega'];
@@ -3122,7 +3174,7 @@ async function sincronizar(){
   document.getElementById('loading').classList.add('hidden');
   try{
     // Teste rápido de conectividade primeiro
-    const teste=await fetch(SB_URL+'/pedidos?limit=1',{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}});
+    const teste=await sbFetch(SB_URL+'/pedidos?limit=1',{headers:{'apikey':SB_KEY}});
     if(!teste.ok) throw new Error('HTTP '+teste.status);
     const dbC=await sbGet('clientes','?order=nome');
     if(dbC&&dbC.length>0){
@@ -8274,7 +8326,7 @@ function renderFinItem(p,dataKey){
 async function getNextNumeroPedido(){
   // Número vem de um contador único no banco: nunca repete, mesmo com vários aparelhos lançando ao mesmo tempo
   try{
-    const r=await fetch(`${SB_URL}/rpc/proximo_numero_pedido`,{method:'POST',headers:{...HDR,'Content-Type':'application/json'},body:'{}'});
+    const r=await sbFetch(`${SB_URL}/rpc/proximo_numero_pedido`,{method:'POST',headers:{...HDR,'Content-Type':'application/json'},body:'{}'});
     if(r.ok){const n=parseInt(await r.text(),10);if(n>0){localStorage.setItem('slj_num_pedido',n);return n;}}
   }catch(e){console.warn('[numero pedido]',e);}
   // Sem conexão com o contador: usa o maior número do banco (e não só o do navegador)
@@ -9629,9 +9681,9 @@ async function confirmarEmissaoNFe(){
   const pdfWrap=document.getElementById('nfe-pdf-wrap');
   if(pdfWrap) pdfWrap.style.display='none';
   try{
-    const res = await fetch(SUPABASE_FUNCTIONS_URL+'/bling-emitir-nfe', {
+    const res = await sbFetch(SUPABASE_FUNCTIONS_URL+'/bling-emitir-nfe', {
       method:'POST',
-      headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY},
+      headers:{'Content-Type':'application/json','apikey':SB_KEY},
       body: JSON.stringify({
         pedido: p,
         cliente: {nome:p.clienteNome, cnpj:p.cnpj||'', tel:p.tel||''}
@@ -9710,12 +9762,10 @@ function enviarNFeWhats(){
 
 
 // ── LOGIN ──────────────────────────────────────────────────────────────────
-const SENHA_PADRAO = 'solaranja2025';
+// (senha fixa removida: o login agora é pelo Supabase Auth)
 let perfilAtual = null; // 'admin' | 'entregador'
 
-function getSenhaAdmin(){
-  return localStorage.getItem('slj_senha_admin') || SENHA_PADRAO;
-}
+function getSenhaAdmin(){return null;}
 
 function abrirSenhaAdmin(){
   document.getElementById('login-modal').classList.remove('hidden');
@@ -9733,10 +9783,7 @@ function fecharLoginModal(){
 }
 
 function verificarSenha(){
-  const v=document.getElementById('senha-input').value;
-  if(v===getSenhaAdmin()){
-    fecharLoginModal();
-    entrarAdmin();
+  if(false){
   }else{
     document.getElementById('login-error').style.display='block';
     document.getElementById('senha-input').value='';
@@ -9763,22 +9810,22 @@ function alterarSenha(){
   const errEl=document.getElementById('senha-erro-alt');
   const okEl=document.getElementById('senha-ok-alt');
   errEl.style.display='none';okEl.style.display='none';
-  if(!nova||nova.length<4){errEl.textContent='A senha deve ter pelo menos 4 caracteres.';errEl.style.display='block';return;}
+  if(!nova||nova.length<8){errEl.textContent='A senha deve ter pelo menos 8 caracteres.';errEl.style.display='block';return;}
   if(nova!==conf){errEl.textContent='As senhas não coincidem.';errEl.style.display='block';return;}
-  localStorage.setItem('slj_senha_admin',nova);
-  okEl.style.display='block';
+  sbGarantirToken().then(()=>fetch(`${SB_AUTH_URL}/user`,{method:'PUT',headers:sbHdr(),body:JSON.stringify({password:nova})})).then(async r=>{
+    if(!r.ok){const d=await r.json().catch(()=>({}));errEl.textContent='Não consegui trocar: '+(d.msg||d.message||d.error_description||('HTTP '+r.status));errEl.style.display='block';return;}
+    okEl.style.display='block';
+  }).catch(e=>{errEl.textContent='Sem conexão: '+(e.message||e);errEl.style.display='block';});
   document.getElementById('senha-nova').value='';
   document.getElementById('senha-confirma').value='';
 }
 
-const SENHA_GERENTE_PADRAO = 'gerente2025';
+// (senha fixa da gerente removida)
 // Abas visíveis para cada perfil (índices): pedido=1, dia=2, rota=3, producao=5
 const ABAS_GERENTE = [1, 2, 3, 5];
 const ABAS_ENTREGADOR = [3];
 
-function getSenhaGerente(){
-  return localStorage.getItem('slj_senha_gerente') || SENHA_GERENTE_PADRAO;
-}
+function getSenhaGerente(){return null;}
 
 function abrirSenhaGerente(){
   document.getElementById('login-modal-gerente').classList.remove('hidden');
@@ -9792,10 +9839,7 @@ function fecharLoginModalGerente(){
 }
 
 function verificarSenhaGerente(){
-  const v=document.getElementById('senha-gerente-input').value;
-  if(v===getSenhaGerente()){
-    fecharLoginModalGerente();
-    entrarGerente();
+  if(false){
   }else{
     document.getElementById('login-error-gerente').style.display='block';
     document.getElementById('senha-gerente-input').value='';
@@ -9835,6 +9879,49 @@ function aplicarPerfil(perfil){
   }
 }
 
+async function entrarComLogin(){
+  const msg=document.getElementById('login-msg'),bt=document.getElementById('login-entrar');
+  const u=(document.getElementById('login-usuario').value||'').trim().toLowerCase();
+  const senha=document.getElementById('login-senha').value||'';
+  msg.style.display='none';
+  if(!u||!senha){msg.textContent='Preencha usuário e senha.';msg.style.display='block';return;}
+  const email=u.includes('@')?u:u.replace(/[^a-z0-9._-]/g,'')+'@'+DOMINIO_USUARIO;
+  bt.disabled=true;bt.style.opacity='.6';
+  try{
+    await sbAuth('password',{email,password:senha});
+    document.getElementById('login-senha').value='';
+    if(!entrarPeloPapel()){sbSair(false);msg.textContent='Este usuário ainda não tem perfil liberado. Fale com o administrador.';msg.style.display='block';}
+  }catch(e){
+    msg.textContent=e.status===400?'Usuário ou senha incorretos.':'Não consegui entrar: '+(e.message||e);
+    msg.style.display='block';
+  }finally{bt.disabled=false;bt.style.opacity='';}
+}
+// Botão "Entrar como Entregador": só aparece no aparelho onde o link do entregador já foi aberto.
+function atualizarBotaoEntregador(){
+  const b=document.getElementById('login-entregador');
+  if(b)b.style.display=localStorage.getItem('slj_acesso_entregador')?'flex':'none';
+}
+async function entrarEntregadorSalvo(){
+  const cod=localStorage.getItem('slj_acesso_entregador'),msg=document.getElementById('login-msg');
+  if(!cod){atualizarBotaoEntregador();return;}
+  msg.style.display='none';
+  try{
+    await sbAuth('password',{email:'entregador@'+DOMINIO_USUARIO,password:cod});
+    if(!entrarPeloPapel())sbSair(false);
+  }catch(e){
+    if(e.status===400){localStorage.removeItem('slj_acesso_entregador');atualizarBotaoEntregador();msg.textContent='O acesso do entregador foi trocado. Abra o link novo neste aparelho.';}
+    else msg.textContent='Não consegui entrar: '+(e.message||e);
+    msg.style.display='block';
+  }
+}
+function entrarPeloPapel(){
+  const p=sbPapel();
+  if(p==='admin'){entrarAdmin();return true;}
+  if(p==='gerente'){entrarGerente();return true;}
+  if(p==='entregador'){entrarEntregador();return true;}
+  return false;
+}
+
 function entrarGerente(){
   perfilAtual='gerente';
   localStorage.setItem('slj_perfil_sessao','gerente');
@@ -9864,6 +9951,8 @@ function entrarEntregador(){
 }
 
 function fazerLogout(){
+  sbSair(false);
+  setTimeout(atualizarBotaoEntregador,0);
   perfilAtual=null;
   localStorage.setItem('slj_perfil_sessao','');
   localStorage.removeItem('slj_aba_ativa');
@@ -10108,7 +10197,19 @@ async function sincronizarRapido(){
   }catch(e){}
 }
 (function(){
-  const sessao=localStorage.getItem('slj_perfil_sessao');
+  localStorage.removeItem('slj_senha_admin');localStorage.removeItem('slj_senha_gerente');
+  // Link do entregador (?acesso=...): entra sozinho e fica logado; o link some da barra de endereço.
+  const _acesso=new URLSearchParams(location.search).get('acesso');
+  if(_acesso){
+    history.replaceState({},'',location.pathname);
+    sbAuth('password',{email:'entregador@'+DOMINIO_USUARIO,password:_acesso})
+      .then(()=>{localStorage.setItem('slj_acesso_entregador',_acesso);atualizarBotaoEntregador();if(!entrarPeloPapel())sbSair(false);})
+      .catch(()=>{const m=document.getElementById('login-msg');if(m){m.textContent='Este link de acesso não vale mais. Peça um novo ao administrador.';m.style.display='block';}});
+    return;
+  }
+  atualizarBotaoEntregador();
+  const sessao=sbSessao?sbPapel():null;
+  if(sbSessao&&!sessao)sbSair(false);
   if(sessao==='admin'){
     perfilAtual='admin';
     document.getElementById('login-screen').classList.add('hidden');
@@ -11730,7 +11831,7 @@ let cobFx=null, cobRodando=false, cobEnviosCache=[];
 const COB_LS='slj_cob_fluxo';
 const COB_PASSOS=['Nota fiscal (NF-e única, via Bling)','Boleto (Banco do Brasil)','Extrato de pedidos (PDF)','E-mail ao cliente'];
 function cobEsc(t){return escLoc(t);}
-function cobHdr(){return {'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};}
+function cobHdr(){return sbHdr();}
 function cobPedidosSel(){
   const cli=finCliSelecionado;
   const cbs=[...document.querySelectorAll('.fin-sel-ped:checked')];
@@ -12188,7 +12289,7 @@ async function baixarArquivoNomeado(url,nomeBase){
   try{
     // link de visualização da nota no Bling abre uma página HTML; com PDF=true entrega o PDF da nota
     try{const uu=new URL(url);if(/bling\.com\.br$/i.test(uu.hostname)&&/doc\.view\.php$/.test(uu.pathname)&&uu.searchParams.get('PDF')!=='true'){uu.searchParams.set('PDF','true');url=uu.toString();}}catch(_){}
-    const r=await fetch(SUPABASE_FUNCTIONS_URL+'/baixar-arquivo',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY},body:JSON.stringify({url})});
+    const r=await sbFetch(SUPABASE_FUNCTIONS_URL+'/baixar-arquivo',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY},body:JSON.stringify({url})});
     const d=await r.json();
     if(!d.success) throw new Error(d.erro||'falha');
     const ct=(d.contentType||'').toLowerCase();
@@ -12202,7 +12303,7 @@ async function baixarArquivoNomeado(url,nomeBase){
 }
 function cobBaixarBoleto(){if(cobFx&&cobFx.boleto){const c=clientes.find(x=>String(x.id)===String(cobFx.cliId))||{};const ps=(cobFx.pedIds||[]).map(id=>acharPedidoPorId(id)).filter(Boolean);boletoBaixarPDF(c,cobFx.boleto,cobFx.valor,cobFx.vencStr,ps.map(p=>cobFmtData(p.data)).join(', '));}}
 async function cobChamarFn(nome,corpo){
-  const r=await fetch(SUPABASE_FUNCTIONS_URL+'/'+nome,{method:'POST',headers:cobHdr(),body:JSON.stringify(corpo)});
+  const r=await sbFetch(SUPABASE_FUNCTIONS_URL+'/'+nome,{method:'POST',headers:cobHdr(),body:JSON.stringify(corpo)});
   const d=await r.json().catch(()=>({}));
   return d;
 }
@@ -14146,7 +14247,7 @@ const COB_PIX_CHAVE='40776530000140';
 // PDF (base64) de um link, pela função baixar-arquivo (o link da NF no Bling precisa de PDF=true)
 async function cobPdfDeUrl(url){
   try{const uu=new URL(url);if(/bling\.com\.br$/i.test(uu.hostname)&&/doc\.view\.php$/.test(uu.pathname)&&uu.searchParams.get('PDF')!=='true'){uu.searchParams.set('PDF','true');url=uu.toString();}}catch(_){}
-  const r=await fetch(SUPABASE_FUNCTIONS_URL+'/baixar-arquivo',{method:'POST',headers:cobHdr(),body:JSON.stringify({url})});
+  const r=await sbFetch(SUPABASE_FUNCTIONS_URL+'/baixar-arquivo',{method:'POST',headers:cobHdr(),body:JSON.stringify({url})});
   const d=await r.json().catch(()=>({}));
   if(!d.success||!d.base64)throw new Error(d.erro||'não consegui baixar o arquivo');
   if(atob(d.base64.slice(0,8)).slice(0,4)!=='%PDF')throw new Error('o arquivo baixado não é um PDF');
@@ -14323,7 +14424,7 @@ function cobWhatsapp(){
     if(!confirm('Enviar a cobrança para '+nomeCli+' (+'+num+') agora?\n\nAnexos: '+nomes)){zb.disabled=false;zb.textContent=lb;return;}
     zb.textContent='⏳ Enviando…';
     try{
-      const r=await fetch(SUPABASE_FUNCTIONS_URL+'/enviar-cobranca-whatsapp',{method:'POST',headers:cobHdr(),body:JSON.stringify(tudo()?{cliente_id:cli.id,texto:'',anexos:ax,texto_depois:T().value}:{cliente_id:cli.id,texto:T().value,anexos:ax,texto_depois:comPix()?COB_PIX_CHAVE:''})});
+      const r=await sbFetch(SUPABASE_FUNCTIONS_URL+'/enviar-cobranca-whatsapp',{method:'POST',headers:cobHdr(),body:JSON.stringify(tudo()?{cliente_id:cli.id,texto:'',anexos:ax,texto_depois:T().value}:{cliente_id:cli.id,texto:T().value,anexos:ax,texto_depois:comPix()?COB_PIX_CHAVE:''})});
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.ok)throw new Error(j.erro||('HTTP '+r.status));
       zb.textContent='✅ Enviado para +'+j.telefone;zb.style.background='#15803D';
@@ -14376,7 +14477,7 @@ function blingSaveTokens(t){localStorage.setItem('slj_bling_tokens',JSON.stringi
 let _blingSrvOk=false,_blingSrvTs=0;
 async function blingSrv(corpo){
   try{
-    const r=await fetch(SUPABASE_FUNCTIONS_URL+'/bling-api',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY},body:JSON.stringify(corpo)});
+    const r=await sbFetch(SUPABASE_FUNCTIONS_URL+'/bling-api',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY},body:JSON.stringify(corpo)});
     return await r.json();
   }catch(e){return {success:false,erro:'Sem resposta do servidor ('+(e.message||e)+')'};}
 }
