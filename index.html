@@ -486,7 +486,7 @@ textarea{height:74px}
       <div class="sidebar-logo-icon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/14-n</span>
+      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/15-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -12310,6 +12310,13 @@ async function cobMaiorNossoNumero(){
     return r.reduce((m,x)=>{const n=parseInt(String(x.boleto_nosso_numero).replace(/\D/g,''),10);return n>m?n:m;},0);
   }catch(e){console.warn('[nosso numero]',e);return 0;}
 }
+// Gera o boleto no BB pela função do Supabase (o navegador não chama mais o Worker direto: o endereço novo do sistema era bloqueado por CORS)
+async function bbGerarBoleto(payload){
+  const r=await sbFetch(SUPABASE_FUNCTIONS_URL+'/gerar-boleto-bb',{method:'POST',headers:cobHdr(),body:JSON.stringify(payload)});
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401)throw new Error(d.erro||'Sessão expirada. Entre de novo no sistema.');
+  return d;
+}
 async function cobBoleto(cli,peds,total,vencStr){
   // o contador do navegador pode estar atrasado (boletos emitidos em outro aparelho): parte do maior número já usado
   const local=parseInt(localStorage.getItem('slj_bb_nosso_num')||'100');
@@ -12321,8 +12328,7 @@ async function cobBoleto(cli,peds,total,vencStr){
       cnpjPagador:(cli.cnpj||'').replace(/\D/g,''),tipoPagador:(cli.cnpj||'').replace(/\D/g,'').length===14?2:1,
       enderecoPagador:cli.endereco||cli.enderecoCompleto||'',cepPagador:(cli.cep||'').replace(/\D/g,''),cidadePagador:cli.cidade||'Brasilia',
       bairroPagador:cli.bairro||'',ufPagador:cli.uf||'DF',observacaoDatas:peds.map(p=>cobFmtData(p.data)).join(', ')};
-    const resp=await fetch('https://solaranja-bb.solaranjadf.workers.dev/boleto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-    const data=await resp.json();
+    const data=await bbGerarBoleto(payload);
     if(data.numero||data.linhaDigitavel||data.codigoBarraNumerico){
       localStorage.setItem('slj_bb_nosso_num',String(nossoNum));
       boletoValidarConvenio(data.linhaDigitavel||data.codigoBarraNumerico||'');
@@ -14109,10 +14115,7 @@ async function gerarBoletoBB(){
         const [aa,mm,dd]=p.data.split('-');return dd+'/'+mm;
       }).join(', '),
     };
-    const resp=await fetch('https://solaranja-bb.solaranjadf.workers.dev/boleto',{
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
-    });
-    return await resp.json();
+    return await bbGerarBoleto(payload);
   }
 
   function _mostrarErroBoleto(msg){
