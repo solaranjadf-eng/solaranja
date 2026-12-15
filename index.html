@@ -9904,7 +9904,8 @@ async function entrarEntregadorSalvo(){
     localStorage.setItem('slj_acesso_entregador',cod);
     if(!entrarPeloPapel())sbSair(false);
   }catch(e){
-    if(e.status===400){localStorage.removeItem('slj_acesso_entregador');msg.textContent=digitado?'Código do entregador errado. Confira e tente de novo.':'O código do entregador mudou. Toque no botão e digite o código novo.';}
+    if(/bloquead/i.test(String(e.message||''))){msg.textContent='🔒 '+e.message;}
+    else if(e.status===400){localStorage.removeItem('slj_acesso_entregador');msg.textContent=digitado?'Código do entregador errado. Confira e tente de novo.':'O código do entregador mudou. Toque no botão e digite o código novo.';}
     else msg.textContent='Não consegui entrar: '+(e.message||e);
     msg.style.display='block';
   }
