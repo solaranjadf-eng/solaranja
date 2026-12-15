@@ -9793,7 +9793,15 @@ function alterarSenha(){
   if(!nova||nova.length<8){errEl.textContent='A senha deve ter pelo menos 8 caracteres.';errEl.style.display='block';return;}
   if(nova!==conf){errEl.textContent='As senhas não coincidem.';errEl.style.display='block';return;}
   sbGarantirToken().then(()=>fetch(`${SB_AUTH_URL}/user`,{method:'PUT',headers:sbHdr(),body:JSON.stringify({password:nova})})).then(async r=>{
-    if(!r.ok){const d=await r.json().catch(()=>({}));errEl.textContent='Não consegui trocar: '+(d.msg||d.message||d.error_description||('HTTP '+r.status));errEl.style.display='block';return;}
+    if(!r.ok){
+      const d=await r.json().catch(()=>({}));
+      const t=String(d.error_code||'')+' '+String(d.msg||d.message||'');
+      if(r.status===401||r.status===403||/session_not_found|session.*does not exist|bad_jwt/i.test(t)){
+        errEl.textContent='Sua entrada expirou. Vou te levar para a tela de entrada: entre de novo e troque a senha em seguida.';errEl.style.display='block';
+        setTimeout(()=>{fecharTrocaSenha();fazerLogout();},2500);return;
+      }
+      errEl.textContent='Não consegui trocar: '+(d.msg||d.message||d.error_description||('HTTP '+r.status));errEl.style.display='block';return;
+    }
     okEl.style.display='block';
   }).catch(e=>{errEl.textContent='Sem conexão: '+(e.message||e);errEl.style.display='block';});
   document.getElementById('senha-nova').value='';
