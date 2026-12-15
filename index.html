@@ -9890,18 +9890,25 @@ async function entrarComLogin(){
 }
 // Botão "Entrar como Entregador": só aparece no aparelho onde o link do entregador já foi aberto.
 function atualizarBotaoEntregador(){
+  // O botão aparece sempre. No primeiro uso em cada aparelho ele pede o código do entregador e guarda.
   const b=document.getElementById('login-entregador');
-  if(b)b.style.display=localStorage.getItem('slj_acesso_entregador')?'flex':'none';
+  if(b)b.style.display='flex';
 }
 async function entrarEntregadorSalvo(){
-  const cod=localStorage.getItem('slj_acesso_entregador'),msg=document.getElementById('login-msg');
-  if(!cod){atualizarBotaoEntregador();return;}
+  const msg=document.getElementById('login-msg');
+  let cod=localStorage.getItem('slj_acesso_entregador'),digitado=false;
+  if(!cod){
+    cod=(prompt('Código do entregador (pergunte ao Xavier ou à Kélita):')||'').trim();
+    if(!cod)return;
+    digitado=true;
+  }
   msg.style.display='none';
   try{
     await sbAuth('password',{email:'entregador@'+DOMINIO_USUARIO,password:cod});
+    localStorage.setItem('slj_acesso_entregador',cod);
     if(!entrarPeloPapel())sbSair(false);
   }catch(e){
-    if(e.status===400){localStorage.removeItem('slj_acesso_entregador');atualizarBotaoEntregador();msg.textContent='O acesso do entregador foi trocado. Abra o link novo neste aparelho.';}
+    if(e.status===400){localStorage.removeItem('slj_acesso_entregador');msg.textContent=digitado?'Código do entregador errado. Confira e tente de novo.':'O código do entregador mudou. Toque no botão e digite o código novo.';}
     else msg.textContent='Não consegui entrar: '+(e.message||e);
     msg.style.display='block';
   }
