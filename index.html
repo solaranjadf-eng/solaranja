@@ -330,6 +330,7 @@ a{color:var(--orange);text-decoration:none}
 .login-screen.hidden{display:none}
 .login-logo{width:50px;height:50px;border-radius:9px;background:var(--orange);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
 .login-logo svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.login-logo-img{width:100%;max-width:240px;height:auto;border-radius:18px;background:#fdf8ef;padding:10px 14px;margin-bottom:12px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .login-title{font-size:20px;font-weight:700;color:#fff;margin-bottom:2px;letter-spacing:-.01em}
 .login-sub{font-size:11px;color:rgba(255,255,255,.28);margin-bottom:30px;letter-spacing:.08em;text-transform:uppercase}
 .login-btn{width:100%;max-width:280px;height:42px;border-radius:var(--radius-sm);border:none;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px;transition:opacity .12s}
@@ -427,15 +428,7 @@ textarea{height:74px}
 <body>
 
 <div class="login-screen" id="login-screen">
-  <div class="login-logo">
-    <svg viewBox="0 0 24 24" fill="none">
-      <circle cx="12" cy="12" r="9" fill="white" opacity=".9"/>
-      <circle cx="12" cy="12" r="5" fill="white" opacity=".35"/>
-      <line x1="12" y1="3" x2="12" y2="21" stroke="rgba(232,119,34,.5)" stroke-width="1.5"/>
-      <line x1="3" y1="12" x2="21" y2="12" stroke="rgba(232,119,34,.5)" stroke-width="1.5"/>
-    </svg>
-  </div>
-  <div class="login-title">Só Laranja</div>
+  <img src="logo-so-laranja.png" alt="Só Laranja" class="login-logo-img">
   <div class="login-sub">Sistema de Pedidos</div>
   <form id="login-form" onsubmit="event.preventDefault();entrarComLogin()" style="width:100%;max-width:320px;display:flex;flex-direction:column;gap:10px">
     <input id="login-usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="E-mail ou usuário" style="width:100%;padding:13px 14px;border:0;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:15px">
