@@ -2934,7 +2934,9 @@ function sbDadosDoToken(){try{const p=sbSessao.access_token.split('.')[1].replac
 function sbPapel(){const d=sbDadosDoToken();return d&&d.app_metadata&&d.app_metadata.papel||null;}
 function sbNomeUsuario(){const d=sbDadosDoToken();return d&&((d.user_metadata&&d.user_metadata.nome)||d.email)||'';}
 async function sbAuth(grant,corpo){
-  const r=await fetch(`${SB_AUTH_URL}/token?grant_type=${grant}`,{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY},body:JSON.stringify(corpo)});
+  // 'entregador' passa pelo porteiro (conta erros e bloqueia após 15 seguidos); o resto vai direto ao Supabase.
+  const url=grant==='entregador'?SB_AUTH_URL.replace(/\/auth\/v1$/,'/functions/v1/entrar-entregador'):`${SB_AUTH_URL}/token?grant_type=${grant}`;
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY},body:JSON.stringify(corpo)});
   const d=await r.json().catch(()=>({}));
   if(!r.ok||!d.access_token){const e=new Error(d.error_description||d.msg||d.message||('HTTP '+r.status));e.status=r.status;throw e;}
   sbSessao={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:d.expires_at||Math.floor(Date.now()/1000)+(d.expires_in||3600)};
@@ -9876,11 +9878,12 @@ async function entrarComLogin(){
   const email=u.includes('@')?u:u.replace(/[^a-z0-9._-]/g,'')+'@'+DOMINIO_USUARIO;
   bt.disabled=true;bt.style.opacity='.6';
   try{
-    await sbAuth('password',{email,password:senha});
+    if(email==='entregador@'+DOMINIO_USUARIO)await sbAuth('entregador',{codigo:senha.trim()});
+    else await sbAuth('password',{email,password:senha});
     document.getElementById('login-senha').value='';
     if(!entrarPeloPapel()){sbSair(false);msg.textContent='Este usuário ainda não tem perfil liberado. Fale com o administrador.';msg.style.display='block';}
   }catch(e){
-    msg.textContent=e.status===400?'Usuário ou senha incorretos.':'Não consegui entrar: '+(e.message||e);
+    msg.textContent=/bloquead/i.test(String(e.message||''))?'🔒 '+e.message:e.status===400?'Usuário ou senha incorretos.':'Não consegui entrar: '+(e.message||e);
     msg.style.display='block';
   }finally{bt.disabled=false;bt.style.opacity='';}
 }
@@ -9900,7 +9903,7 @@ async function entrarEntregadorSalvo(){
   }
   msg.style.display='none';
   try{
-    await sbAuth('password',{email:'entregador@'+DOMINIO_USUARIO,password:cod});
+    await sbAuth('entregador',{codigo:cod});
     localStorage.setItem('slj_acesso_entregador',cod);
     if(!entrarPeloPapel())sbSair(false);
   }catch(e){
@@ -10198,9 +10201,9 @@ async function sincronizarRapido(){
   const _acesso=new URLSearchParams(location.search).get('acesso');
   if(_acesso){
     history.replaceState({},'',location.pathname);
-    sbAuth('password',{email:'entregador@'+DOMINIO_USUARIO,password:_acesso})
+    sbAuth('entregador',{codigo:_acesso})
       .then(()=>{localStorage.setItem('slj_acesso_entregador',_acesso);atualizarBotaoEntregador();if(!entrarPeloPapel())sbSair(false);})
-      .catch(()=>{const m=document.getElementById('login-msg');if(m){m.textContent='Este link de acesso não vale mais. Peça um novo ao administrador.';m.style.display='block';}});
+      .catch(e=>{const m=document.getElementById('login-msg');if(m){m.textContent=/bloquead/i.test(String(e.message||''))?'🔒 '+e.message:'Este link de acesso não vale mais. Peça um novo ao administrador.';m.style.display='block';}});
     return;
   }
   atualizarBotaoEntregador();
