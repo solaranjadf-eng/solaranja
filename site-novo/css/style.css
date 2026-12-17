@@ -125,6 +125,8 @@ h1, h2, h3 { font-family: 'Baloo 2', 'Nunito', sans-serif; line-height: 1.1; fon
 .rodape { background: var(--verde); color: var(--creme); padding: 50px 0 30px; }
 .rodape-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
 .rodape-logo { height: 60px; width: auto; }
+.rodape-email { color: var(--creme); font-weight: 700; font-size: 18px; text-decoration: none; }
+.rodape-email:hover { color: var(--laranja-claro); }
 .rodape-redes { display: flex; gap: 16px; }
 .rodape-redes a { width: 48px; height: 48px; border-radius: 50%; background: var(--laranja); color: var(--creme); display: grid; place-items: center; }
 .rodape-redes a:hover { background: var(--laranja-claro); }
