@@ -101,6 +101,15 @@ h1, h2, h3 { font-family: 'Baloo 2', 'Nunito', sans-serif; line-height: 1.1; fon
 /* Faixa com estampa */
 .faixa-estampa { height: 160px; background: url('/images/faixa-pattern.jpg') left center / 508px 160px repeat-x; }
 
+/* Depoimentos */
+.depoimentos { background: #fff; padding: 90px 0; }
+.depoimentos-topo { text-align: center; margin-bottom: 36px; }
+.depoimentos-topo h2 { font-size: clamp(32px, 4vw, 46px); color: var(--verde); margin-top: 10px; }
+.depoimento { background: var(--creme); border-radius: var(--raio); padding: 34px 30px 28px; margin: 0; display: flex; flex-direction: column; gap: 18px; }
+.depoimento::before { content: "\201C"; font-family: 'Baloo 2', serif; font-weight: 800; font-size: 90px; line-height: .6; color: var(--laranja); display: block; height: 34px; }
+.depoimento blockquote { font-size: 17px; font-style: italic; }
+.depoimento figcaption { margin-top: auto; font-family: 'Baloo 2', sans-serif; font-weight: 700; color: var(--verde); font-size: 18px; }
+
 /* Resíduos / sustentabilidade */
 .residuos { background: var(--lima); padding: 90px 0; }
 .residuos-inner { max-width: 760px; text-align: center; color: var(--verde); }
@@ -153,7 +162,7 @@ h1, h2, h3 { font-family: 'Baloo 2', 'Nunito', sans-serif; line-height: 1.1; fon
   .grade-3, .bloco-grade, .bloco-grade.invertido, .contato-card { grid-template-columns: 1fr; }
   .bloco-grade { gap: 34px; }
   .bloco-grade.invertido .bloco-foto { order: -1; }
-  .bloco, .beneficios, .contato, .residuos { padding: 64px 0; }
+  .bloco, .beneficios, .contato, .residuos, .depoimentos { padding: 64px 0; }
   .contato-titulo, .contato-form { padding: 32px 24px; }
   .rodape-inner { justify-content: center; flex-direction: column; }
 }
