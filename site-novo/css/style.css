@@ -103,9 +103,12 @@ h1, h2, h3 { font-family: 'Baloo 2', 'Nunito', sans-serif; line-height: 1.1; fon
 
 /* Depoimentos */
 .depoimentos { background: #fff; padding: 90px 0; }
-.grade-depoimentos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 28px; }
-.grade-depoimentos .depoimento { grid-column: span 2; }
-.grade-depoimentos .depoimento:nth-child(4) { grid-column: 2 / span 2; }
+.depoimentos .container { max-width: 1320px; }
+.grade-depoimentos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; }
+.grade-depoimentos .depoimento { padding: 28px 22px 24px; gap: 14px; }
+.grade-depoimentos .depoimento blockquote { font-size: 15.5px; }
+.grade-depoimentos .depoimento figcaption { font-size: 16px; }
+@media (max-width: 1100px) and (min-width: 861px) { .grade-depoimentos { grid-template-columns: repeat(3, 1fr); } }
 .depoimentos-topo { text-align: center; margin-bottom: 36px; }
 .depoimentos-topo h2 { font-size: clamp(32px, 4vw, 46px); color: var(--verde); margin-top: 10px; }
 .depoimento { background: var(--creme); border-radius: var(--raio); padding: 34px 30px 28px; margin: 0; display: flex; flex-direction: column; gap: 18px; }
@@ -163,7 +166,6 @@ h1, h2, h3 { font-family: 'Baloo 2', 'Nunito', sans-serif; line-height: 1.1; fon
   .hero-card { padding: 30px 22px; border-radius: 30px; }
   .hero-selo { width: 180px; }
   .grade-depoimentos { grid-template-columns: 1fr; }
-  .grade-depoimentos .depoimento, .grade-depoimentos .depoimento:nth-child(4) { grid-column: auto; }
   .grade-3, .bloco-grade, .bloco-grade.invertido, .contato-card { grid-template-columns: 1fr; }
   .bloco-grade { gap: 34px; }
   .bloco-grade.invertido .bloco-foto { order: -1; }
