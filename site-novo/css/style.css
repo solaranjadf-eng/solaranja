@@ -47,7 +47,8 @@ h1, h2, h3 { font-family: 'Baloo 2', 'Nunito', sans-serif; line-height: 1.1; fon
 /* Hero */
 .hero {
   min-height: 82vh; display: flex; align-items: center; justify-content: center; padding: 60px 20px;
-  background: url('/images/estampa-1.jpg') center / cover;
+  background: url('/images/estampa-1.jpg?v=2') center / cover;
+  background-image: image-set(url('/images/estampa-1.webp') type('image/webp'), url('/images/estampa-1.jpg?v=2') type('image/jpeg'));
 }
 .hero-card {
   background: var(--creme); border-radius: 40px; max-width: 620px; padding: 40px 44px 44px; text-align: center;
