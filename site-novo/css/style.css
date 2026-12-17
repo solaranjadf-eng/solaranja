@@ -173,3 +173,17 @@ h1, h2, h3 { font-family: 'Baloo 2', 'Nunito', sans-serif; line-height: 1.1; fon
   .contato-titulo, .contato-form { padding: 32px 24px; }
   .rodape-inner { justify-content: center; flex-direction: column; }
 }
+
+/* Perguntas frequentes */
+.faq { background: var(--verde); padding: 90px 0; }
+.faq-topo { text-align: center; margin-bottom: 36px; }
+.faq-topo h2 { font-size: clamp(32px, 4vw, 46px); color: var(--creme); margin-top: 10px; }
+.faq-lista { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.faq-lista details { background: var(--creme); border-radius: 22px; padding: 0 28px; }
+.faq-lista summary { list-style: none; cursor: pointer; padding: 22px 40px 22px 0; position: relative; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px; color: var(--verde); }
+.faq-lista summary::-webkit-details-marker { display: none; }
+.faq-lista summary::after { content: "+"; position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 50%; background: var(--laranja); color: #fff; font-size: 22px; line-height: 32px; text-align: center; }
+.faq-lista details[open] summary::after { content: "\2013"; }
+.faq-lista details p { padding: 0 0 22px; font-size: 17px; }
+.faq-lista details strong { color: var(--laranja); }
+@media (max-width: 860px) { .faq { padding: 64px 0; } .faq-lista summary { font-size: 18px; } }
