@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700&display=swap">
   <link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=4">
+  <link rel="stylesheet" href="/css/style.css?v=5">
 </head>
 
 <body>
@@ -146,20 +146,13 @@
 
   <section class="contato" id="contato">
     <div class="container">
-      <div class="contato-card" data-aos="fade-up">
+      <div class="contato-card contato-so-whats" data-aos="fade-up">
         <div class="contato-titulo">
           <h2>Faça seu orçamento</h2>
-          <p>Conte o que o seu negócio precisa e a gente responde rapidinho.</p>
+          <p>Conte o que o seu negócio precisa pelo WhatsApp e a gente responde rapidinho.</p>
           <a class="btn btn-creme" target="_blank" rel="noopener"
             href="https://api.whatsapp.com/send?phone=556185623008&text=Olá,%20vim%20do%20site%20e%20quero%20um%20orçamento%20do%20Suco%20Só%20Laranja!">Chamar no WhatsApp</a>
         </div>
-        <form id="formContato" class="contato-form">
-          <label>E-mail<input type="email" name="email" required></label>
-          <label>Nome<input type="text" name="nome" required></label>
-          <label>Mensagem<textarea name="mensagem" rows="4" required></textarea></label>
-          <button type="submit" class="btn btn-laranja">Enviar mensagem</button>
-          <p id="mensagemStatus" class="contato-status"></p>
-        </form>
       </div>
     </div>
   </section>
@@ -179,26 +172,6 @@
     </div>
     <p class="rodape-copy">© 2026 Só Laranja. Todos os direitos reservados.</p>
   </footer>
-
-  <script>
-    document.getElementById('formContato').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const form = e.target;
-      const status = document.getElementById('mensagemStatus');
-      status.textContent = 'Enviando...';
-      status.className = 'contato-status';
-      try {
-        const response = await fetch('/contato', { method: 'POST', body: new URLSearchParams(new FormData(form)) });
-        const text = await response.text();
-        status.textContent = text;
-        status.classList.add(response.ok ? 'ok' : 'erro');
-        if (response.ok) form.reset();
-      } catch (error) {
-        status.textContent = 'Erro ao enviar a mensagem.';
-        status.classList.add('erro');
-      }
-    });
-  </script>
   <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
   <script>AOS.init({ duration: 800, once: true });</script>
 </body>
