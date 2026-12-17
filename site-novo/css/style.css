@@ -98,7 +98,7 @@ h1, h2, h3 { font-family: 'Baloo 2', 'Nunito', sans-serif; line-height: 1.1; fon
 .tamanho p { font-size: 16px; }
 
 /* Faixa com estampa */
-.faixa-estampa { height: 160px; background: url('/images/pattern.jpg') center / cover; }
+.faixa-estampa { height: 160px; background: url('/images/faixa-pattern.jpg') left center / 508px 160px repeat-x; }
 
 /* Contato */
 .contato { padding: 100px 0 90px; background: var(--creme); }
