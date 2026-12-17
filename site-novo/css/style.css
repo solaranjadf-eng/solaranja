@@ -101,6 +101,15 @@ h1, h2, h3 { font-family: 'Baloo 2', 'Nunito', sans-serif; line-height: 1.1; fon
 /* Faixa com estampa */
 .faixa-estampa { height: 160px; background: url('/images/faixa-pattern.jpg') left center / 508px 160px repeat-x; }
 
+/* Resíduos / sustentabilidade */
+.residuos { background: var(--lima); padding: 90px 0; }
+.residuos-inner { max-width: 760px; text-align: center; color: var(--verde); }
+.residuos-icone { width: 84px; height: 84px; border-radius: 50%; background: var(--verde); color: var(--creme); display: grid; place-items: center; margin: 0 auto 18px; }
+.residuos-icone svg { width: 46px; height: 46px; }
+.residuos .etiqueta { background: var(--verde); color: var(--creme); }
+.residuos h2 { font-size: clamp(32px, 4vw, 46px); margin: 12px 0 16px; }
+.residuos p { font-size: 19px; font-weight: 600; }
+
 /* Contato */
 .contato { padding: 100px 0 90px; background: var(--creme); }
 .contato-card { display: grid; grid-template-columns: 1fr 1.2fr; border-radius: 40px; overflow: hidden; background: #fff; box-shadow: 0 14px 40px rgba(0,0,0,.08); }
@@ -144,7 +153,7 @@ h1, h2, h3 { font-family: 'Baloo 2', 'Nunito', sans-serif; line-height: 1.1; fon
   .grade-3, .bloco-grade, .bloco-grade.invertido, .contato-card { grid-template-columns: 1fr; }
   .bloco-grade { gap: 34px; }
   .bloco-grade.invertido .bloco-foto { order: -1; }
-  .bloco, .beneficios, .contato { padding: 64px 0; }
+  .bloco, .beneficios, .contato, .residuos { padding: 64px 0; }
   .contato-titulo, .contato-form { padding: 32px 24px; }
   .rodape-inner { justify-content: center; flex-direction: column; }
 }
