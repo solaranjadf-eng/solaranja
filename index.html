@@ -11313,8 +11313,8 @@ async function renderAlertaCobranca(){
         if(falta>=0&&falta<=3)itens.push({c,dia:alvo,falta});
       });
       const ws=cobDiaSemana(c);
-      // semanal: avisa na véspera e no dia
-      if(ws!=null){const falta=(ws-new Date(Date.UTC(ano,mes,dia)).getUTCDay()+7)%7;if(falta<=1&&!itens.some(i=>i.c===c&&i.falta===falta))itens.push({c,dia:new Date(Date.UTC(ano,mes,dia+falta)).getUTCDate(),falta,semana:ws});}
+      // semanal: avisa 3 dias antes e no dia (igual aos mensais)
+      if(ws!=null){const falta=(ws-new Date(Date.UTC(ano,mes,dia)).getUTCDay()+7)%7;if(falta<=3&&!itens.some(i=>i.c===c&&i.falta===falta))itens.push({c,dia:new Date(Date.UTC(ano,mes,dia+falta)).getUTCDate(),falta,semana:ws});}
     });
     if(!itens.length){el.innerHTML='';return;}
     // quem já recebeu o e-mail de cobrança hoje
@@ -11332,7 +11332,7 @@ async function renderAlertaCobranca(){
       const cor=hojeA?'var(--red)':'var(--orange)',bg=hojeA?'var(--red-bg)':'#FFF3CD',border=hojeA?'var(--red)':'#FBBF24';
       const msg=hojeA
         ?'🔴 <strong>HOJE '+(a.semana!=null?'('+COB_SEMANA[a.semana]+')':'dia '+a.dia)+'</strong> — Gerar boleto/NF para <strong>'+escLoc(a.c.nome)+'</strong>'
-        :a.semana!=null?'⚠ <strong>Amanhã ('+COB_SEMANA[a.semana]+')</strong> — Gerar boleto/NF para <strong>'+escLoc(a.c.nome)+'</strong>'
+        :a.semana!=null?'⚠ Em <strong>'+a.falta+' dia'+(a.falta>1?'s':'')+'</strong> ('+COB_SEMANA[a.semana]+') — Gerar boleto/NF para <strong>'+escLoc(a.c.nome)+'</strong>'
         :'⚠ Em <strong>'+a.falta+' dia'+(a.falta>1?'s':'')+'</strong> (dia '+a.dia+') — Gerar boleto/NF para <strong>'+escLoc(a.c.nome)+'</strong>';
       return '<div onclick="setTab(\'cobrancas\')" style="cursor:pointer;background:'+bg+';border:1px solid '+border+';border-radius:var(--radius);padding:10px 14px;margin-bottom:6px;font-size:13px;color:'+cor+'">'+msg+'</div>';
     }).join('');
@@ -15239,7 +15239,7 @@ function verificarAlertasVencimento(){
     const ws=cobDiaSemana(c);
     if(ws!=null){const f=(ws-hoje.getDay()+7)%7;
       if(f===0&&!alertas.some(a=>a.nome===c.nome&&a.tipo==='hoje'))alertas.push({nome:c.nome,dia:diaHoje,tipo:'hoje',semana:ws});
-      else if(f===1&&!alertas.some(a=>a.nome===c.nome&&a.diff===1))alertas.push({nome:c.nome,dia:diaHoje+1,tipo:'breve',diff:1,semana:ws});}
+      else if(f<=3&&!alertas.some(a=>a.nome===c.nome&&a.diff===f))alertas.push({nome:c.nome,dia:diaHoje+f,tipo:'breve',diff:f,semana:ws});}
   });
   if(!alertas.length){el.innerHTML='';return;}
   alertas.sort((a,b)=>a.dia-b.dia);
@@ -15249,7 +15249,7 @@ function verificarAlertasVencimento(){
     const border=a.tipo==='hoje'?'var(--red)':'#FBBF24';
     const msg=a.tipo==='hoje'
       ?'🔴 <strong>HOJE '+(a.semana!=null?'('+COB_SEMANA[a.semana]+')':'dia '+a.dia)+'</strong> — Gerar boleto/NF para <strong>'+a.nome+'</strong>'
-      :a.semana!=null?'⚠ <strong>Amanhã ('+COB_SEMANA[a.semana]+')</strong> — Gerar boleto/NF para <strong>'+a.nome+'</strong>'
+      :a.semana!=null?'⚠ Em <strong>'+a.diff+' dia'+(a.diff>1?'s':'')+'</strong> ('+COB_SEMANA[a.semana]+') — Gerar boleto/NF para <strong>'+a.nome+'</strong>'
       :'⚠ Em <strong>'+a.diff+' dia'+(a.diff>1?'s':'')+'</strong> (dia '+a.dia+') — Gerar boleto/NF para <strong>'+a.nome+'</strong>';
     return '<div style="background:'+bg+';border:1px solid '+border+';border-radius:var(--radius);padding:10px 14px;margin-bottom:6px;font-size:13px;color:'+cor+'">'+msg+'</div>';
   }).join('');
