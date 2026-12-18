@@ -6,13 +6,12 @@
 <title>Só Laranja — Sistema de Pedidos</title>
 <link rel="preçonnect" href="https://fonts.googleapis.com">
 <link rel="preçonnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#F0F2F5;color:#1C2025;font-size:13px;line-height:1.5}
 :root{
@@ -423,12 +422,128 @@ textarea{height:74px}
 @supports(padding-bottom:env(safe-area-inset-bottom)){
   .sidebar{padding-top:env(safe-area-inset-top)}
 }
+
+/* ══ IDENTIDADE VISUAL DO SITE (v12/18-a) ══
+   laranja #F86015 · verde #19532B · lima #99B200 · laranja claro #FFA53A · creme #FFF9EF
+   títulos Baloo 2 · texto Nunito */
+:root{
+  --orange:#F86015;--od:#D94E0A;--ol:#FFE9D6;
+  --verde:#19532B;--verde2:#123E20;--lima:#99B200;--laranja-claro:#FFA53A;--creme:#FFF9EF;
+  --header:#19532B;--header2:#123E20;
+  --bg:#FFF9EF;--bg2:#F7EEDD;--border:#EFE3CC;--border2:#E2D3B6;
+  --text:#2A2A22;--text2:#3F3F34;--text3:#77705F;--text4:#ADA48F;
+  --green:#19532B;--green-bg:#E6F0E3;--green-b:#A9C9A6;
+  --radius:20px;--radius-sm:14px;--radius-xs:10px;
+  --shadow:0 3px 0 rgba(255,165,58,.28)
+}
+html,body{font-family:'Nunito',system-ui,sans-serif;background:var(--creme);color:var(--text);font-size:14px}
+input,select,textarea,button{font-family:'Nunito',system-ui,sans-serif!important}
+h1,h2,h3,.top-bar-title,.modal-title,.stat-val,.pc-un,.pc-tam,.login-modal-title,.rg-val{font-family:'Baloo 2','Nunito',sans-serif!important}
+.stat-val{font-weight:800;letter-spacing:-.01em;color:var(--verde)}
+.stat-val.orange{color:var(--orange)}
+.stat-label,.sec-label{color:var(--text3);font-weight:800}
+label{color:var(--text3);font-weight:800}
+
+/* Barra lateral verde com o logo */
+.sidebar{background:var(--verde)!important;border:none!important}
+.sidebar-header{border-color:rgba(255,249,239,.12)!important}
+.sidebar-logo-img{height:30px;width:auto;display:block}
+#app-versao{color:rgba(255,249,239,.45)!important}
+.sidebar-nav{background:transparent!important}
+.sidebar-section-lbl{color:var(--lima)!important;font-weight:800;letter-spacing:.12em}
+.sidebar-item{color:rgba(255,249,239,.88)!important;font-weight:700;border-radius:999px!important}
+.sidebar-item:hover{background:rgba(255,249,239,.10)!important;color:var(--creme)!important}
+.sidebar-item.active{background:var(--orange)!important;color:var(--creme)!important;font-weight:800}
+.sidebar-item svg{opacity:1;stroke-width:2}
+.sb-badge{background:var(--laranja-claro);color:var(--verde)}
+.sidebar-footer{border-color:rgba(255,249,239,.12)!important;background:transparent!important}
+.sidebar-sync,.btn-sync,#perfil-badge{color:rgba(255,249,239,.6)!important}
+.btn-sair{background:transparent!important;color:var(--creme)!important;border:1.5px solid rgba(255,249,239,.35)!important;border-radius:999px!important;font-weight:700}
+.btn-sair:hover{background:rgba(255,249,239,.12)!important}
+@media(min-width:769px){
+  .sidebar{width:236px}
+  .sidebar-header{padding:6px 10px 18px}
+  .sidebar-logo-img{height:40px}
+  .sidebar-item{height:42px}
+}
+
+/* Título da página */
+@media(min-width:769px){
+  .top-bar{display:flex;align-items:center;justify-content:space-between;height:64px;padding:0 34px;background:var(--creme);border-bottom:3px solid var(--orange);flex-shrink:0}
+  .top-bar-title{font-size:26px;font-weight:800;color:var(--verde);letter-spacing:0}
+  .top-bar-right{font-size:13px;color:var(--text3)}
+  .main-content{height:calc(100vh - 64px)}
+  body:has(#page-dash.active) .top-bar{display:none}
+  body:has(#page-dash.active) .main-content{height:100vh}
+}
+#dash-saudacao{font-family:'Baloo 2',sans-serif;color:var(--verde)!important;font-size:30px!important;font-weight:800!important;line-height:1.1}
+.sidebar-logo{flex-wrap:wrap}
+@media(min-width:769px){#app-versao{display:block;width:100%;margin:2px 0 0 2px!important}}
+/* títulos dos cartões */
+.card div[style^="font-size:13px;font-weight:700;color:var(--text)"],.card div[style^="font-size:14px;font-weight:700"],.card strong[style^="font-size:15px"]{font-family:'Baloo 2',sans-serif;font-size:18px!important;font-weight:700!important;color:var(--verde)!important;line-height:1.2}
+
+/* Cartões */
+.card,.stat-card,.pedido-card,.client-item,.fin-item,.rota-card,.rank-item,.prod-card,.fm-card,.custo-card{background:#fff;border:1.5px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.kpi-grid .stat-card,.kpi-grid .stat-card.orange,.kpi-grid .stat-card.dark,.kpi-grid .stat-card.sand{background:#fff!important;border:1.5px solid var(--border)!important;border-top:5px solid var(--orange)!important}
+.kpi-grid .stat-card.dark{border-top-color:var(--verde)!important}
+.kpi-grid .stat-card.sand{border-top-color:var(--lima)!important}
+.client-item:hover{border-color:var(--orange)}
+.pc-head,.custo-card-title{background:linear-gradient(90deg,#FFE9D6,#fff)}
+.fm-head{background:linear-gradient(90deg,#E6F0E3,#fff)}
+
+/* Botões no estilo do site (pílula) */
+.btn{border-radius:999px!important;font-weight:800;height:38px;padding:0 18px}
+.btn-primary{background:var(--orange);border-color:var(--orange);color:var(--creme);box-shadow:none}
+.btn-primary:hover{background:var(--od);border-color:var(--od)}
+.btn-outline,.btn:not(.btn-primary):not(.btn-green):not(.btn-red):not(.btn-danger){border:2px solid var(--verde);color:var(--verde);background:transparent}
+.btn-outline:hover,.btn:not(.btn-primary):not(.btn-green):not(.btn-red):not(.btn-danger):hover{background:var(--verde);color:var(--creme)}
+.btn-green{background:var(--verde);border-color:var(--verde)}
+.psm{border-radius:999px;font-weight:800}
+.fbtn{border-radius:999px;height:32px;padding:0 14px;font-weight:800;font-size:12px;background:#fff;border:1.5px solid var(--border2);color:var(--verde)}
+.fbtn:hover{border-color:var(--verde);background:#fff;color:var(--verde)}
+.fbtn.active{background:var(--verde);border-color:var(--verde);color:var(--creme)}
+.fbtn[style*="border-radius:0"]{background:transparent!important;color:var(--text3)!important;font-size:14px!important;border-radius:0!important}
+.fbtn[style*="border-radius:0"].active{color:var(--verde)!important;border-bottom-color:var(--orange)!important}
+
+/* Campos */
+input[type=text],input[type=number],input[type=password],input[type=search],input[type=date],input[type=email],select,textarea{border:1.5px solid var(--border2);border-radius:14px;background:#fff}
+input:focus,select:focus,textarea:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(248,96,21,.15)}
+
+/* Etiquetas */
+.tag{background:var(--ol);color:var(--od);border-radius:999px}
+.status-badge{border-radius:999px;padding:2px 9px}
+.status-badge.entregue,.status-badge.pago{background:#E6F0E3;color:var(--verde)}
+
+/* Tabelas: cabeçalho verde */
+tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{background:var(--verde)!important;color:var(--creme)!important}
+
+/* Janelas */
+.modal-box{border-radius:28px 28px 0 0;background:#fff}
+.modal-title{font-size:22px;font-weight:800;color:var(--verde)}
+@media(min-width:769px){.modal-bg{align-items:center}.modal-box{border-radius:28px}.modal-handle{display:none}}
+
+/* Carregando e aviso */
+.loading-overlay{background:rgba(255,249,239,.97)}
+.spinner{border-color:var(--border2);border-top-color:var(--orange)}
+.toast{background:var(--verde);border-radius:999px}
+.meta-fill{background:var(--orange)}
+
+/* Tela de entrada */
+.login-screen{background:var(--verde)!important;padding-bottom:120px}
+.login-screen::after{content:"";position:absolute;left:0;right:0;bottom:0;height:96px;background:url(marca/faixa.jpg) center/auto 100% repeat-x;border-top:4px solid var(--orange)}
+.login-logo-novo{width:280px;max-width:80vw;height:auto;margin-bottom:10px}
+.login-sub{color:var(--laranja-claro)!important;font-weight:800;letter-spacing:.14em;margin-bottom:26px}
+.login-screen input{border-radius:999px!important;padding:13px 20px!important;font-family:'Nunito',sans-serif!important;background:var(--creme)!important}
+.login-btn{border-radius:999px!important;height:48px;font-family:'Baloo 2',sans-serif!important;font-size:18px!important;font-weight:700}
+.login-btn-admin{background:var(--orange)!important;color:var(--creme)!important}
+.login-btn-entregador{background:transparent!important;color:var(--creme)!important;border:2px solid rgba(255,249,239,.5)!important}
+.login-screen [style*="color:rgba(255,255,255,.6)"]{color:rgba(255,249,239,.75)!important}
 </style>
 </head>
 <body>
 
 <div class="login-screen" id="login-screen">
-  <img src="logo-so-laranja.png" alt="Só Laranja" class="login-logo-img">
+  <img src="marca/logo-creme.png" alt="Só Laranja" class="login-logo-novo">
   <div class="login-sub">Sistema de Pedidos</div>
   <form id="login-form" onsubmit="event.preventDefault();entrarComLogin()" style="width:100%;max-width:320px;display:flex;flex-direction:column;gap:10px">
     <input id="login-usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="E-mail ou usuário" style="width:100%;padding:13px 14px;border:0;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:15px">
@@ -483,10 +598,7 @@ textarea{height:74px}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <div class="sidebar-logo-icon">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      </div>
-      <span class="sidebar-brand">Só Laranja</span><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/17-a</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/18-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -3497,7 +3609,7 @@ async function sincronizar(){
 function mapPedido(p){return{id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,tel:p.tel||'',hora:p.hora,obs:p.obs,itens:p.itens||[],itensTroca:p.itens_troca||[],total:p.total,precos:p.precos||{},entregue:p.entregue||false,horaEntrega:p.hora_entrega,data:p.data,pago:p.pago||false,pagoAuto:!!p.pago_auto,foto:p.foto||null,numeroPedido:p.numero_pedido||null,troca:p.troca||false,parceria:p.parceria||false,brinde:p.brinde||false,localEntrega:p.local_entrega||''};}
 
 // ── TABS ───────────────────────────────────────────────────────────────────
-const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes'};
+const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
 
 function setTab(t){
   if(perfilAtual==='entregador')t='rota';
