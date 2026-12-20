@@ -616,7 +616,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-f</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-g</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1267,27 +1267,34 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 
 <!-- ENTRADA DE MATERIAIS (o que chega na loja) -->
 <main class="page" id="page-entradas">
+  <style>
+    .em-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+    .em-chip{border:1px solid var(--border2);background:var(--bg2);color:var(--text);border-radius:999px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif}
+    .em-chip:active{transform:scale(.97)}
+    .em-chip.em-tem{background:var(--orange);border-color:var(--od);color:#fff}
+    .em-item{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+    .em-item-nome{flex:1 1 120px;min-width:0;font-size:14px;font-weight:700;color:var(--text)}
+    .em-pm{width:38px;height:38px;border:1px solid var(--border2);background:var(--white);border-radius:var(--radius-sm);font-size:20px;font-weight:700;cursor:pointer;color:var(--text);line-height:1}
+    .em-item input,.em-item select{height:38px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:15px;color:var(--text);background:var(--white);padding:0 6px}
+  </style>
   <div class="card">
-    <div class="card-title">Lançar entrada de material</div>
-    <div class="action-row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
-      <div class="form-group" style="flex:2;min-width:160px;margin:0"><label>Material</label>
-        <input type="text" id="em-material" list="em-materiais" placeholder="Ex: Garrafa 300 ml, Tampa, Laranja" autocomplete="off" oninput="emAtualizarDica()" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)">
-        <datalist id="em-materiais"></datalist>
-      </div>
-      <div class="form-group" style="flex:1;min-width:80px;margin:0"><label>Quantidade</label><input type="number" id="em-qtd" min="0" step="any" inputmode="decimal" placeholder="0" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
-      <div class="form-group" style="flex:1;min-width:90px;margin:0"><label>Unidade</label>
-        <select id="em-unidade" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"><option>un</option><option>cx</option><option>pct</option><option>fardo</option><option>kg</option><option>saco</option><option>L</option><option>rolo</option></select>
-      </div>
-    </div>
+    <div class="card-title">Chegou uma entrega</div>
     <div class="action-row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
       <div class="form-group" style="flex:2;min-width:140px;margin:0"><label>Fornecedor</label><input type="text" id="em-fornecedor" list="em-fornecedores" placeholder="Quem entregou" autocomplete="off" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"><datalist id="em-fornecedores"></datalist></div>
       <div class="form-group" style="flex:1;min-width:90px;margin:0"><label>Nº da nota</label><input type="text" id="em-nf" placeholder="Opcional" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
-      <div class="form-group em-so-gestao" style="flex:1;min-width:90px;margin:0"><label>Valor (R$)</label><input type="number" id="em-valor" min="0" step="0.01" inputmode="decimal" placeholder="Opcional" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
       <div class="form-group" style="flex:1;min-width:120px;margin:0"><label>Data</label><input type="date" id="em-data" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
     </div>
-    <div class="form-group" style="margin:0 0 10px"><label>Observação</label><input type="text" id="em-obs" placeholder="Ex: 2 caixas amassadas" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
-    <div id="em-dica" style="display:none;font-size:12px;color:var(--green);background:var(--green-bg);border-radius:var(--radius-sm);padding:7px 10px;margin-bottom:10px"></div>
-    <button class="btn btn-primary btn-full" id="em-btn" onclick="emLancar()">Confirmar entrada</button>
+    <label style="display:block;font-size:12px;font-weight:600;color:var(--text3);margin-bottom:6px">Toque no que chegou</label>
+    <div class="em-chips" id="em-chips"></div>
+    <div style="display:flex;gap:6px;margin-bottom:10px">
+      <input type="text" id="em-material" list="em-materiais" placeholder="Outro material..." autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();emAddOutro();}" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white);flex:1">
+      <datalist id="em-materiais"></datalist>
+      <button class="btn btn-outline" type="button" onclick="emAddOutro()" style="white-space:nowrap">+ Adicionar</button>
+    </div>
+    <div id="em-itens"></div>
+    <div id="em-dica" style="display:none;font-size:12px;color:var(--green);background:var(--green-bg);border-radius:var(--radius-sm);padding:7px 10px;margin:10px 0 0"></div>
+    <div class="form-group" style="margin:10px 0"><label>Observação</label><input type="text" id="em-obs" placeholder="Ex: 2 caixas amassadas" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
+    <button class="btn btn-primary btn-full" id="em-btn" onclick="emLancar()" style="height:48px;font-size:15px">Confirmar entrega</button>
   </div>
   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 8px">
     <p class="sec-label" style="margin:0;flex:1">Entradas lançadas</p>
@@ -7864,12 +7871,73 @@ function emTamDe(mat){
   for(const t of ['500ml','300ml','200ml']){const n=t.replace('ml','');if(new RegExp('\\b'+n+' ?ml\\b|\\b'+n+'\\b').test(m))return t;}
   return null;
 }
+// Itens da entrega que está sendo lançada (vários materiais de uma vez, mesmo fornecedor/nota)
+let emItens=[];
+function emUnidadePadrao(mat){
+  const ult=emLista.find(e=>e.material===mat&&e.unidade);if(ult)return ult.unidade;
+  const m=mat.toLowerCase();
+  if(/laranja|lim[aã]o/.test(m))return 'saco';
+  if(/a[çc][uú]car/.test(m))return 'kg';
+  if(/gelo/.test(m))return 'saco';
+  return 'un';
+}
+// Botões rápidos: o que mais chega primeiro (pelos lançamentos do mês), depois as sugestões
+function emRapidos(){
+  const cont={};emLista.forEach(e=>{cont[e.material]=(cont[e.material]||0)+1;});
+  const usados=Object.keys(cont).sort((x,y)=>cont[y]-cont[x]);
+  return [...new Set([...usados,...EM_SUGESTOES])].slice(0,14);
+}
+function emRenderChips(){
+  const el=document.getElementById('em-chips');if(!el)return;
+  const tem=new Set(emItens.map(i=>i.material));
+  el.innerHTML=emRapidos().map(m=>`<button type="button" class="em-chip${tem.has(m)?' em-tem':''}" data-m="${emEsc(m)}" onclick="emAddItem(this.dataset.m)">${tem.has(m)?'✓ ':''}${emEsc(m)}</button>`).join('');
+}
+function emAddItem(mat){
+  mat=String(mat||'').trim();if(!mat)return;
+  let i=emItens.findIndex(x=>x.material.toLowerCase()===mat.toLowerCase());
+  if(i<0){emItens.push({material:mat,qtd:'',unidade:emUnidadePadrao(mat),valor:''});i=emItens.length-1;}
+  emRenderItens();
+  const q=document.getElementById('em-q-'+i);if(q){q.focus();q.select&&q.select();}
+}
+function emAddOutro(){const e=document.getElementById('em-material');if(!e)return;emAddItem(e.value);e.value='';}
+function emNum(v){let t=String(v==null?'':v).trim();if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const n=parseFloat(t);return isNaN(n)?0:n;}
+function emSetItem(i,campo,val){if(!emItens[i])return;emItens[i][campo]=val;if(campo!=='qtd'&&campo!=='valor')emRenderItens();else{emAtualizarDica();emAtualizarBotao();}}
+function emMais(i,d){
+  const it=emItens[i];if(!it)return;
+  const n=Math.max(0,Math.round((emNum(it.qtd)+d)*100)/100);it.qtd=n?String(n).replace('.',','):'';
+  const q=document.getElementById('em-q-'+i);if(q)q.value=it.qtd;
+  emAtualizarDica();emAtualizarBotao();
+}
+function emTirar(i){emItens.splice(i,1);emRenderItens();}
+const EM_UNIDADES=['un','cx','pct','fardo','kg','saco','L','rolo'];
+function emRenderItens(){
+  const el=document.getElementById('em-itens');if(!el)return;
+  const gest=emGestao();
+  el.innerHTML=emItens.length?emItens.map((it,i)=>`<div class="em-item">
+    <div class="em-item-nome">${emEsc(it.material)}</div>
+    <div style="display:flex;align-items:center;gap:4px">
+      <button type="button" class="em-pm" onclick="emMais(${i},-1)">−</button>
+      <input id="em-q-${i}" type="text" inputmode="decimal" placeholder="Qtd" value="${emEsc(it.qtd)}" oninput="emSetItem(${i},'qtd',this.value)" style="width:72px;text-align:center;font-weight:700">
+      <button type="button" class="em-pm" onclick="emMais(${i},1)">+</button>
+      <select onchange="emSetItem(${i},'unidade',this.value)">${[...new Set([...EM_UNIDADES,it.unidade])].map(u=>`<option${u===it.unidade?' selected':''}>${emEsc(u)}</option>`).join('')}</select>
+      ${gest?`<input type="text" inputmode="decimal" placeholder="R$" value="${emEsc(it.valor)}" oninput="emSetItem(${i},'valor',this.value)" style="width:76px" title="Valor (R$)">`:''}
+      <button type="button" onclick="emTirar(${i})" title="Tirar" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);border-radius:var(--radius-sm);width:34px;height:38px;font-size:13px;cursor:pointer">✕</button>
+    </div>
+  </div>`).join(''):'<div style="font-size:12px;color:var(--text3);padding:4px 0 2px">Nenhum item ainda. Toque nos botões acima.</div>';
+  emRenderChips();emAtualizarDica();emAtualizarBotao();
+}
+function emAtualizarBotao(){
+  const b=document.getElementById('em-btn');if(!b||b.disabled)return;
+  const n=emItens.filter(i=>emNum(i.qtd)>0).length;
+  b.textContent=n>1?'Confirmar entrega ('+n+' itens)':'Confirmar entrega';
+}
 function emAtualizarDica(){
   const d=document.getElementById('em-dica');if(!d)return;
-  const tam=emTamDe(document.getElementById('em-material').value);
-  if(!tam){d.style.display='none';return;}
-  d.style.display='';
-  d.textContent='Esta embalagem também entra no Estoque ('+TL[tam]+'). Lance em unidades (un) para somar no saldo.';
+  const avisos=[];
+  emItens.forEach(it=>{const tam=emTamDe(it.material);if(!tam)return;
+    avisos.push(it.unidade==='un'?TL[tam]+' vai somar no Estoque.':TL[tam]+': lance em "un" para somar no Estoque.');});
+  if(!avisos.length){d.style.display='none';return;}
+  d.style.display='';d.textContent=avisos.join(' ');
 }
 function renderEntradas(){
   const dt=document.getElementById('em-data');if(dt&&!dt.value)dt.value=hojeKey;
@@ -7879,7 +7947,7 @@ function renderEntradas(){
   if(dl){const usados=[...new Set(emLista.map(e=>e.material))];dl.innerHTML=[...new Set([...EM_SUGESTOES,...usados])].map(m=>`<option value="${emEsc(m)}">`).join('');}
   const df=document.getElementById('em-fornecedores');
   if(df)df.innerHTML=[...new Set(emLista.map(e=>e.fornecedor).filter(Boolean))].map(m=>`<option value="${emEsc(m)}">`).join('');
-  emRenderLista();
+  emRenderLista();emRenderItens();
   if(emMesCarregado!==(mes&&mes.value))emCarregar();
 }
 async function emCarregar(){
@@ -7917,28 +7985,34 @@ function emRenderLista(){
 }
 async function emLancar(){
   const v=id=>(document.getElementById(id)?.value||'').trim();
-  const material=v('em-material'),qtd=parseFloat(v('em-qtd').replace(',','.'));
-  if(!material){toast('Diga qual material chegou.');return;}
-  if(!(qtd>0)){toast('Informe a quantidade.');return;}
+  const pend=v('em-material');if(pend){emAddItem(pend);document.getElementById('em-material').value='';}
+  const itens=emItens.filter(i=>emNum(i.qtd)>0);
+  if(!emItens.length){toast('Toque no material que chegou.');return;}
+  if(itens.length<emItens.length){toast('Falta a quantidade de '+emItens.find(i=>!(emNum(i.qtd)>0)).material+'.');return;}
   const btn=document.getElementById('em-btn');if(btn){btn.disabled=true;btn.textContent='Salvando...';}
-  const tam=emTamDe(material),unidade=v('em-unidade')||'un';
-  const somar=!!tam&&unidade==='un'&&Number.isInteger(qtd);
-  const valor=emGestao()?parseFloat(v('em-valor').replace(',','.')):NaN;
-  const reg={data:v('em-data')||hojeKey,hora:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),material,qtd,unidade,
-    fornecedor:v('em-fornecedor')||null,nf:v('em-nf')||null,valor:valor>0?valor:null,obs:v('em-obs')||null,quem:(typeof sbNomeUsuario==='function'&&sbNomeUsuario())||perfilAtual||null,no_estoque:false};
+  const base={data:v('em-data')||hojeKey,hora:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),
+    fornecedor:v('em-fornecedor')||null,nf:v('em-nf')||null,obs:v('em-obs')||null,quem:(typeof sbNomeUsuario==='function'&&sbNomeUsuario())||perfilAtual||null,no_estoque:false};
+  const regs=itens.map(it=>{const val=emGestao()?emNum(it.valor):0;return {...base,material:it.material,qtd:emNum(it.qtd),unidade:it.unidade||'un',valor:val>0?val:null};});
   try{
-    const r=await sbPost('entradas_materiais',[reg]);
-    let salvo=Array.isArray(r)&&r[0]?r[0]:null;
-    if(!salvo){const back=await sbGet('entradas_materiais','?order=id.desc&limit=1');salvo=back&&back[0]||reg;}
-    let falhouEstoque=false;
-    if(somar&&salvo.id){try{await emAplicarEstoque(salvo,tam);}catch(err){console.warn('estoque',err);falhouEstoque=true;}}
-    ['em-material','em-qtd','em-nf','em-valor','em-obs'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
-    emAtualizarDica();
-    toast('✓ Entrada de '+qtd+' '+unidade+' de '+material+' lançada'+(salvo.no_estoque?' e somada no estoque.':falhouEstoque?', mas não somou no estoque. Toque em "Somar no estoque".':'.'));
-    if(reg.data.slice(0,7)===emMesCarregado){emLista=emLista.filter(x=>x.id!==salvo.id);emLista.unshift(salvo);}
+    const r=await sbPost('entradas_materiais',regs);
+    let salvos=Array.isArray(r)&&r.length===regs.length?r:null;
+    if(!salvos){const back=await sbGet('entradas_materiais','?order=id.desc&limit='+regs.length);salvos=back&&back.length===regs.length?back.reverse():regs;}
+    let somados=0,falhou=0;
+    for(const sv of salvos){
+      const tam=emTamDe(sv.material);
+      if(tam&&(sv.unidade||'un')==='un'&&Number.isInteger(Number(sv.qtd))&&sv.id){
+        try{await emAplicarEstoque(sv,tam);somados++;}catch(err){console.warn('estoque',err);falhou++;}
+      }
+    }
+    emItens=[];['em-nf','em-obs'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+    const n=salvos.length;
+    toast('✓ Entrega lançada: '+(n===1?salvos[0].qtd+' '+salvos[0].unidade+' de '+salvos[0].material:n+' itens')+
+      (somados?' · '+somados+' somado'+(somados>1?'s':'')+' no estoque':'')+
+      (falhou?'. Algum item não somou no estoque: toque em "Somar no estoque".':'.'));
+    if(base.data.slice(0,7)===emMesCarregado){const ids=new Set(salvos.map(x=>x.id));emLista=[...salvos.slice().reverse(),...emLista.filter(x=>!ids.has(x.id))];}
     renderEntradas();
   }catch(e){console.warn('entrada material',e);toast('Não consegui salvar. Confira a internet e tente de novo.');}
-  finally{if(btn){btn.disabled=false;btn.textContent='Confirmar entrada';}}
+  finally{if(btn){btn.disabled=false;emAtualizarBotao();}}
 }
 async function emAplicarEstoque(e,tam){
   const q=Math.round(Number(e.qtd));
