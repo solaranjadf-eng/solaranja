@@ -616,7 +616,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-c</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-d</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1061,9 +1061,10 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
         <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Imposto do Mês</div>
         <div style="font-size:15px;font-weight:700;color:var(--red)" id="dash-lucro-pos-imposto">R$ 0</div>
         <div style="font-size:10px;color:var(--text3);margin-top:3px;display:flex;align-items:center;justify-content:center;gap:4px">
-          <input type="number" id="dash-valor-imposto" step="0.01" min="0" placeholder="0,00"
-            style="width:80px;height:20px;font-size:11px;border:1px solid var(--border2);border-radius:3px;padding:0 4px;text-align:center"
-            onchange="recalcularImpostoLucro()">
+          <input type="text" inputmode="decimal" id="dash-valor-imposto" placeholder="0,00" autocomplete="off"
+            style="width:90px;height:22px;font-size:12px;border:1px solid var(--border2);border-radius:3px;padding:0 4px;text-align:center"
+            onchange="recalcularImpostoLucro()" onkeydown="if(event.key==='Enter'){this.blur();}">
+          <span id="dash-imposto-ok" style="color:var(--green);font-weight:700;display:none">✓ salvo</span>
         </div>
       </div>
       <div style="text-align:center;background:var(--green-bg);border-radius:var(--radius);padding:10px;border:1px solid #B8DFC8">
@@ -3812,10 +3813,24 @@ function getMesDashKey(){
   return hojeKey.slice(0,7);
 }
 
+// Aceita o valor do jeito brasileiro: "1.497,03", "1497,03", "R$ 1.497,03" ou "1497.03"
+function lerValorBR(txt){
+  let t=String(txt||'').replace(/[^\d,.\-]/g,'');
+  if(!t) return 0;
+  if(t.includes(',')) t=t.replace(/\./g,'').replace(',','.');
+  else if(/^\d{1,3}(\.\d{3})+$/.test(t)) t=t.replace(/\./g,''); // "1.497" = mil quatrocentos e noventa e sete
+  const n=parseFloat(t);
+  return isFinite(n)&&n>0?Math.round(n*100)/100:0;
+}
+function fmtValorBR(n){return n>0?n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';}
 function recalcularImpostoLucro(){
   if(dashPeriodo==='ano') return; // no modo ano o campo é somente-leitura, soma automática
-  const imposto=parseFloat(document.getElementById('dash-valor-imposto')?.value)||0;
+  const inp=document.getElementById('dash-valor-imposto');
+  const imposto=lerValorBR(inp?.value);
   lsave('slj_valor_imposto_'+getMesDashKey(),imposto);
+  if(inp) inp.value=fmtValorBR(imposto);
+  const ok=document.getElementById('dash-imposto-ok');
+  if(ok){ok.style.display='inline';clearTimeout(ok._t);ok._t=setTimeout(()=>{ok.style.display='none';},2500);}
   const lucro=parseFloat(document.getElementById('dash-lucro-mes')?.dataset.valor)||0;
   const lucroReal=lucro-imposto;
   // Card imposto (vermelho) — mostra o valor do imposto
@@ -4198,16 +4213,16 @@ function renderDash(){
       valorImposto+=load('slj_valor_imposto_'+chave,0);
     }
     // Campo de input fica somente-leitura no modo ano (não faz sentido editar)
-    if(impostoInp){impostoInp.value=valorImposto>0?valorImposto:'';impostoInp.readOnly=true;impostoInp.style.opacity='0.55';impostoInp.title='Soma dos impostos de cada mês do ano';}
+    if(impostoInp){if(document.activeElement!==impostoInp)impostoInp.value=fmtValorBR(valorImposto);impostoInp.readOnly=true;impostoInp.style.opacity='0.55';impostoInp.title='Soma dos impostos de cada mês do ano';}
   } else if(dashPeriodo==='custom'){
     // Período customizado: soma por mês do intervalo
     const v=document.getElementById('dash-data-custom')?.value;
     const chaveM=v?v.slice(0,7):getMesDashKey();
-    valorImposto=load('slj_valor_imposto_'+chaveM, load('slj_valor_imposto',0));
-    if(impostoInp){impostoInp.value=valorImposto>0?valorImposto:'';impostoInp.readOnly=false;impostoInp.style.opacity='1';impostoInp.title='';}
+    valorImposto=load('slj_valor_imposto_'+chaveM,0);
+    if(impostoInp){if(document.activeElement!==impostoInp)impostoInp.value=fmtValorBR(valorImposto);impostoInp.readOnly=false;impostoInp.style.opacity='1';impostoInp.title='';}
   } else {
-    valorImposto=load('slj_valor_imposto_'+mesAtual, load('slj_valor_imposto',0));
-    if(impostoInp){impostoInp.value=valorImposto>0?valorImposto:'';impostoInp.readOnly=false;impostoInp.style.opacity='1';impostoInp.title='';}
+    valorImposto=load('slj_valor_imposto_'+mesAtual,0);
+    if(impostoInp){if(document.activeElement!==impostoInp)impostoInp.value=fmtValorBR(valorImposto);impostoInp.readOnly=false;impostoInp.style.opacity='1';impostoInp.title='';}
   }
   const impostoAtual=valorImposto||0;
   const lucroReal=lucroLiquido-impostoAtual;
