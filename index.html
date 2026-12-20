@@ -616,7 +616,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-e</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-f</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -3218,6 +3218,8 @@ function itemLabelPedido(it,itens){
   return itemLabel(it,sabores.size>1);
 }
 const moeda=v=>'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+// Sacos de laranja: no máximo 1 casa após a vírgula (ex.: 643,3) — v12/20-f
+const fmtSacos=v=>(Math.round((Number(v)||0)*10)/10).toLocaleString('pt-BR',{maximumFractionDigits:1});
 const hoje=new Date();
 // Usar data local (fuso de Brasília UTC-3) — evita virar o dia às 21h no UTC
 const hojeKey=hoje.toLocaleDateString('pt-BR',{year:'numeric',month:'2-digit',day:'2-digit'}).split('/').reverse().join('-');
@@ -4240,7 +4242,7 @@ function renderDash(){
   if(el('dash-lucro-real-sub')) el('dash-lucro-real-sub').textContent=lucroReal>=0?'✓ Lucro':'⚠ Prejuízo';
   // Detalhamento
   if(el('dash-custo-laranja'))     el('dash-custo-laranja').textContent=moeda(gastoLar);
-  if(el('dash-custo-laranja-sub')) el('dash-custo-laranja-sub').textContent=sacosMes+' saco(s)';
+  if(el('dash-custo-laranja-sub')) el('dash-custo-laranja-sub').textContent=fmtSacos(sacosMes)+' saco(s)';
   // Garrafas e Adesivos — custo unitário de produção × qtd vendida no mês
   const gastoGarrafas=TAMS.reduce((s,t)=>{
     const c=custos[t]||{embalagem:0};
@@ -4677,7 +4679,7 @@ function renderLaranjas(){
   const gastoMes=doFiltro.reduce((s,c)=>s+(c.total||0),0);
   const preçoMed=sacosTotal>0?gastoMes/sacosTotal:0; // inclui sacos de bonificação
   const sm=document.getElementById('lar-sacos-mes');
-  if(sm) sm.textContent=sacosTotal;
+  if(sm) sm.textContent=fmtSacos(sacosTotal);
   const gm=document.getElementById('lar-gasto-mes');if(gm)gm.textContent=moeda(gastoMes);
   {
     const pagoV=doFiltro.reduce((t,x)=>t+Math.min(x.total||0,x.pago?(x.total||0):(x.valorPago||0)),0);
@@ -4691,14 +4693,14 @@ function renderLaranjas(){
     _s('lar-falta-pagar-sub',abertas?abertas+(abertas===1?' compra em aberto':' compras em aberto'):'Tudo pago');
   }
   const pm=document.getElementById('lar-preço-med');if(pm)pm.textContent=moeda(preçoMed);
-  const km=document.getElementById('lar-kg-mes');if(km)km.textContent=(sacosTotal*20)+' kg';
-  const sp=document.getElementById('lar-sacos-pagos');if(sp)sp.textContent=sacosPagos;
+  const km=document.getElementById('lar-kg-mes');if(km)km.textContent=fmtSacos(sacosTotal*20)+' kg';
+  const sp=document.getElementById('lar-sacos-pagos');if(sp)sp.textContent=fmtSacos(sacosPagos);
   const spSub=document.getElementById('lar-sacos-pagos-sub');if(spSub)spSub.textContent=sacosPagos>0?moeda(gastoMes):'';
-  const sb=document.getElementById('lar-sacos-bonif');if(sb)sb.textContent=sacosBonif;
+  const sb=document.getElementById('lar-sacos-bonif');if(sb)sb.textContent=fmtSacos(sacosBonif);
   const sbSub=document.getElementById('lar-sacos-bonif-sub');if(sbSub)sbSub.textContent=sacosBonif>0?(sacosBonif*100/Math.max(sacosPagos,1)).toFixed(0)+'% dos pagos':'';
   const economizado=doFiltro.reduce((s,c)=>s+((c.bonif||0)*(c.preco||0)),0);
   const eco=document.getElementById('lar-economizado');if(eco)eco.textContent=moeda(economizado);
-  const ecoSub=document.getElementById('lar-economizado-sub');if(ecoSub)ecoSub.textContent=sacosBonif>0?sacosBonif+' saco(s) bonificado(s)':'Nenhuma bonificação no período';
+  const ecoSub=document.getElementById('lar-economizado-sub');if(ecoSub)ecoSub.textContent=sacosBonif>0?fmtSacos(sacosBonif)+' saco(s) bonificado(s)':'Nenhuma bonificação no período';
   // Litros de suco: produção estimada (compra + bonificação) x vendido
   {
     const rend=larRend();
@@ -4775,13 +4777,13 @@ function renderLaranjas(){
           ?`<span style="background:var(--green-bg);color:var(--green);font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;text-transform:uppercase">✅ Conferida</span>`
           :`<span style="background:#FEE2E2;color:#B91C1C;font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;text-transform:uppercase">🔎 Aguardando conferência</span>`;
         const confInfo=(c.qtdNota!=null||c.qtdGalpao!=null)
-          ?`<div style="font-size:11px;margin-top:3px;${_div?'color:#B91C1C;font-weight:700':'color:var(--text3)'}">Nota: ${c.qtdNota??'—'} · Galpão: ${c.qtdGalpao??'—'}${_div?' ⚠ diferença de '+Math.abs(c.qtdNota-c.qtdGalpao)+' saco(s)':''}</div>`:'';
+          ?`<div style="font-size:11px;margin-top:3px;${_div?'color:#B91C1C;font-weight:700':'color:var(--text3)'}">Nota: ${c.qtdNota!=null?fmtSacos(c.qtdNota):'—'} · Galpão: ${c.qtdGalpao!=null?fmtSacos(c.qtdGalpao):'—'}${_div?' ⚠ diferença de '+fmtSacos(Math.abs(c.qtdNota-c.qtdGalpao))+' saco(s)':''}</div>`:'';
         const btnConf=`<button onclick="toggleConferidoLaranja('${c.id}')" style="font-size:11px;color:${c.conferido?'var(--text3)':'#065F46'};background:${c.conferido?'none':'#D1FAE5'};border:1px solid var(--border);border-radius:3px;padding:2px 8px;cursor:pointer;font-weight:700">${c.conferido?'Desmarcar conf.':'✅ Conferir'}</button>`;
         return`<div class="card" style="margin-bottom:7px${c.pago?';background:var(--green-bg);border:1.5px solid var(--green)':''}">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px 10px;flex-wrap:wrap">
             <div style="flex:1;min-width:0">
               <div style="font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap">${forn?forn.nome:'—'} ${c.nf?`<span style="background:#1F2937;color:#fff;font-size:13px;font-weight:800;padding:2px 10px;border-radius:6px;letter-spacing:.02em">🧾 NF ${String(c.nf).replace(/[<>&"]/g,'')}</span>`:''} ${pagoBadge} ${confBadge}</div>
-              <div style="font-size:11px;color:var(--text3);margin-top:2px">${c.qtd} saco(s) pago${c.bonif?' + <span style="color:var(--green);font-weight:600">'+c.bonif+' bonificação</span> = '+(c.qtdTotal||c.qtd)+' recebidos':''} · ${moeda(c.preco)}/saco · ${c.data?new Date(c.data+'T12:00:00').toLocaleDateString('pt-BR'):'—'}</div>
+              <div style="font-size:11px;color:var(--text3);margin-top:2px">${fmtSacos(c.qtd)} saco(s) pago${c.bonif?' + <span style="color:var(--green);font-weight:600">'+fmtSacos(c.bonif)+' bonificação</span> = '+fmtSacos(c.qtdTotal||c.qtd)+' recebidos':''} · ${moeda(c.preco)}/saco · ${c.data?new Date(c.data+'T12:00:00').toLocaleDateString('pt-BR'):'—'}</div>
               ${confInfo}
               ${c.obs?`<div style="font-size:11px;color:var(--text3);font-style:italic">${c.obs}</div>`:''}
               ${parcial?`<div style="font-size:11px;color:#1D4ED8;margin-top:3px">Pago: ${moeda(valorPago)} · Falta: <strong style="color:var(--red)">${moeda(falta)}</strong></div>`:''}
@@ -4850,10 +4852,10 @@ function atualizarTotalLar(){
     const bEl=document.getElementById('lar-total-bonif');
     const rEl=document.getElementById('lar-total-recebido');
     if(vEl) vEl.textContent=moeda(qtd*preço);
-    if(kEl) kEl.textContent=(totalRecebido*20)+' kg';
-    if(qEl) qEl.textContent=qtd+' sacos';
-    if(bEl) bEl.textContent='+ '+bonif+' sacos grátis';
-    if(rEl) rEl.textContent=totalRecebido+' sacos';
+    if(kEl) kEl.textContent=fmtSacos(totalRecebido*20)+' kg';
+    if(qEl) qEl.textContent=fmtSacos(qtd)+' sacos';
+    if(bEl) bEl.textContent='+ '+fmtSacos(bonif)+' sacos grátis';
+    if(rEl) rEl.textContent=fmtSacos(totalRecebido)+' sacos';
   }else{prev.style.display='none';}
 }
 
