@@ -616,7 +616,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-d</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-e</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2337,6 +2337,12 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
         <div style="font-size:10px;opacity:.8;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Compras ativas</div>
         <div style="font-size:18px;font-weight:700" id="cc-qtd-ativas">0</div>
       </div>
+    </div>
+
+    <!-- Total das parcelas por mês -->
+    <div class="card" style="margin-bottom:16px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px">📅 Parcelas por mês</div>
+      <div id="cc-por-mes"></div>
     </div>
 
     <!-- Form nova compra -->
@@ -12040,6 +12046,7 @@ function renderComprasCartao(){
   const taEl=document.getElementById('cc-total-aberto');if(taEl)taEl.textContent=moeda(totalAberto);
   const pmEl=document.getElementById('cc-parcelas-mes');if(pmEl)pmEl.textContent=moeda(parcelasMes);
   const qaEl=document.getElementById('cc-qtd-ativas');if(qaEl)qaEl.textContent=ativas;
+  renderCCPorMes(mesAtualCC);
 
   if(!comprasCartao.length){el.innerHTML='<p style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center">Nenhuma compra parcelada cadastrada.</p>';return;}
   el.style.display='grid';
@@ -12085,6 +12092,34 @@ function renderComprasCartao(){
       +'<div style="margin-top:8px">'+linhasParcelas+'</div>'
       +'</div>';
   }).join('');
+}
+
+// Total das parcelas de cada mês (mês atual, próximos e atrasados)
+function renderCCPorMes(mesAtualCC){
+  const box=document.getElementById('cc-por-mes');if(!box)return;
+  const por={};let atrasado=0;
+  comprasCartao.forEach(c=>(c.parcelas||[]).forEach(p=>{
+    if(!p.mes)return;
+    if(p.mes<mesAtualCC){if(!p.pago)atrasado+=p.valor||0;return;}
+    const m=por[p.mes]||(por[p.mes]={total:0,pago:0,qtd:0});
+    m.total+=p.valor||0;m.qtd++;if(p.pago)m.pago+=p.valor||0;
+  }));
+  const meses=Object.keys(por).sort();
+  if(!meses.length&&!atrasado){box.innerHTML='<p style="color:var(--text3);font-size:12px;margin:0">Nenhuma parcela a pagar.</p>';return;}
+  const nomes=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  const lbl=k=>{const [y,m]=k.split('-');return nomes[parseInt(m)-1]+'/'+y.slice(2);};
+  const cel=(tit,val,sub,cor,borda)=>'<div style="flex:0 0 auto;min-width:108px;background:var(--bg2);border-radius:var(--radius-sm);padding:8px 10px;border:2px solid '+(borda||'transparent')+'">'
+    +'<div style="font-size:11px;font-weight:700;color:'+cor+';text-transform:uppercase">'+tit+'</div>'
+    +'<div style="font-size:15px;font-weight:700;color:var(--text)">'+moeda(val)+'</div>'
+    +'<div style="font-size:10px;color:var(--text3)">'+sub+'</div></div>';
+  let h='';
+  if(atrasado>0)h+=cel('Atrasado',atrasado,'meses anteriores','var(--red)','var(--red)');
+  meses.forEach(k=>{
+    const m=por[k],ab=m.total-m.pago,atual=k===mesAtualCC;
+    const sub=m.qtd+' parcela'+(m.qtd>1?'s':'')+(m.pago>0?(ab>0.004?' · falta '+moeda(ab):' · tudo pago'):'');
+    h+=cel((atual?'Este mês · ':'')+lbl(k),m.total,sub,atual?'var(--orange)':'var(--text2)',atual?'var(--orange)':'');
+  });
+  box.innerHTML='<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">'+h+'</div>';
 }
 
 // ── BOLETOS ──────────────────────────────────────────────────────────────────
