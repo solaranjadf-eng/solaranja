@@ -560,7 +560,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <span style="font-size:20px">🚚</span> Entrar como Entregador
   </button>
   <button type="button" id="login-estoquista" class="login-btn login-btn-entregador" onclick="entrarEstoquistaBotao()" style="display:flex;width:100%;max-width:320px;margin-top:10px">
-    <span style="font-size:20px">📦</span> Entrada de Materiais
+    <span style="font-size:20px">📦</span> Recebimento
   </button>
 </div>
 
@@ -10150,7 +10150,7 @@ function aplicarPerfil(perfil){
       b.style.display=(b.getAttribute('onclick')||'').includes("'entradas'")?'':'none';
     });
     document.querySelectorAll('.sidebar-section-lbl').forEach(s=>s.style.display='none');
-    document.querySelectorAll('#perfil-badge,#perfil-badge-mobile').forEach(el=>{el.textContent='Estoque 📦';});
+    document.querySelectorAll('#perfil-badge,#perfil-badge-mobile').forEach(el=>{el.textContent='Recebimento 📦';});
   }else{
     document.querySelectorAll('#perfil-badge,#perfil-badge-mobile').forEach(el=>{el.textContent='Admin';});
   }
@@ -10250,10 +10250,10 @@ function iniciarSistemaEstoquista(){
   document.getElementById('loading')?.classList.add('hidden');
   setTab('entradas');
 }
-// Botão "Entrada de Materiais" da tela de login: entra com o usuário "estoque" pedindo só a senha.
+// Botão "Recebimento" da tela de login: entra com o usuário "estoque" pedindo só a senha.
 async function entrarEstoquistaBotao(){
   const msg=document.getElementById('login-msg');
-  const senha=prompt('Senha da entrada de materiais (pergunte ao Xavier):');
+  const senha=prompt('Senha do Recebimento (pergunte ao Xavier):');
   if(!senha)return;
   msg.style.display='none';
   try{
