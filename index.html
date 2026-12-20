@@ -481,6 +481,19 @@ label{color:var(--text3);font-weight:800}
 #dash-saudacao{font-family:'Baloo 2',sans-serif;color:var(--verde)!important;font-size:30px!important;font-weight:800!important;line-height:1.1}
 .sidebar-logo{flex-wrap:wrap}
 @media(min-width:769px){#app-versao{display:block;width:100%;margin:2px 0 0 2px!important}}
+/* Celular: abas numa linha inteira; logo + Senha/Sair na linha de cima (v12/20-b) */
+@media(max-width:768px){
+  .sidebar{flex-wrap:wrap}
+  .sidebar-header{order:1;height:48px;padding:0 4px 0 12px!important;border-right:none!important;flex-shrink:1;min-width:0}
+  .sidebar-logo{flex-wrap:nowrap!important;gap:4px}
+  .sidebar-logo-img{height:26px}
+  #app-versao{font-size:9px!important;margin-left:2px!important}
+  .sidebar-footer{order:2;margin-left:auto;height:48px;padding:0 10px 0 0!important;border-left:none!important;gap:6px}
+  .sidebar-footer #perfil-badge{display:none}
+  .sidebar-footer .btn-sair{height:30px;padding:0 12px;font-size:12px}
+  .sidebar-nav{order:3;flex:0 0 100%;width:100%;height:46px;justify-content:flex-start;gap:2px;padding:0 6px;border-top:1px solid rgba(255,249,239,.12)}
+  .sidebar-item{flex:none;height:34px;padding:0 12px!important}
+}
 /* títulos dos cartões */
 .card div[style^="font-size:13px;font-weight:700;color:var(--text)"],.card div[style^="font-size:14px;font-weight:700"],.card strong[style^="font-size:15px"]{font-family:'Baloo 2',sans-serif;font-size:18px!important;font-weight:700!important;color:var(--verde)!important;line-height:1.2}
 
@@ -603,7 +616,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-a</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-b</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
