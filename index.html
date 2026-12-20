@@ -616,7 +616,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-b</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-c</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -10075,6 +10075,7 @@ function alterarSenhaGerente(){
 
 function abrirTrocaSenha(){
   if(typeof sbPapel==='function'&&sbPapel()==='entregador'){alert('O código do entregador só é trocado pelo Xavier.');return;}
+  if(typeof sbPapel==='function'&&sbPapel()==='estoquista'){alert('A senha do Recebimento só é trocada pelo Xavier.');return;}
   ['senha-erro-alt','senha-ok-alt'].forEach(id=>document.getElementById(id).style.display='none');
   document.getElementById('troca-senha').style.display='flex';
   setTimeout(()=>document.getElementById('senha-nova').focus(),50);
