@@ -559,6 +559,9 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
   <button type="button" id="login-entregador" class="login-btn login-btn-entregador" onclick="entrarEntregadorSalvo()" style="display:none;width:100%;max-width:320px;margin-top:14px">
     <span style="font-size:20px">🚚</span> Entrar como Entregador
   </button>
+  <button type="button" id="login-estoquista" class="login-btn login-btn-entregador" onclick="entrarEstoquistaBotao()" style="display:flex;width:100%;max-width:320px;margin-top:10px">
+    <span style="font-size:20px">📦</span> Entrada de Materiais
+  </button>
 </div>
 
 <!-- MODAL SENHA ADMIN -->
@@ -600,7 +603,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/18-d</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -621,6 +624,10 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <button class="sidebar-item" onclick="setTab('rota')">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 1 8 8c0 5.4-8 14-8 14S4 15.4 4 10a8 8 0 0 1 8-8z"/></svg>
       <span>Rota</span>
+    </button>
+    <button class="sidebar-item" onclick="setTab('entradas')">
+      <svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M12 13v8M3 8l9 5 9-5"/><path d="M16 5.5l-9 5"/></svg>
+      <span>Entrada de Materiais</span>
     </button>
     <button class="sidebar-item" onclick="setTab('producao')">
       <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
@@ -734,6 +741,10 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <button class="mobile-tab" onclick="setTab('rota')">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 1 8 8c0 5.4-8 14-8 14S4 15.4 4 10a8 8 0 0 1 8-8z"/></svg>
       Rota
+    </button>
+    <button class="mobile-tab" onclick="setTab('entradas')">
+      <svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M12 13v8M3 8l9 5 9-5"/><path d="M16 5.5l-9 5"/></svg>
+      Entradas
     </button>
     <button class="mobile-tab" onclick="setTab('producao')">
       <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
@@ -1238,6 +1249,38 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
   </div>
   <p class="sec-label" id="dia-sec-label">Pedidos confirmados</p>
   <div id="pedidos-list"></div>
+</main>
+
+<!-- ENTRADA DE MATERIAIS (o que chega na loja) -->
+<main class="page" id="page-entradas">
+  <div class="card">
+    <div class="card-title">Lançar entrada de material</div>
+    <div class="action-row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
+      <div class="form-group" style="flex:2;min-width:160px;margin:0"><label>Material</label>
+        <input type="text" id="em-material" list="em-materiais" placeholder="Ex: Garrafa 300 ml, Tampa, Laranja" autocomplete="off" oninput="emAtualizarDica()" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)">
+        <datalist id="em-materiais"></datalist>
+      </div>
+      <div class="form-group" style="flex:1;min-width:80px;margin:0"><label>Quantidade</label><input type="number" id="em-qtd" min="0" step="any" inputmode="decimal" placeholder="0" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
+      <div class="form-group" style="flex:1;min-width:90px;margin:0"><label>Unidade</label>
+        <select id="em-unidade" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"><option>un</option><option>cx</option><option>pct</option><option>fardo</option><option>kg</option><option>saco</option><option>L</option><option>rolo</option></select>
+      </div>
+    </div>
+    <div class="action-row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
+      <div class="form-group" style="flex:2;min-width:140px;margin:0"><label>Fornecedor</label><input type="text" id="em-fornecedor" list="em-fornecedores" placeholder="Quem entregou" autocomplete="off" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"><datalist id="em-fornecedores"></datalist></div>
+      <div class="form-group" style="flex:1;min-width:90px;margin:0"><label>Nº da nota</label><input type="text" id="em-nf" placeholder="Opcional" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
+      <div class="form-group em-so-gestao" style="flex:1;min-width:90px;margin:0"><label>Valor (R$)</label><input type="number" id="em-valor" min="0" step="0.01" inputmode="decimal" placeholder="Opcional" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
+      <div class="form-group" style="flex:1;min-width:120px;margin:0"><label>Data</label><input type="date" id="em-data" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
+    </div>
+    <div class="form-group" style="margin:0 0 10px"><label>Observação</label><input type="text" id="em-obs" placeholder="Ex: 2 caixas amassadas" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
+    <div id="em-dica" style="display:none;font-size:12px;color:var(--green);background:var(--green-bg);border-radius:var(--radius-sm);padding:7px 10px;margin-bottom:10px"></div>
+    <button class="btn btn-primary btn-full" id="em-btn" onclick="emLancar()">Confirmar entrada</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 8px">
+    <p class="sec-label" style="margin:0;flex:1">Entradas lançadas</p>
+    <input type="month" id="em-mes" onchange="emCarregar()" style="height:30px;font-size:12px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 6px">
+  </div>
+  <div id="em-resumo" style="font-size:12px;color:var(--text3);margin-bottom:8px"></div>
+  <div class="card" style="padding:8px 14px"><div id="em-lista"></div></div>
 </main>
 
 <!-- ROTA -->
@@ -3611,10 +3654,11 @@ async function sincronizar(){
 function mapPedido(p){return{id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,tel:p.tel||'',hora:p.hora,obs:p.obs,itens:p.itens||[],itensTroca:p.itens_troca||[],total:p.total,precos:p.precos||{},entregue:p.entregue||false,horaEntrega:p.hora_entrega,data:p.data,pago:p.pago||false,pagoAuto:!!p.pago_auto,foto:p.foto||null,numeroPedido:p.numero_pedido||null,troca:p.troca||false,parceria:p.parceria||false,brinde:p.brinde||false,localEntrega:p.local_entrega||''};}
 
 // ── TABS ───────────────────────────────────────────────────────────────────
-const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
+const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
 
 function setTab(t){
   if(perfilAtual==='entregador')t='rota';
+  else if(perfilAtual==='estoquista')t='entradas';
   else if(perfilAtual==='gerente'&&typeof ABAS_GERENTE_TABS!=='undefined'&&!ABAS_GERENTE_TABS.includes(t))t='pedido';
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.sidebar-item').forEach(b=>b.classList.remove('active'));
@@ -3636,6 +3680,7 @@ function setTab(t){
   if(t==='dash')     {_atualizarLabelMes();renderDash();}
   if(t==='dia')      {renderDia();fecharModal('edit');}
   if(t==='rota')     renderRota();
+  if(t==='entradas') renderEntradas();
   if(t==='resumo')   {renderResumo();atualizarMeta();}
   if(t==='producao') {renderProducao();try{renderBlingConfigTabela();}catch(e){}}
   if(t==='financeiro'){
@@ -7765,6 +7810,128 @@ function renderMovimentos(){
   }).join('');
 }
 
+// ── ENTRADA DE MATERIAIS ───────────────────────────────────────────────────
+// O que chega na loja (garrafas, tampas, laranja, rótulos...). Fica na tabela entradas_materiais.
+// Quem lança é o funcionário do estoque (perfil "estoquista", botão na tela de login) ou admin/gerente.
+// Se o material é uma das embalagens do Estoque (em unidades), soma direto no saldo.
+let emLista=[],emMesCarregado='';
+const EM_SUGESTOES=['Garrafa 200 ml','Garrafa 300 ml','Garrafa 500 ml','Garrafa 1 L','Galão 5 L','Copo 200ml','Tampa','Rótulo / adesivo','Laranja','Limão','Açúcar','Gelo','Saco plástico','Caixa de papelão','Material de limpeza'];
+function emEsc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function emGestao(){return perfilAtual==='admin'||perfilAtual==='gerente';}
+// "Garrafa 300 ml" -> '300ml'; só reconhece as embalagens do Estoque
+function emTamDe(mat){
+  const m=String(mat||'').toLowerCase().replace(/\s+/g,' ');
+  if(/copo/.test(m)&&/200/.test(m))return 'copo200ml';
+  if(!/garraf|gal[aã]o|embalag|pet|frasco/.test(m))return null;
+  if(/\b5 ?l\b|5 ?litro/.test(m))return '5L';
+  if(/\b1 ?l\b|1 ?litro|1000 ?ml/.test(m))return '1L';
+  for(const t of ['500ml','300ml','200ml']){const n=t.replace('ml','');if(new RegExp('\\b'+n+' ?ml\\b|\\b'+n+'\\b').test(m))return t;}
+  return null;
+}
+function emAtualizarDica(){
+  const d=document.getElementById('em-dica');if(!d)return;
+  const tam=emTamDe(document.getElementById('em-material').value);
+  if(!tam){d.style.display='none';return;}
+  d.style.display='';
+  d.textContent='Esta embalagem também entra no Estoque ('+TL[tam]+'). Lance em unidades (un) para somar no saldo.';
+}
+function renderEntradas(){
+  const dt=document.getElementById('em-data');if(dt&&!dt.value)dt.value=hojeKey;
+  const mes=document.getElementById('em-mes');if(mes&&!mes.value)mes.value=hojeKey.slice(0,7);
+  document.querySelectorAll('#page-entradas .em-so-gestao').forEach(e=>e.style.display=emGestao()?'':'none');
+  const dl=document.getElementById('em-materiais');
+  if(dl){const usados=[...new Set(emLista.map(e=>e.material))];dl.innerHTML=[...new Set([...EM_SUGESTOES,...usados])].map(m=>`<option value="${emEsc(m)}">`).join('');}
+  const df=document.getElementById('em-fornecedores');
+  if(df)df.innerHTML=[...new Set(emLista.map(e=>e.fornecedor).filter(Boolean))].map(m=>`<option value="${emEsc(m)}">`).join('');
+  emRenderLista();
+  if(emMesCarregado!==(mes&&mes.value))emCarregar();
+}
+async function emCarregar(){
+  const mes=(document.getElementById('em-mes')||{}).value||hojeKey.slice(0,7);
+  const [a,m]=mes.split('-').map(Number);const prox=m===12?(a+1)+'-01':a+'-'+String(m+1).padStart(2,'0');
+  emMesCarregado=mes;
+  try{
+    emLista=await sbGetAll('entradas_materiais','?data=gte.'+mes+'-01&data=lt.'+prox+'-01&order=data.desc,id.desc')||[];
+  }catch(e){emLista=[];const l=document.getElementById('em-lista');if(l)l.innerHTML='<div style="font-size:13px;color:var(--red);text-align:center;padding:12px">Não consegui carregar as entradas. Confira a internet.</div>';return;}
+  renderEntradas();
+}
+function emRenderLista(){
+  const el=document.getElementById('em-lista');if(!el)return;
+  const res=document.getElementById('em-resumo');
+  if(res){const tot=emLista.reduce((s,e)=>s+(Number(e.valor)||0),0);res.textContent=emLista.length?emLista.length+' entrada'+(emLista.length>1?'s':'')+' no mês'+(emGestao()&&tot>0?' · '+moeda(tot):''):'';}
+  if(!emLista.length){el.innerHTML='<div style="font-size:13px;color:var(--text3);text-align:center;padding:12px">Nenhuma entrada lançada neste mês.</div>';return;}
+  const gest=emGestao();
+  el.innerHTML=emLista.map(e=>{
+    const tam=emTamDe(e.material);
+    const q=Number(e.qtd);const qtxt=(Number.isInteger(q)?q:q.toLocaleString('pt-BR'))+' '+(e.unidade||'');
+    const det=[e.fornecedor,e.nf?'NF '+e.nf:'',e.obs,e.quem?'por '+e.quem:''].filter(Boolean).map(emEsc).join(' · ');
+    const est=tam?(e.no_estoque?`<span style="font-size:10px;color:var(--green);font-weight:700">✓ no estoque</span>`:((e.unidade||'un')==='un'?`<button class="btn btn-outline" style="height:26px;padding:0 8px;font-size:11px" onclick="emSomarEstoque(${e.id})">Somar no estoque</button>`:'')):'';
+    return`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:600;color:var(--text)">${emEsc(e.material)} <span style="color:var(--green);font-weight:700">+${emEsc(qtxt)}</span></div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px">${e.data?new Date(e.data+'T12:00:00').toLocaleDateString('pt-BR'):''} ${emEsc(e.hora||'')}${det?' · '+det:''}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+        ${est}
+        ${gest&&Number(e.valor)>0?`<span style="font-size:13px;font-weight:700">${moeda(Number(e.valor))}</span>`:''}
+        ${gest?`<button onclick="emExcluir(${e.id})" title="Excluir" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);border-radius:3px;padding:2px 8px;font-size:11px;cursor:pointer">✕</button>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+async function emLancar(){
+  const v=id=>(document.getElementById(id)?.value||'').trim();
+  const material=v('em-material'),qtd=parseFloat(v('em-qtd').replace(',','.'));
+  if(!material){toast('Diga qual material chegou.');return;}
+  if(!(qtd>0)){toast('Informe a quantidade.');return;}
+  const btn=document.getElementById('em-btn');if(btn){btn.disabled=true;btn.textContent='Salvando...';}
+  const tam=emTamDe(material),unidade=v('em-unidade')||'un';
+  const somar=!!tam&&unidade==='un'&&Number.isInteger(qtd);
+  const valor=emGestao()?parseFloat(v('em-valor').replace(',','.')):NaN;
+  const reg={data:v('em-data')||hojeKey,hora:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),material,qtd,unidade,
+    fornecedor:v('em-fornecedor')||null,nf:v('em-nf')||null,valor:valor>0?valor:null,obs:v('em-obs')||null,quem:(typeof sbNomeUsuario==='function'&&sbNomeUsuario())||perfilAtual||null,no_estoque:false};
+  try{
+    const r=await sbPost('entradas_materiais',[reg]);
+    let salvo=Array.isArray(r)&&r[0]?r[0]:null;
+    if(!salvo){const back=await sbGet('entradas_materiais','?order=id.desc&limit=1');salvo=back&&back[0]||reg;}
+    let falhouEstoque=false;
+    if(somar&&salvo.id){try{await emAplicarEstoque(salvo,tam);}catch(err){console.warn('estoque',err);falhouEstoque=true;}}
+    ['em-material','em-qtd','em-nf','em-valor','em-obs'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+    emAtualizarDica();
+    toast('✓ Entrada de '+qtd+' '+unidade+' de '+material+' lançada'+(salvo.no_estoque?' e somada no estoque.':falhouEstoque?', mas não somou no estoque. Toque em "Somar no estoque".':'.'));
+    if(reg.data.slice(0,7)===emMesCarregado){emLista=emLista.filter(x=>x.id!==salvo.id);emLista.unshift(salvo);}
+    renderEntradas();
+  }catch(e){console.warn('entrada material',e);toast('Não consegui salvar. Confira a internet e tente de novo.');}
+  finally{if(btn){btn.disabled=false;btn.textContent='Confirmar entrada';}}
+}
+async function emAplicarEstoque(e,tam){
+  const q=Math.round(Number(e.qtd));
+  const atual=await sbGet('estoque','?tam=eq.'+encodeURIComponent(tam)).catch(()=>null);
+  if(atual&&atual[0])estoque[tam]=Number(atual[0].qty)||0;
+  estoque[tam]=(estoque[tam]||0)+q;
+  await sbUps('estoque',[{tam,qty:estoque[tam]}]);
+  const obs='Entrada de material'+(e.fornecedor?' — '+e.fornecedor:'');
+  await sbPost('movimentos',[{tipo:'entrada',tam,qtd:q,obs,data:e.data,hora:e.hora}]);
+  movimentos.unshift({tipo:'entrada',tam,qtd:q,obs,data:e.data,hora:e.hora});
+  await sbPatch('entradas_materiais','?id=eq.'+e.id,{no_estoque:true});
+  e.no_estoque=true;
+  try{verificarAlertasEstoque();}catch(_){}
+}
+async function emSomarEstoque(id){
+  const e=emLista.find(x=>x.id===id);if(!e||e.no_estoque)return;
+  const tam=emTamDe(e.material);if(!tam)return;
+  if(e.unidade&&e.unidade!=='un'){toast('Essa entrada não está em unidades. Ajuste o estoque na aba Estoque.');return;}
+  try{await emAplicarEstoque(e,tam);toast('✓ '+Math.round(Number(e.qtd))+' un. de '+TL[tam]+' somadas no estoque.');}
+  catch(err){toast('Não consegui somar no estoque. Tente de novo.');}
+  emRenderLista();
+}
+async function emExcluir(id){
+  const e=emLista.find(x=>x.id===id);if(!e)return;
+  if(!confirm('Excluir a entrada de '+e.material+'?'+(e.no_estoque?'\n\nO estoque não volta sozinho: ajuste na aba Estoque se precisar.':'')))return;
+  try{await sbDel('entradas_materiais','?id=eq.'+id);emLista=emLista.filter(x=>x.id!==id);emRenderLista();toast('Entrada excluída.');}
+  catch(err){toast('Não consegui excluir. Tente de novo.');}
+}
+
 function setProdSabor(s){
   _prodSaborAtual=s;
   document.querySelectorAll('#prod-sabor-sel button').forEach(b=>{
@@ -9951,7 +10118,7 @@ function verificarSenhaGerente(){
   }
 }
 
-const ABAS_GERENTE_TABS=['dash','pedido','dia','rota','producao','clientes','orcamento','notas','compras'];
+const ABAS_GERENTE_TABS=['dash','pedido','dia','rota','entradas','producao','clientes','orcamento','notas','compras'];
 
 function aplicarPerfil(perfil){
   // Restaurar todas as abas primeiro
@@ -9978,6 +10145,12 @@ function aplicarPerfil(perfil){
     });
     document.querySelectorAll('.sidebar-section-lbl').forEach(s=>s.style.display='none');
     document.querySelectorAll('#perfil-badge,#perfil-badge-mobile').forEach(el=>{el.textContent='Entregador 🚚';});
+  }else if(perfil==='estoquista'){
+    document.querySelectorAll('.sidebar-item,.mobile-tab').forEach(b=>{
+      b.style.display=(b.getAttribute('onclick')||'').includes("'entradas'")?'':'none';
+    });
+    document.querySelectorAll('.sidebar-section-lbl').forEach(s=>s.style.display='none');
+    document.querySelectorAll('#perfil-badge,#perfil-badge-mobile').forEach(el=>{el.textContent='Estoque 📦';});
   }else{
     document.querySelectorAll('#perfil-badge,#perfil-badge-mobile').forEach(el=>{el.textContent='Admin';});
   }
@@ -10032,6 +10205,7 @@ function entrarPeloPapel(){
   if(p==='admin'){entrarAdmin();return true;}
   if(p==='gerente'){entrarGerente();return true;}
   if(p==='entregador'){entrarEntregador();return true;}
+  if(p==='estoquista'){entrarEstoquista();return true;}
   return false;
 }
 
@@ -10061,6 +10235,31 @@ function entrarEntregador(){
   aplicarPerfil('entregador');
   registrarLog('entregador');
   iniciarSistemaEntregador();
+}
+
+// Funcionário que recebe material na loja: só vê a aba Entrada de Materiais, e o que lança vai direto pro estoque.
+function entrarEstoquista(){
+  perfilAtual='estoquista';
+  localStorage.setItem('slj_perfil_sessao','estoquista');
+  document.getElementById('login-screen').classList.add('hidden');
+  aplicarPerfil('estoquista');
+  registrarLog('estoquista');
+  iniciarSistemaEstoquista();
+}
+function iniciarSistemaEstoquista(){
+  document.getElementById('loading')?.classList.add('hidden');
+  setTab('entradas');
+}
+// Botão "Entrada de Materiais" da tela de login: entra com o usuário "estoque" pedindo só a senha.
+async function entrarEstoquistaBotao(){
+  const msg=document.getElementById('login-msg');
+  const senha=prompt('Senha da entrada de materiais (pergunte ao Xavier):');
+  if(!senha)return;
+  msg.style.display='none';
+  try{
+    await sbAuth('password',{email:'estoque@'+DOMINIO_USUARIO,password:senha});
+    if(!entrarPeloPapel()){sbSair(false);msg.textContent='Este acesso ainda não está liberado. Fale com o Xavier.';msg.style.display='block';}
+  }catch(e){msg.textContent=e.status===400?'Senha errada. Confira e tente de novo.':'Não consegui entrar: '+(e.message||e);msg.style.display='block';}
 }
 
 function fazerLogout(){
@@ -10338,6 +10537,11 @@ async function sincronizarRapido(){
     document.getElementById('login-screen').classList.add('hidden');
     aplicarPerfil('entregador');
     iniciarSistemaEntregador();
+  } else if(sessao==='estoquista'){
+    perfilAtual='estoquista';
+    document.getElementById('login-screen').classList.add('hidden');
+    aplicarPerfil('estoquista');
+    iniciarSistemaEstoquista();
   }
   // else: mostrar tela de login (padrão)
 })();
