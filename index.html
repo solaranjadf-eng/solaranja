@@ -616,7 +616,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-h</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-i</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1292,6 +1292,14 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     </div>
     <div id="em-itens"></div>
     <div id="em-dica" style="display:none;font-size:12px;color:var(--green);background:var(--green-bg);border-radius:var(--radius-sm);padding:7px 10px;margin:10px 0 0"></div>
+    <div style="margin:10px 0 0">
+      <input type="file" id="em-foto-input" accept="image/*" capture="environment" style="display:none" onchange="emFotoSelecionada(this)">
+      <button type="button" class="btn btn-outline btn-full" id="em-foto-btn" onclick="document.getElementById('em-foto-input').click()">📷 Tirar foto da nota (opcional)</button>
+      <div id="em-foto-box" style="display:none;position:relative;margin-top:8px">
+        <img id="em-foto-prev" style="width:100%;max-height:220px;object-fit:contain;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg2)">
+        <button type="button" onclick="emTirarFoto()" style="position:absolute;top:6px;right:6px;background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);border-radius:var(--radius-sm);padding:4px 10px;font-size:12px;cursor:pointer">✕ Tirar foto</button>
+      </div>
+    </div>
     <div class="form-group" style="margin:10px 0"><label>Observação</label><input type="text" id="em-obs" placeholder="Ex: 2 caixas amassadas" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
     <button class="btn btn-primary btn-full" id="em-btn" onclick="emLancar()" style="height:48px;font-size:15px">Confirmar entrega</button>
   </div>
@@ -5829,6 +5837,7 @@ async function verFotoEntrega(pedidoId){
       }
     }catch(e){toast('Erro ao buscar foto.');return;}
   }
+  document.querySelector('#modal-ver-foto .modal-title').textContent='📷 Comprovante de Entrega';
   document.getElementById('ver-foto-nome').textContent=ped.clienteNome+' — '+ped.hora+(ped.horaEntrega?' · Entregue '+ped.horaEntrega:'');
   document.getElementById('ver-foto-img').src=ped.foto;
   document.getElementById('modal-ver-foto').classList.add('open');
@@ -7871,7 +7880,38 @@ function emTamDe(mat){
   return null;
 }
 // Itens da entrega que está sendo lançada (vários materiais de uma vez, mesmo fornecedor/nota)
-let emItens=[];
+let emItens=[],emFoto=null;
+const EM_COLS='id,data,hora,material,qtd,unidade,fornecedor,nf,valor,obs,quem,no_estoque,tem_foto';
+// Foto da nota/mercadoria: maior que a do entregador (1280 px) para dar pra ler a nota
+function emFotoSelecionada(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=ev=>{const img=new Image();img.onload=()=>{
+    const MAX=1280;let w=img.width,h=img.height;
+    if(w>MAX||h>MAX){if(w>h){h=Math.round(h*MAX/w);w=MAX;}else{w=Math.round(w*MAX/h);h=MAX;}}
+    const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+    emFoto=c.toDataURL('image/jpeg',0.6);emMostrarFoto();
+  };img.onerror=()=>toast('Não consegui abrir a foto.');img.src=ev.target.result;};
+  rd.readAsDataURL(f);inp.value='';
+}
+function emMostrarFoto(){
+  const box=document.getElementById('em-foto-box'),btn=document.getElementById('em-foto-btn');if(!box)return;
+  box.style.display=emFoto?'':'none';if(emFoto)document.getElementById('em-foto-prev').src=emFoto;
+  if(btn)btn.textContent=emFoto?'📷 Trocar foto':'📷 Tirar foto da nota (opcional)';
+}
+function emTirarFoto(){emFoto=null;emMostrarFoto();}
+async function emVerFoto(id){
+  toast('Carregando foto...');
+  try{
+    const r=await sbGet('entradas_materiais','?id=eq.'+id+'&select=foto,material,fornecedor,data');
+    if(!r||!r[0]||!r[0].foto){toast('Nenhuma foto nesta entrada.');return;}
+    const e=r[0];
+    document.querySelector('#modal-ver-foto .modal-title').textContent='📷 Foto da entrega';
+    document.getElementById('ver-foto-nome').textContent=[e.fornecedor,e.data?new Date(e.data+'T12:00:00').toLocaleDateString('pt-BR'):''].filter(Boolean).join(' — ');
+    document.getElementById('ver-foto-img').src=e.foto;
+    document.getElementById('modal-ver-foto').classList.add('open');
+  }catch(_){toast('Erro ao buscar foto.');}
+}
 function emUnidadePadrao(mat){
   const ult=emLista.find(e=>e.material===mat&&e.unidade);if(ult)return ult.unidade;
   const m=mat.toLowerCase();
@@ -7963,7 +8003,7 @@ async function emCarregar(){
   const [a,m]=mes.split('-').map(Number);const prox=m===12?(a+1)+'-01':a+'-'+String(m+1).padStart(2,'0');
   emMesCarregado=mes;
   try{
-    emLista=await sbGetAll('entradas_materiais','?data=gte.'+mes+'-01&data=lt.'+prox+'-01&order=data.desc,id.desc')||[];
+    emLista=await sbGetAll('entradas_materiais','?select='+EM_COLS+'&data=gte.'+mes+'-01&data=lt.'+prox+'-01&order=data.desc,id.desc')||[];
   }catch(e){emLista=[];const l=document.getElementById('em-lista');if(l)l.innerHTML='<div style="font-size:13px;color:var(--red);text-align:center;padding:12px">Não consegui carregar as entradas. Confira a internet.</div>';return;}
   renderEntradas();
 }
@@ -7984,6 +8024,7 @@ function emRenderLista(){
         <div style="font-size:11px;color:var(--text3);margin-top:2px">${e.data?new Date(e.data+'T12:00:00').toLocaleDateString('pt-BR'):''} ${emEsc(e.hora||'')}${det?' · '+det:''}</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+        ${e.tem_foto?`<button onclick="emVerFoto(${e.id})" title="Ver foto" style="background:var(--blue-bg);color:var(--blue);border:0;border-radius:3px;padding:3px 8px;font-size:13px;cursor:pointer">📷</button>`:''}
         ${est}
         ${gest&&Number(e.valor)>0?`<span style="font-size:13px;font-weight:700">${moeda(Number(e.valor))}</span>`:''}
         ${gest?`<button onclick="emExcluir(${e.id})" title="Excluir" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);border-radius:3px;padding:2px 8px;font-size:11px;cursor:pointer">✕</button>`:''}
@@ -8000,11 +8041,12 @@ async function emLancar(){
   const btn=document.getElementById('em-btn');if(btn){btn.disabled=true;btn.textContent='Salvando...';}
   const base={data:v('em-data')||hojeKey,hora:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),
     fornecedor:v('em-fornecedor')||null,nf:v('em-nf')||null,obs:v('em-obs')||null,quem:(typeof sbNomeUsuario==='function'&&sbNomeUsuario())||perfilAtual||null,no_estoque:false};
-  const regs=itens.map(it=>{const val=emGestao()?emNum(it.valor):0;return {...base,material:it.material,qtd:emNum(it.qtd),unidade:it.unidade||'un',valor:val>0?val:null};});
+  const regs=itens.map(it=>{const val=emGestao()?emNum(it.valor):0;return {...base,material:it.material,qtd:emNum(it.qtd),unidade:it.unidade||'un',valor:val>0?val:null,foto:null,tem_foto:false};});
+  if(emFoto){regs[0].foto=emFoto;regs[0].tem_foto=true;}
   try{
     const r=await sbPost('entradas_materiais',regs);
-    let salvos=Array.isArray(r)&&r.length===regs.length?r:null;
-    if(!salvos){const back=await sbGet('entradas_materiais','?order=id.desc&limit='+regs.length);salvos=back&&back.length===regs.length?back.reverse():regs;}
+    let salvos=Array.isArray(r)&&r.length===regs.length?r.map(({foto,...x})=>x):null;
+    if(!salvos){const back=await sbGet('entradas_materiais','?select='+EM_COLS+'&order=id.desc&limit='+regs.length);salvos=back&&back.length===regs.length?back.reverse():regs.map(({foto,...x})=>x);}
     let somados=0,falhou=0;
     for(const sv of salvos){
       const tam=emTamDe(sv.material);
@@ -8012,7 +8054,7 @@ async function emLancar(){
         try{await emAplicarEstoque(sv,tam);somados++;}catch(err){console.warn('estoque',err);falhou++;}
       }
     }
-    emItens=[];['em-nf','em-obs'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+    emItens=[];emFoto=null;emMostrarFoto();['em-nf','em-obs'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
     const n=salvos.length;
     toast('✓ Entrega lançada: '+(n===1?salvos[0].qtd+' '+salvos[0].unidade+' de '+salvos[0].material:n+' itens')+
       (somados?' · '+somados+' somado'+(somados>1?'s':'')+' no estoque':'')+
