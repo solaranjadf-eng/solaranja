@@ -616,7 +616,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-g</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-h</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1268,10 +1268,11 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <!-- ENTRADA DE MATERIAIS (o que chega na loja) -->
 <main class="page" id="page-entradas">
   <style>
-    .em-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-    .em-chip{border:1px solid var(--border2);background:var(--bg2);color:var(--text);border-radius:999px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif}
-    .em-chip:active{transform:scale(.97)}
-    .em-chip.em-tem{background:var(--orange);border-color:var(--od);color:#fff}
+    .em-lista-mat{display:none;position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:50;background:var(--white);border:1px solid var(--border2);border-radius:var(--radius-sm);box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:280px;overflow-y:auto}
+    .em-lista-mat.aberta{display:block}
+    .em-op{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--border);background:none;padding:12px 14px;font-size:14px;color:var(--text);cursor:pointer;font-family:'DM Sans',sans-serif}
+    .em-op:hover,.em-op:active{background:var(--bg2)}
+    .em-op.em-tem{color:var(--orange-dark);font-weight:700}
     .em-item{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
     .em-item-nome{flex:1 1 120px;min-width:0;font-size:14px;font-weight:700;color:var(--text)}
     .em-pm{width:38px;height:38px;border:1px solid var(--border2);background:var(--white);border-radius:var(--radius-sm);font-size:20px;font-weight:700;cursor:pointer;color:var(--text);line-height:1}
@@ -1284,12 +1285,10 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
       <div class="form-group" style="flex:1;min-width:90px;margin:0"><label>Nº da nota</label><input type="text" id="em-nf" placeholder="Opcional" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
       <div class="form-group" style="flex:1;min-width:120px;margin:0"><label>Data</label><input type="date" id="em-data" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
     </div>
-    <label style="display:block;font-size:12px;font-weight:600;color:var(--text3);margin-bottom:6px">Toque no que chegou</label>
-    <div class="em-chips" id="em-chips"></div>
-    <div style="display:flex;gap:6px;margin-bottom:10px">
-      <input type="text" id="em-material" list="em-materiais" placeholder="Outro material..." autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();emAddOutro();}" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white);flex:1">
-      <datalist id="em-materiais"></datalist>
-      <button class="btn btn-outline" type="button" onclick="emAddOutro()" style="white-space:nowrap">+ Adicionar</button>
+    <label style="display:block;font-size:12px;font-weight:600;color:var(--text3);margin-bottom:6px">Material</label>
+    <div style="position:relative;margin-bottom:10px">
+      <input type="text" id="em-material" placeholder="Toque para escolher o material" autocomplete="off" onfocus="emAbrirLista()" onclick="emAbrirLista()" oninput="emAbrirLista()" onblur="setTimeout(()=>emFecharLista(true),150)" onkeydown="if(event.key==='Enter'){event.preventDefault();emAddOutro();}" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)">
+      <div class="em-lista-mat" id="em-chips"></div>
     </div>
     <div id="em-itens"></div>
     <div id="em-dica" style="display:none;font-size:12px;color:var(--green);background:var(--green-bg);border-radius:var(--radius-sm);padding:7px 10px;margin:10px 0 0"></div>
@@ -7885,13 +7884,22 @@ function emUnidadePadrao(mat){
 function emRapidos(){
   const cont={};emLista.forEach(e=>{cont[e.material]=(cont[e.material]||0)+1;});
   const usados=Object.keys(cont).sort((x,y)=>cont[y]-cont[x]);
-  return [...new Set([...usados,...EM_SUGESTOES])].slice(0,14);
+  return [...new Set([...usados,...EM_SUGESTOES])];
 }
+// Lista de materiais que abre ao tocar na caixa "Material" (filtra pelo que digitar)
 function emRenderChips(){
   const el=document.getElementById('em-chips');if(!el)return;
+  const inp=document.getElementById('em-material');const t=(inp&&inp.value||'').trim();
+  const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const tem=new Set(emItens.map(i=>i.material));
-  el.innerHTML=emRapidos().map(m=>`<button type="button" class="em-chip${tem.has(m)?' em-tem':''}" data-m="${emEsc(m)}" onclick="emAddItem(this.dataset.m)">${tem.has(m)?'✓ ':''}${emEsc(m)}</button>`).join('');
+  const ops=emRapidos().filter(m=>!t||norm(m).includes(norm(t)));
+  let h=ops.map(m=>`<button type="button" class="em-op${tem.has(m)?' em-tem':''}" data-m="${emEsc(m)}" onmousedown="event.preventDefault()" onclick="emEscolher(this.dataset.m)">${tem.has(m)?'✓ ':''}${emEsc(m)}</button>`).join('');
+  if(t&&!ops.some(m=>norm(m)===norm(t)))h+=`<button type="button" class="em-op" onmousedown="event.preventDefault()" onclick="emAddOutro()" style="color:var(--green);font-weight:700">+ Adicionar "${emEsc(t)}"</button>`;
+  el.innerHTML=h;
 }
+function emAbrirLista(){emRenderChips();const el=document.getElementById('em-chips');if(el)el.classList.toggle('aberta',!!el.innerHTML);}
+function emFecharLista(seFora){if(seFora&&document.activeElement&&document.activeElement.id==='em-material')return;const el=document.getElementById('em-chips');if(el)el.classList.remove('aberta');}
+function emEscolher(m){const e=document.getElementById('em-material');if(e)e.value='';emFecharLista();emAddItem(m);}
 function emAddItem(mat){
   mat=String(mat||'').trim();if(!mat)return;
   let i=emItens.findIndex(x=>x.material.toLowerCase()===mat.toLowerCase());
@@ -7899,7 +7907,7 @@ function emAddItem(mat){
   emRenderItens();
   const q=document.getElementById('em-q-'+i);if(q){q.focus();q.select&&q.select();}
 }
-function emAddOutro(){const e=document.getElementById('em-material');if(!e)return;emAddItem(e.value);e.value='';}
+function emAddOutro(){const e=document.getElementById('em-material');if(!e)return;const m=e.value;e.value='';emFecharLista();emAddItem(m);}
 function emNum(v){let t=String(v==null?'':v).trim();if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const n=parseFloat(t);return isNaN(n)?0:n;}
 function emSetItem(i,campo,val){if(!emItens[i])return;emItens[i][campo]=val;if(campo!=='qtd'&&campo!=='valor')emRenderItens();else{emAtualizarDica();emAtualizarBotao();}}
 function emMais(i,d){
@@ -7923,7 +7931,7 @@ function emRenderItens(){
       ${gest?`<input type="text" inputmode="decimal" placeholder="R$" value="${emEsc(it.valor)}" oninput="emSetItem(${i},'valor',this.value)" style="width:76px" title="Valor (R$)">`:''}
       <button type="button" onclick="emTirar(${i})" title="Tirar" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);border-radius:var(--radius-sm);width:34px;height:38px;font-size:13px;cursor:pointer">✕</button>
     </div>
-  </div>`).join(''):'<div style="font-size:12px;color:var(--text3);padding:4px 0 2px">Nenhum item ainda. Toque nos botões acima.</div>';
+  </div>`).join(''):'<div style="font-size:12px;color:var(--text3);padding:4px 0 2px">Nenhum item ainda. Toque em Material e escolha o que chegou.</div>';
   emRenderChips();emAtualizarDica();emAtualizarBotao();
 }
 function emAtualizarBotao(){
