@@ -616,7 +616,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/21-b</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/21-c</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -8106,12 +8106,40 @@ function setProdSabor(s){
   try{renderFormula();}catch(e){}
 }
 
+// Embalagens extras criadas pelo usuário (só para o cálculo de custo)
+function _custoExtras(){if(!Array.isArray(custos._extras))custos._extras=[];return custos._extras;}
+function _custoTams(){return TAMS.concat(_custoExtras().map(e=>e.id));}
+function _custoNome(t){if(TL[t])return TL[t];const e=_custoExtras().find(x=>x.id===t);return e?e.nome:t;}
+function _custoLitros(t){if(LITROS[t]!==undefined)return LITROS[t];const e=_custoExtras().find(x=>x.id===t);return e?(parseFloat(e.litros)||0):0;}
+function custoAddExtra(){
+  const n=document.getElementById('cx-nome'),v=document.getElementById('cx-ml');
+  const nome=(n&&n.value||'').trim();
+  if(!nome){toast('Escreva o nome da embalagem.');if(n)n.focus();return;}
+  if(_custoTams().some(t=>_custoNome(t).toLowerCase()===nome.toLowerCase())){toast('Já existe uma embalagem com esse nome.');return;}
+  const ml=parseFloat(v&&v.value)||0;
+  salvarCustos(); // guarda o que já foi digitado nos outros cartões
+  const id='x'+Date.now().toString(36);
+  _custoExtras().push({id,nome,litros:ml>0?ml/1000:0});
+  custos[id]={embalagem:0,laranja:0,adesivo:0,venda:0};
+  fmSalvar();_renderCustosCards();try{fmTams();}catch(e){}
+  toast('✓ Embalagem "'+nome+'" adicionada.');
+}
+function custoDelExtra(id){
+  const e=_custoExtras().find(x=>x.id===id);if(!e)return;
+  if(!confirm('Excluir a embalagem "'+e.nome+'" do custo?'))return;
+  salvarCustos();
+  custos._extras=_custoExtras().filter(x=>x.id!==id);
+  Object.keys(custos).forEach(k=>{if(k===id||k.indexOf(id+'_')===0)delete custos[k];});
+  fmSalvar();_renderCustosCards();try{fmTams();}catch(e){}
+  toast('Embalagem excluída.');
+}
+
 function _renderCustosCards(){
   const el=document.getElementById('custos-form');
   if(!el)return;
   const s=_prodSaborAtual;
   const isLaranja=s==='laranja';
-  el.innerHTML=TAMS.map(t=>{
+  el.innerHTML=_custoTams().map(t=>{
     const key=isLaranja?t:precoKey(t,s);
     const base=custos[t]||{embalagem:0,laranja:0,adesivo:0,venda:0};
     const cs=isLaranja?base:(custos[key]||{});
@@ -8124,7 +8152,7 @@ function _renderCustosCards(){
     const lucro=(parseFloat(venda)||0)-total;
     return`<div class="custo-card">
       <div class="custo-card-title">
-        <span>${TL[t]}</span>
+        <span>${_fmEsc(_custoNome(t))}${TL[t]?'':` <button title="Excluir embalagem" onclick="custoDelExtra('${t}')" style="border:none;background:none;color:var(--text3);cursor:pointer;font-size:13px;padding:0 4px">✕</button>`}</span>
         <span class="custo-total-badge" id="ctotal-${key}">Total: ${moeda(total)}</span>
       </div>
       <div class="custo-row">
@@ -8146,7 +8174,15 @@ function _renderCustosCards(){
           <div id="clucro-${key}" style="font-family:'Inter',sans-serif;font-size:16px;font-weight:700;color:${lucro>=0?'var(--green)':'var(--red)'}">${moeda(lucro)}</div>
         </div>
       </div>
-    </div>`;}).join('');
+    </div>`;}).join('')+`<div class="custo-card" style="border-style:dashed">
+      <div class="custo-card-title"><span>＋ Nova embalagem</span></div>
+      <div style="padding:12px 14px;display:grid;gap:8px">
+        <div class="pfw"><label>Nome</label><input type="text" id="cx-nome" placeholder="Ex.: Garrafa 250 ml" onkeydown="if(event.key==='Enter')custoAddExtra()"></div>
+        <div class="pfw"><label>Tamanho em ml (para a fórmula)</label><input type="number" id="cx-ml" min="0" step="1" inputmode="numeric" placeholder="Ex.: 250" onkeydown="if(event.key==='Enter')custoAddExtra()"></div>
+        <button class="btn" onclick="custoAddExtra()" style="background:var(--orange);color:#fff">Adicionar embalagem</button>
+        <p style="font-size:11px;color:var(--text3);margin:0">Só para o cálculo de custo. Não aparece nos pedidos nem no estoque.</p>
+      </div>
+    </div>`;
 }
 
 
@@ -8189,7 +8225,7 @@ function renderFormula(){
 function fmTams(){
   const el=document.getElementById('fm-tams');if(!el)return;
   const cl=_fmCustoL(_prodSaborAtual);
-  el.innerHTML=TAMS.map(t=>`<div>${TL[t]}<b>${moeda(cl*LITROS[t]/5)}</b></div>`).join('');
+  el.innerHTML=_custoTams().filter(t=>_custoLitros(t)>0).map(t=>`<div>${_fmEsc(_custoNome(t))}<b>${moeda(cl*_custoLitros(t)/5)}</b></div>`).join('');
 }
 function fmSet(n,campo,v,live){
   const f=_fmGet(_prodSaborAtual);if(!f.ings[n])return;
@@ -8211,10 +8247,11 @@ function fmSalvar(){
 function fmAplicar(){
   const s=_prodSaborAtual,cl=_fmCustoL(s);
   if(!(cl>0)){toast('Preencha preço e quantidade dos ingredientes.');return;}
-  TAMS.forEach(t=>{
+  _custoTams().forEach(t=>{
+    if(!(_custoLitros(t)>0))return;
     const key=s==='laranja'?t:precoKey(t,s);
     const inp=document.getElementById('cmat-'+key);
-    if(inp){inp.value=(Math.round(cl*LITROS[t]/5*100)/100).toFixed(2);atualizarCustoTotal(key,s,t);}
+    if(inp){inp.value=(Math.round(cl*_custoLitros(t)/5*100)/100).toFixed(2);atualizarCustoTotal(key,s,t);}
   });
   salvarCustos();
 }
@@ -8259,7 +8296,7 @@ function salvarCustos(){
   // Save the currently displayed sabor's form fields into custos
   const s=_prodSaborAtual;
   const isLaranja=s==='laranja';
-  TAMS.forEach(t=>{
+  _custoTams().forEach(t=>{
     const key=isLaranja?t:precoKey(t,s);
     const embEl=document.getElementById('cemb-'+key);
     const matEl=document.getElementById('cmat-'+key);
