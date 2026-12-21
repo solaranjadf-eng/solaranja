@@ -619,7 +619,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/21-d</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/21-f</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -3145,17 +3145,31 @@ function sbGarantirToken(forcar){
   if(!forcar&&sbSessao.expires_at-Date.now()/1000>120)return Promise.resolve();
   if(!_sbRenovando){
     _sbRenovando=sbAuth('refresh_token',{refresh_token:sbSessao.refresh_token})
-      .catch(e=>{if(e.status>=400&&e.status<500)sbSair(true);})
+      .catch(e=>{
+        if(!(e.status>=400&&e.status<500))return;
+        // outra aba/janela pode já ter entrado de novo: usa a sessão nova em vez de sair
+        if(sbAdotarSessaoGuardada())return;
+        sbSair(true);
+      })
       .finally(()=>{_sbRenovando=null;});
   }
   return _sbRenovando;
 }
+// Se outra aba guardou uma sessão diferente (entrou de novo / renovou), esta aba passa a usá-la
+function sbAdotarSessaoGuardada(){
+  try{
+    const g=JSON.parse(localStorage.getItem('slj_sessao')||'null');
+    if(g&&g.access_token&&(!sbSessao||g.refresh_token!==sbSessao.refresh_token)){sbSessao=g;sbAplicarToken();return true;}
+  }catch(_){}
+  return false;
+}
+window.addEventListener('storage',e=>{if(e.key==='slj_sessao'&&e.newValue)sbAdotarSessaoGuardada();});
 setInterval(()=>{sbGarantirToken();},240000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sbGarantirToken();});
 function sbSair(expirou){
   const t=sbSessao&&sbSessao.access_token;
   sbSessao=null;localStorage.removeItem('slj_sessao');sbAplicarToken();
-  if(t)fetch(`${SB_AUTH_URL}/logout`,{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+t}}).catch(()=>{});
+  if(t)fetch(`${SB_AUTH_URL}/logout?scope=local`,{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+t}}).catch(()=>{});
   if(expirou){try{toast('Sua sessão terminou. Entre de novo.');}catch(_){}try{if(perfilAtual)fazerLogout();}catch(_){}}
 }
 function sbHdr(){return {'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+sbToken()};}
@@ -3163,7 +3177,7 @@ async function sbFetch(url,opts){
   await sbGarantirToken();
   const montar=()=>({...opts,headers:{...(opts&&opts.headers||{}),'Authorization':'Bearer '+sbToken()}});
   let r=await fetch(url,montar());
-  if(r.status===401&&sbSessao){await sbGarantirToken(true);r=await fetch(url,montar());}
+  if(r.status===401&&sbSessao){if(!sbAdotarSessaoGuardada())await sbGarantirToken(true);if(sbSessao)r=await fetch(url,montar());}
   return r;
 }
 async function sb(m,t,b,q=''){
@@ -14827,7 +14841,7 @@ async function cobLinkNF(nf){
   if(nfLinkOk(nf.nfe_link))return nf.nfe_link;
   if(!nf.nfe_id)throw new Error('nota sem número do Bling');
   const token=await blingGetToken();
-  if(!token)throw new Error('Bling não autorizado neste aparelho (menu "Bling NF")');
+  if(!token)throw new Error(_blingSemLogin?'sua sessão no sistema terminou: clique em Sair, entre de novo e tente outra vez':'Bling não autorizado (menu "Bling NF")');
   const l=await cobBuscarLinkNF(token,nf.nfe_id);
   if(!l||!l.link)throw new Error(l?'nota ainda não autorizada pela SEFAZ':'não consegui consultar o Bling');
   nf.nfe_link=l.link;try{await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(nf.id),{nfe_link:l.link});}catch(e){}
@@ -15027,7 +15041,7 @@ function blingSaveTokens(t){localStorage.setItem('slj_bling_tokens',JSON.stringi
 // ── ACESSO AO BLING PELO SERVIDOR ─────────────────────────────────────────
 // O token do Bling fica guardado só no servidor (função bling-api), não no navegador.
 // Assim qualquer aparelho emite nota sem precisar autorizar de novo.
-let _blingSrvOk=false,_blingSrvTs=0;
+let _blingSrvOk=false,_blingSrvTs=0,_blingSemLogin=false;
 async function blingSrv(corpo){
   try{
     const r=await sbFetch(SUPABASE_FUNCTIONS_URL+'/bling-api',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY},body:JSON.stringify(corpo)});
@@ -15038,6 +15052,9 @@ async function blingSrv(corpo){
 async function blingGetToken(){
   if(_blingSrvOk&&Date.now()-_blingSrvTs<300000)return 'servidor';
   let st=await blingSrv({acao:'status'});
+  // o servidor recusou o LOGIN do sistema (sessão terminou), não o Bling
+  _blingSemLogin=!st.autenticado&&/fa[cç]a login/i.test(String(st.erro||''));
+  if(_blingSemLogin)return null;
   if(!st.autenticado){
     // migração: se este navegador ainda tem o acesso antigo, entrega para o servidor
     const t=blingGetTokens();
