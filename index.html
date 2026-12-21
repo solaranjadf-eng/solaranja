@@ -616,7 +616,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/21-a</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/21-b</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2592,7 +2592,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <div id="cob-resumo" style="background:var(--bg2);border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.6;margin-bottom:10px"></div>
     <div id="cob-aviso" style="display:none;background:#FFF7ED;border:1px solid #FDBA74;color:#9A3412;border-radius:8px;padding:9px 12px;font-size:12px;margin-bottom:10px"></div>
     <div id="cob-form">
-      <div class="form-group"><label>E-mail do cliente</label><input type="text" id="cob-para" placeholder="cliente@empresa.com.br (vários: separe por espaço, vírgula ou ponto e vírgula)"><a onclick="cobEnviarTeste()" style="display:inline-block;margin-top:6px;font-size:12px;color:var(--blue);cursor:pointer;text-decoration:underline">✉️ Enviar e-mail de TESTE para este endereço (sem NF-e e sem boleto)</a></div>
+      <div class="form-group"><label>E-mail do cliente</label><input type="text" id="cob-para" placeholder="cliente@empresa.com.br (vários: separe por vírgula)"><a onclick="cobEnviarTeste()" style="display:inline-block;margin-top:6px;font-size:12px;color:var(--blue);cursor:pointer;text-decoration:underline">✉️ Enviar e-mail de TESTE para este endereço (sem NF-e e sem boleto)</a></div>
       <div class="form-group"><label>Assunto</label><input type="text" id="cob-assunto"></div>
       <div class="form-group"><label>Mensagem <span style="font-size:10px;color:var(--text3)">(vencimento, valor e linha digitável do boleto são inseridos automaticamente antes do agradecimento)</span></label><textarea id="cob-texto" rows="9" style="width:100%;font-size:12px"></textarea></div>
       <div style="background:var(--bg2);border-radius:8px;padding:10px 12px 2px;margin-bottom:10px">
@@ -12501,7 +12501,7 @@ async function abrirCobrancaAuto(){
   else{try{localStorage.removeItem(COB_LS);}catch(e){}}
   if(!mesmo) cobFx={id:'cob_'+Date.now(),cliId:cli.id,cliNome:cli.nome,pedIds,valor,vencStr,nfe:null,boleto:null,extrato:null,passos:[],status:'iniciado',etapa:'',para:cli.email||''};
   const corpo=COB_TEXTO_PADRAO;
-  document.getElementById('cob-para').value=cobFx.para||loteEmailsDe(cli).join(' ')||cli.email||'';
+  document.getElementById('cob-para').value=emailsLista(cobFx.para).join(', ')||loteEmailsDe(cli).join(', ')||cli.email||'';
   document.getElementById('cob-assunto').value='BOLETO E NOTA FISCAL SUCO NATURAL DE LARANJA - Só Laranja';
   document.getElementById('cob-texto').value=corpo;
   document.getElementById('cob-enviar').checked=true;
@@ -12561,8 +12561,8 @@ function cobMontarPayloadNF(cli,peds){
   return {payload,soma,temItemZerado:itens.some(i=>!(i.valor>0)||!(i.quantidade>0))};
 }
 async function cobEnviarTeste(){
-  const para=emailsLista(document.getElementById('cob-para').value).join(' ');
-  if(!emailsValidos(para)){toast('Digite um e-mail válido (ou vários separados por espaço).');return;}
+  const para=emailsLista(document.getElementById('cob-para').value).join(', ');
+  if(!emailsValidos(para)){toast('Digite um e-mail válido (ou vários separados por vírgula).');return;}
   try{
     const t=await cobChamarFn('enviar-cobranca',{teste:true});
     if(!t.success||!t.configurado){alert('O envio de e-mail ainda não está configurado no Supabase (RESEND_API_KEY e EMAIL_FROM).');return;}
@@ -12894,13 +12894,13 @@ async function executarCobranca(){
   cobDocsPrefsSalvar(cli.id,gerarNF,gerarBol);
   { const _r=residualAtual(cli.id); const _c=document.getElementById('cob-res'); const _t=taxaAtual(cli.id); const _on=!!(_c&&_c.checked&&gerarBol); if(!fx.boleto){ fx.residual=(_r.valor>0&&_on)?_r.valor:0; fx.taxa=(_t>0&&_on)?_t:0; } fx.residualObs=_r.obs; }
   const valBol=Math.round((fx.valor+(fx.residual||0)+(fx.taxa||0))*100)/100;
-  const para=emailsLista(document.getElementById('cob-para').value).join(' ');
+  const para=emailsLista(document.getElementById('cob-para').value).join(', ');
   const assunto=(document.getElementById('cob-assunto').value||'').trim();
   const texto=document.getElementById('cob-texto').value||'';
   const errEl=document.getElementById('cob-erro'),btn=document.getElementById('cob-btn');
   errEl.style.display='none';
   if(enviar&&!emailsValidos(para)){errEl.style.display='block';errEl.textContent='Informe um e-mail válido do cliente. Para vários, separe por espaço, vírgula ou ponto e vírgula (máx. 6). Ou desmarque o envio automático.';return;}
-  if(enviar&&para!==String(cli.email||'').toLowerCase()){
+  if(enviar&&para!==emailsLista(cli.email).join(', ')){
     // grava o e-mail no cadastro do cliente para o envio ser aceito (segurança do servidor)
     cli.email=para;lsave('slj_cli_bk',clientes);
     try{await sbPatch('clientes',`?id=eq.${cli.id}`,{email:para});}catch(e){errEl.style.display='block';errEl.textContent='Não foi possível salvar o e-mail no cadastro do cliente.';return;}
@@ -13252,13 +13252,13 @@ function loteSet(it,estado,det){it.estado=estado;it.det=det||'';loteRender();}
 async function loteRodarCliente(it,opts){
   const cli=it.cli,peds=it.peds;
   // não tem progresso neste aparelho: procura no banco uma cobrança destes mesmos pedidos que parou no meio
-  if(!it.retoma){const db=await cobBuscarInterrompida(cli,peds.map(p=>p.id),it.valor,cobVencimentoStr(cli));if(db){db.para=db.para||loteEmailsDe(cli).join(' ');it.retoma=db;}}
+  if(!it.retoma){const db=await cobBuscarInterrompida(cli,peds.map(p=>p.id),it.valor,cobVencimentoStr(cli));if(db){db.para=db.para||loteEmailsDe(cli).join(', ');it.retoma=db;}}
   let fx=it.retoma||{id:'cob_'+Date.now()+'_'+it.cid,cliId:cli.id,cliNome:cli.nome,pedIds:peds.map(p=>p.id),valor:it.valor,
-    vencStr:cobVencimentoStr(cli),nfe:null,boleto:null,status:'iniciado',etapa:'',para:loteEmailsDe(cli).join(' ')};
+    vencStr:cobVencimentoStr(cli),nfe:null,boleto:null,status:'iniciado',etapa:'',para:loteEmailsDe(cli).join(', ')};
   it.retoma=fx;
   const enviar=opts.enviar&&!grupoDe(cli); // grupo: prepara aqui, o e-mail do grupo sai junto no fim
   if(enviar&&!loteEmailsDe(cli).length){loteSet(it,'skip','Sem e-mail cadastrado — pulado (cadastre o e-mail ou desligue o envio)');return;}
-  fx.para=loteEmailsDe(cli).join(' ');
+  fx.para=loteEmailsDe(cli).join(', ');
   try{
     // 1) NF-e
     let nfPend=false;
@@ -14389,7 +14389,7 @@ function juntarRenderCli(){
   const hoje=new Date();hoje.setHours(0,0,0,0);
   const vp=new Date();vp.setDate(vp.getDate()+(cli?cobPrazoDias(cli):7));
   const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  const emails=cli?(loteEmailsDe(cli).join(' ')||cli.email||''):(lista[0].email_para||'');
+  const emails=cli?(loteEmailsDe(cli).join(', ')||cli.email||''):(lista[0].email_para||'');
   document.getElementById('juntar-cli-area').innerHTML=
     (cli?'':'<div style="color:#b42318;margin-bottom:8px">Cliente não encontrado no cadastro — não é possível gerar o boleto.</div>')+
     '<div style="font-size:12px;font-weight:600;margin-bottom:6px">Boletos a juntar</div>'+
@@ -14653,7 +14653,7 @@ async function gerarBoletoBB(){
             pedidos_ids:pedsSel.map(p=>Number(p.id)),valor:parseFloat(totalAberto.toFixed(2)),vencimento:vencStr,
             boleto_nosso_numero:String(nossoNum),boleto_link:data.urlImagemBoleto||null,
             linha_digitavel:data.linhaDigitavel||data.codigoBarraNumerico||null,
-            email_para:(typeof loteEmailsDe==='function'?loteEmailsDe(cli).join(' '):'')||cli.email||null,
+            email_para:(typeof loteEmailsDe==='function'?loteEmailsDe(cli).join(', '):'')||cli.email||null,
             status:'ok',etapa:'boleto avulso (Financeiro)',erro:null}]);
         }catch(er){console.warn('[registro boleto]',er);toast('⚠ Boleto gerado, mas não foi registrado no sistema de cobranças.');}
         document.getElementById('boleto-bb-status').style.display='none';
@@ -15115,7 +15115,7 @@ async function cobEnviarSoNotas(){
   const cli=finCliSelecionado;if(!cli){toast('Selecione um cliente primeiro.');return;}
   const marcados=[...document.querySelectorAll('.fin-sel-ped:checked')].map(c=>String(c.dataset.id));
   if(!marcados.length){toast('Marque na primeira coluna os pedidos cuja NF-e deve ser enviada.');return;}
-  const para=emailsLista(cli.email).join(' ');
+  const para=emailsLista(cli.email).join(', ');
   if(!emailsValidos(para)){toast('Este cliente não tem e-mail válido no cadastro.');return;}
   toast('Procurando as notas fiscais...');
   let env=[];
@@ -15312,7 +15312,7 @@ async function cobEnviarGerados(){
    +'<br>🏦 Boleto: '+(bol?'nosso nº <b>'+escLoc(bol.boleto_nosso_numero)+'</b> · '+moeda(Number(bol.valor))+' · venc. '+escLoc(bol.vencimento||'—'):'<b style="color:#b91c1c">não encontrado</b>')
    +'<br>📄 Extrato dos '+peds.length+' pedido(s): será gerado e anexado</div>'
    +(avisos.length?'<div style="font-size:12px;background:#FFF7ED;border:1px solid #FDBA74;border-radius:8px;padding:8px;margin-bottom:8px;color:#9A3412">'+avisos.map(a=>'⚠ '+escLoc(a)).join('<br>')+'</div>':'')
-   +'<label style="font-size:11px;font-weight:600">Enviar para (separe por espaço)</label><input id="cg-para" type="text" style="width:100%;box-sizing:border-box;margin:3px 0 8px" value="'+escLoc(emails.join(' '))+'">'
+   +'<label style="font-size:11px;font-weight:600">Enviar para (separe por vírgula)</label><input id="cg-para" type="text" style="width:100%;box-sizing:border-box;margin:3px 0 8px" value="'+escLoc(emails.join(', '))+'">'
    +'<label style="font-size:11px;font-weight:600">Mensagem</label><textarea id="cg-txt" style="width:100%;box-sizing:border-box;height:200px;margin-top:3px;font-size:12px"></textarea>'
    +'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary" id="cg-ok" style="flex:1">✉ Enviar e-mail agora</button><button class="btn btn-outline" id="cg-x2">Cancelar</button></div></div>';
   document.body.appendChild(m);
@@ -15331,11 +15331,11 @@ async function cobEnviarGerados(){
       if(bol){const bp=gerarBoletoPDF(cli,{nossoNum:bol.boleto_nosso_numero,linha:bol.linha_digitavel,link:bol.boleto_link||null,pix:null,emv:null},Number(bol.valor),vencStr,peds.map(p=>cobFmtData(p.data)).join(', '));anexos.push({filename:bp.filename,base64:bp.base64});}
       const ex=gerarPDFCliente({ids:peds.map(p=>p.id),retornar:true});anexos.push({filename:ex.filename,base64:ex.base64});
       const assunto=(bol&&nf?'BOLETO E NOTA FISCAL':bol?'BOLETO':'NOTA FISCAL')+' SUCO NATURAL DE LARANJA - Só Laranja';
-      const r=await cobChamarFn('enviar-cobranca',{para:para.join(' '),assunto,texto:document.getElementById('cg-txt').value,anexos});
+      const r=await cobChamarFn('enviar-cobranca',{para:para.join(', '),assunto,texto:document.getElementById('cg-txt').value,anexos});
       if(!r.success)throw new Error(r.erro||'erro desconhecido');
       const agora=new Date().toISOString();
-      if(bol)await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(bol.id),{email_para:para.join(' '),enviado_em:agora});
-      if(nf&&(!bol||nf.id!==bol.id))await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(nf.id),{email_para:para.join(' '),enviado_em:agora});
+      if(bol)await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(bol.id),{email_para:para.join(', '),enviado_em:agora});
+      if(nf&&(!bol||nf.id!==bol.id))await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(nf.id),{email_para:para.join(', '),enviado_em:agora});
       const _mk=(nf&&bol)?cobMarcarAuto(cli.id):false;
       toast('✓ E-mail enviado para '+para.join(', ')+(_mk?' · caixinha de '+_mk.split('-').reverse().slice(0,2).join('/')+' marcada':''));fechar();
     }catch(er){btn.disabled=false;btn.textContent='✉ Enviar e-mail agora';alert('Não foi possível enviar: '+er.message);}
@@ -15482,7 +15482,7 @@ async function grupoEnviar(g,aoTerminar){
    +'<div style="font-size:11px;color:var(--text3);margin-bottom:8px">Já vêm marcadas as cobranças com boleto ou NF-e gerados hoje. As outras ainda não enviadas aparecem desmarcadas, se quiser incluir.</div>'
    +itens.map(linha).join('')
    +'<div id="grp-aviso" style="font-size:12px;color:#b91c1c;margin:4px 0 6px"></div>'
-   +'<label style="font-size:11px;font-weight:600">Enviar para (separe por espaço, máx. 6)</label><input id="grp-para" type="text" style="width:100%;box-sizing:border-box;margin:3px 0 8px">'
+   +'<label style="font-size:11px;font-weight:600">Enviar para (separe por vírgula, máx. 6)</label><input id="grp-para" type="text" style="width:100%;box-sizing:border-box;margin:3px 0 8px">'
    +'<label style="font-size:11px;font-weight:600">Mensagem</label><textarea id="grp-txt" style="width:100%;box-sizing:border-box;height:220px;margin-top:3px;font-size:12px"></textarea>'
    +'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary" id="grp-ok" style="flex:1">✉ Enviar um e-mail só</button><button class="btn btn-outline" id="grp-x2">Cancelar</button></div></div>';
   document.body.appendChild(m);
@@ -15496,7 +15496,7 @@ async function grupoEnviar(g,aoTerminar){
     const sel=selecionados();
     m.querySelectorAll('.grp-docs').forEach(d=>{d.style.opacity=itens[Number(d.dataset.i)].sel?'1':'.4';});
     m.querySelectorAll('.grp-next').forEach(s=>{s.textContent=grupoPedsExtrato(itens[Number(s.dataset.i)]).length+' pedido(s)';});
-    document.getElementById('grp-para').value=[...new Set(sel.flatMap(it=>loteEmailsDe(it.cli)))].slice(0,6).join(' ');
+    document.getElementById('grp-para').value=[...new Set(sel.flatMap(it=>loteEmailsDe(it.cli)))].slice(0,6).join(', ');
     document.getElementById('grp-txt').value=sel.length?grupoTexto(sel):'';
     const n=nAnexos(sel);
     document.getElementById('grp-aviso').textContent=!sel.length?'Nada marcado.':(n>GRUPO_MAX_ANEXOS?'São '+n+' anexos; o máximo num e-mail é '+GRUPO_MAX_ANEXOS+'. Desmarque algum documento.':'Vão '+n+' anexo(s).');
@@ -15516,7 +15516,7 @@ async function grupoEnviar(g,aoTerminar){
     if(!sel.length){alert('Marque ao menos um documento.');return;}
     if(nAnexos(sel)>GRUPO_MAX_ANEXOS){alert('Anexos demais para um e-mail só ('+nAnexos(sel)+'). Desmarque algum documento.');return;}
     const para=emailsLista(document.getElementById('grp-para').value);
-    if(!emailsValidos(para.join(' '))){alert('Informe de 1 a 6 e-mails válidos.');return;}
+    if(!emailsValidos(para.join(', '))){alert('Informe de 1 a 6 e-mails válidos.');return;}
     if(!confirm('Enviar UM e-mail para '+para.join(', ')+' com '+nAnexos(sel)+' anexo(s) de '+sel.length+' estabelecimento(s)?'))return;
     const btn=document.getElementById('grp-ok');btn.disabled=true;btn.textContent='Enviando...';
     try{
@@ -15536,7 +15536,7 @@ async function grupoEnviar(g,aoTerminar){
       }
       const tB=sel.some(i=>i.cobs.some(c=>c.usaBol&&c.bol)),tN=sel.some(i=>grupoNFsUsadas(i).length);
       const assunto=(tB&&tN?'BOLETOS E NOTAS FISCAIS':tB?'BOLETOS':tN?'NOTAS FISCAIS':'EXTRATOS')+' SUCO NATURAL DE LARANJA - Só Laranja';
-      const r=await cobChamarFn('enviar-cobranca',{para:para.join(' '),assunto,texto:document.getElementById('grp-txt').value,anexos});
+      const r=await cobChamarFn('enviar-cobranca',{para:para.join(', '),assunto,texto:document.getElementById('grp-txt').value,anexos});
       if(!r.success)throw new Error(r.erro||'erro desconhecido');
       if((r.anexos||[]).length<anexos.length)alert('Atenção: o e-mail saiu com '+(r.anexos||[]).length+' de '+anexos.length+' anexos. Confira na sua cópia e reenvie o que faltou.');
       const agora=new Date().toISOString();
@@ -15544,7 +15544,7 @@ async function grupoEnviar(g,aoTerminar){
         const marcar=[];
         grupoCobsUsadas(it).forEach(c=>{if(c.usaBol&&c.bol)marcar.push(c.bol);c.nfs.filter(n=>n.usar&&!n.enviado_em).forEach(n=>{if(!marcar.some(x=>x.id===n.id))marcar.push(n);});});
         for(const e of marcar){
-          const upd={email_para:para.join(' '),enviado_em:agora};
+          const upd={email_para:para.join(', '),enviado_em:agora};
           if(e.status==='preparado'){upd.status='ok';upd.erro=null;}
           try{await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(e.id),upd);}catch(er){console.warn('[grupo envio]',er);}
         }
