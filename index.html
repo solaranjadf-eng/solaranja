@@ -451,6 +451,9 @@ label{color:var(--text3);font-weight:800}
 .sidebar-header{border-color:rgba(255,249,239,.12)!important}
 .sidebar-logo-img{height:30px;width:auto;display:block}
 #app-versao{color:rgba(255,249,239,.45)!important}
+#bling-config-tabela td.bc-tem{background:#C8E9C3!important}
+#bling-config-tabela td.bc-tem input{border-color:#4FA85A!important;background:#E6F6E3!important}
+#bling-config-tabela td.bc-tem input[data-field="codigo"]{color:#1E6B2A;font-weight:600}
 .sidebar-nav{background:transparent!important}
 .sidebar-section-lbl{color:var(--lima)!important;font-weight:800;letter-spacing:.12em}
 .sidebar-item{color:rgba(255,249,239,.88)!important;font-weight:700;border-radius:999px!important}
@@ -616,7 +619,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/21-c</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/21-d</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -9588,8 +9591,8 @@ function renderBlingConfigTabela(){
       const cur=cfg[key]||{};
       const defCodigo='';
       const defNome='Garrafa de suco de '+s.nome+' '+TL[t]+' natural';
-      html+=`<td style="padding:4px;border:1px solid var(--border);vertical-align:top;min-width:150px">
-        <input type="text" data-key="${key}" data-field="codigo" value="${cur.codigo||''}" placeholder="${defCodigo}" maxlength="40"
+      html+=`<td class="bc-cel${cur.codigo?' bc-tem':''}" style="padding:4px;border:1px solid var(--border);vertical-align:top;min-width:150px">
+        <input type="text" data-key="${key}" data-field="codigo" value="${cur.codigo||''}" placeholder="${defCodigo}" maxlength="40" oninput="this.closest('td').classList.toggle('bc-tem',!!this.value.trim())"
           style="width:100%;padding:4px 6px;border:1px solid var(--border);border-radius:3px;font-size:11px;margin-bottom:3px;font-family:inherit" title="Código de barras (EAN)">
         <input type="text" data-key="${key}" data-field="nome" value="${cur.nome||''}" placeholder="${defNome}" maxlength="80"
           style="width:100%;padding:4px 6px;border:1px solid var(--border);border-radius:3px;font-size:11px;font-family:inherit" title="Nome do produto na NF-e">
