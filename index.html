@@ -616,7 +616,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/20-k</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/21-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -15366,54 +15366,72 @@ async function grupoCarregar(g){
   const membros=grupoMembros(g);
   const ids=membros.filter(m=>m.cli).map(m=>String(m.cli.id));
   let env=[];
-  if(ids.length)env=await sbGet('cobranca_envios','?cliente_id=in.('+ids.map(i=>'"'+encodeURIComponent(i)+'"').join(',')+')&created_at=gte.'+new Date(Date.now()-60*86400000).toISOString()+'&order=created_at.desc&limit=300&select=*')||[];
+  if(ids.length)env=await sbGet('cobranca_envios','?cliente_id=in.('+ids.map(i=>'"'+encodeURIComponent(i)+'"').join(',')+')&created_at=gte.'+new Date(Date.now()-90*86400000).toISOString()+'&order=created_at.desc&limit=500&select=*')||[];
   const locais=loteTodosLocais();
   const nfOk=e=>e.nfe_numero&&!/^(manual|s\/?n)$/i.test(String(e.nfe_numero).trim());
   const vivo=e=>!['cancelado','erro'].includes(e.status)&&!e.pago_em;
+  const hoje=new Date();hoje.setHours(0,0,0,0);
+  const diaLocal=t=>{const d=new Date(t);return isNaN(d)?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  const hojeStr=diaLocal(Date.now());
+  const deHoje=(...rows)=>rows.some(r=>r&&diaLocal(r.created_at)===hojeStr);
+  const vencida=v=>{const m=String(v||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);return m?new Date(+m[3],+m[2]-1,+m[1])<hoje:false;};
   return membros.map(m=>{
-    const it={c:m.c,cli:m.cli,nome:m.cli?(m.cli.apelido||m.cli.nome):m.c.nome,nfs:[],bol:null,peds:[],faltamPeds:0,linhas:[],avisos:[],sel:false,usaBol:true,usaExt:true};
+    const it={c:m.c,cli:m.cli,nome:m.cli?(m.cli.apelido||m.cli.nome):m.c.nome,cobs:[],avisos:[],sel:false,usaExt:true};
     if(!m.cli){it.avisos.push('sem vínculo com um cliente (vincule em Editar estabelecimento)');return it;}
     const doCli=env.filter(e=>String(e.cliente_id)===String(m.cli.id)&&vivo(e));
     const naoEnv=doCli.filter(e=>!e.enviado_em);
-    // a cobrança é a do boleto mais recente ainda não enviado; sem boleto, a NF-e mais recente não enviada
-    const base=naoEnv.find(e=>e.boleto_nosso_numero&&e.linha_digitavel)||naoEnv.find(nfOk);
-    if(!base){it.avisos.push('nada gerado e ainda não enviado (gere a NF-e e o boleto antes)');return it;}
-    const pids=new Set((base.pedidos_ids||[]).map(String));
-    const toca=e=>(e.pedidos_ids||[]).some(i=>pids.has(String(i)));
-    if(base.boleto_nosso_numero&&base.linha_digitavel){
-      it.bol=base;
-      const outros=naoEnv.filter(e=>e!==base&&e.boleto_nosso_numero&&toca(e));
-      if(outros.length)it.avisos.push('há outro boleto para os mesmos pedidos (nosso nº '+outros.map(e=>e.boleto_nosso_numero).join(', ')+'): vai só o nº '+base.boleto_nosso_numero+'. Confira se o outro deve ser cancelado');
-    }
-    // todas as NF-e dos pedidos desta cobrança (uma por pedido, ou uma única)
-    doCli.filter(e=>nfOk(e)&&toca(e)).forEach(e=>{if(!it.nfs.some(n=>String(n.nfe_numero)===String(e.nfe_numero)))it.nfs.push(Object.assign({},e,{usar:true}));});
-    it.nfs.sort((a,b)=>String(a.nfe_numero).localeCompare(String(b.nfe_numero)));
-    it.linhas=[base];
-    it.peds=locais.filter(p=>pids.has(String(p.id))).sort((a,b)=>String(a.data).localeCompare(String(b.data)));
-    it.faltamPeds=pids.size-it.peds.length;
-    if(!it.nfs.length)it.avisos.push('sem NF-e');
-    if(!it.bol)it.avisos.push('sem boleto');
-    else{const sNF=Math.round(it.nfs.reduce((s,n)=>s+Number(n.valor||0),0)*100)/100;if(it.nfs.length&&Math.abs(sNF-Number(it.bol.valor))>0.01)it.avisos.push('soma das NF-e ('+moeda(sNF)+') diferente do boleto ('+moeda(Number(it.bol.valor))+')');}
-    if(it.faltamPeds>0)it.avisos.push(it.faltamPeds+' pedido(s) não carregado(s) neste aparelho: o extrato pode sair incompleto');
-    it.usaExt=it.peds.length>0;
-    it.sel=true;
+    const nfsDe=pids=>{const out=[];doCli.filter(e=>nfOk(e)&&(e.pedidos_ids||[]).some(i=>pids.has(String(i)))).forEach(e=>{if(!out.some(n=>String(n.nfe_numero)===String(e.nfe_numero)))out.push(Object.assign({},e,{usar:true}));});return out.sort((a,b)=>String(a.nfe_numero).localeCompare(String(b.nfe_numero)));};
+    // uma cobrança por boleto ainda não enviado (todos, não só o último)
+    const vistos=new Set();
+    naoEnv.filter(e=>e.boleto_nosso_numero&&e.linha_digitavel).forEach(b=>{
+      const chave=(b.pedidos_ids||[]).map(String).sort().join();
+      if(vistos.has(chave)){it.avisos.push('boleto nosso nº '+b.boleto_nosso_numero+' repete os pedidos de outro boleto não enviado: ficou de fora. Confira se deve ser cancelado');return;}
+      vistos.add(chave);
+      const pids=new Set((b.pedidos_ids||[]).map(String));
+      const venc=vencida(b.vencimento),nfs=nfsDe(pids),hj=deHoje(b,...nfs),on=hj&&!venc;
+      it.cobs.push({bol:b,usaBol:on,venc,hoje:hj,nfs:nfs.map(n=>Object.assign(n,{usar:on})),pids});
+    });
+    // NF-e sem boleto: só as recentes cujos pedidos não estão em nenhum boleto
+    const cobertos=new Set(doCli.concat(env.filter(e=>String(e.cliente_id)===String(m.cli.id)&&e.pago_em)).filter(e=>e.boleto_nosso_numero).flatMap(e=>(e.pedidos_ids||[]).map(String)));
+    naoEnv.filter(e=>nfOk(e)&&!e.boleto_nosso_numero&&new Date(e.created_at)>Date.now()-30*86400000&&!(e.pedidos_ids||[]).some(i=>cobertos.has(String(i)))).forEach(e=>{
+      if(it.cobs.some(c=>c.nfs.some(n=>String(n.nfe_numero)===String(e.nfe_numero))))return;
+      const hj=deHoje(e);
+      it.cobs.push({bol:null,usaBol:false,venc:false,hoje:hj,nfs:[Object.assign({},e,{usar:hj})],pids:new Set((e.pedidos_ids||[]).map(String))});
+    });
+    it.cobs.sort((a,b)=>String((a.bol||a.nfs[0]).created_at).localeCompare(String((b.bol||b.nfs[0]).created_at)));
+    if(!it.cobs.length){it.avisos.push('nada gerado e ainda não enviado (gere a NF-e e o boleto antes)');return it;}
+    if(!it.cobs.some(c=>c.hoje))it.avisos.push('nada gerado hoje');
+    it.cobs.forEach(c=>{
+      c.peds=locais.filter(p=>c.pids.has(String(p.id)));
+      c.faltam=c.pids.size-c.peds.length;
+      if(c.bol){const sNF=Math.round(c.nfs.reduce((s,n)=>s+Number(n.valor||0),0)*100)/100;if(!c.nfs.length)c.aviso='sem NF-e';else if(Math.abs(sNF-Number(c.bol.valor))>0.01)c.aviso='soma das NF-e ('+moeda(sNF)+') diferente do boleto';}
+      if(c.venc)c.aviso=(c.aviso?c.aviso+' · ':'')+'boleto já vencido: desmarcado';
+      else if(!c.hoje)c.aviso=(c.aviso?c.aviso+' · ':'')+'gerado em '+new Date((c.bol||c.nfs[0]).created_at).toLocaleDateString('pt-BR')+', não hoje: desmarcado';
+      if(c.faltam>0)c.aviso=(c.aviso?c.aviso+' · ':'')+c.faltam+' pedido(s) não carregado(s) neste aparelho: o extrato pode sair incompleto';
+    });
+    it.sel=it.cobs.some(c=>c.hoje);
     return it;
   });
 }
-function grupoNFsUsadas(it){return it.nfs.filter(n=>n.usar);}
+function grupoNFsUsadas(it){return it.cobs.flatMap(c=>c.nfs.filter(n=>n.usar));}
+function grupoCobsUsadas(it){return it.cobs.filter(c=>(c.usaBol&&c.bol)||c.nfs.some(n=>n.usar));}
+function grupoPedsExtrato(it){
+  const out=[];grupoCobsUsadas(it).forEach(c=>c.peds.forEach(p=>{if(!out.some(x=>String(x.id)===String(p.id)))out.push(p);}));
+  return out.sort((a,b)=>String(a.data).localeCompare(String(b.data)));
+}
 function grupoBloco(it){
-  const total=Math.round(it.peds.reduce((t,p)=>t+(p.total||0),0)*100)/100;
-  const nfs=grupoNFsUsadas(it);
-  const bol=it.usaBol?it.bol:null;
-  const val=bol?Number(bol.valor):(nfs.length?nfs.reduce((s,n)=>s+Number(n.valor||0),0):total);
-  return '\n\nDados do pagamento:\nEstabelecimento: '+it.nome
-    +(bol?'\nVencimento: '+(bol.vencimento||cobVencimentoStr(it.cli)):'')
-    +'\nValor: '+moeda(val)
-    +(bol?'\nLinha digitável: '+bol.linha_digitavel:'')
-    +(nfs.length?'\nNF-e nº '+nfs.map(n=>n.nfe_numero).join(', '):'');
+  return grupoCobsUsadas(it).map(c=>{
+    const nfs=c.nfs.filter(n=>n.usar),bol=c.usaBol?c.bol:null;
+    const val=bol?Number(bol.valor):nfs.reduce((s,n)=>s+Number(n.valor||0),0);
+    return '\n\nDados do pagamento:\nEstabelecimento: '+it.nome
+      +(bol?'\nVencimento: '+(bol.vencimento||cobVencimentoStr(it.cli)):'')
+      +'\nValor: '+moeda(val)
+      +(bol?'\nLinha digitável: '+bol.linha_digitavel:'')
+      +(nfs.length?'\nNF-e nº '+nfs.map(n=>n.nfe_numero).join(', '):'');
+  }).join('');
 }
 function grupoTexto(itens){
-  const tem={bol:itens.some(i=>i.usaBol&&i.bol),nf:itens.some(i=>grupoNFsUsadas(i).length),ext:itens.some(i=>i.usaExt&&i.peds.length)};
+  const tem={bol:itens.some(i=>i.cobs.some(c=>c.usaBol&&c.bol)),nf:itens.some(i=>grupoNFsUsadas(i).length),ext:itens.some(i=>i.usaExt&&grupoPedsExtrato(i).length)};
   const partes=[tem.bol&&'os boletos',tem.nf&&'as notas fiscais',tem.ext&&'os extratos'].filter(Boolean);
   const docs=partes.length>1?partes.slice(0,-1).join(', ')+' e '+partes[partes.length-1]:(partes[0]||'os documentos');
   let t=COB_TEXTO_PADRAO.replace('o boleto, a nota fiscal e o extrato dos pedidos',docs+' dos pedidos de cada estabelecimento ('+itens.map(i=>i.nome).join(', ')+')');
@@ -15425,10 +15443,10 @@ async function grupoEnviar(g,aoTerminar){
   toast('Procurando as cobranças do grupo '+nomeG+'...');
   let itens;
   try{itens=await grupoCarregar(g);}catch(e){alert('Não consegui consultar as cobranças do grupo.');return;}
-  // arquivo da NF-e emitida fora desta tela: busca o link no Bling
+  // arquivo da NF-e emitida fora desta tela (ou link vencido): busca o link no Bling
   let token;
   for(const it of itens){
-    for(const nf of it.nfs){
+    for(const nf of it.cobs.flatMap(c=>c.nfs)){
       nf.nfe_link=nfLinkOk(nf.nfe_link);
       if(nf.nfe_link||!nf.nfe_id)continue;
       try{if(token===undefined)token=await blingGetToken();
@@ -15438,26 +15456,30 @@ async function grupoEnviar(g,aoTerminar){
         else it.avisos.push('arquivo da NF-e nº '+nf.nfe_numero+' ainda não disponível no Bling');
       }catch(e){it.avisos.push('erro ao buscar a NF-e nº '+nf.nfe_numero+' no Bling');}
     }
-    it.nfs.forEach(n=>{if(!n.nfe_link)n.usar=false;});
+    it.cobs.forEach(c=>c.nfs.forEach(n=>{if(!n.nfe_link)n.usar=false;}));
   }
   const old=document.getElementById('modal-grupo');if(old)old.remove();
   const m=document.createElement('div');m.id='modal-grupo';
   m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10000;display:flex;align-items:center;justify-content:center;padding:12px';
   const doc=(i,k,on,pode,txt)=>'<label style="display:flex;gap:6px;align-items:center;margin:2px 0;cursor:'+(pode?'pointer':'default')+';text-transform:none;letter-spacing:0;font-weight:500;font-size:12px'+(pode?'':';color:var(--text3)')+'"><input type="checkbox" class="grp-doc" data-i="'+i+'" data-k="'+k+'" '+(on&&pode?'checked':'')+' '+(pode?'':'disabled')+' style="width:15px;height:15px;accent-color:var(--orange)">'+txt+'</label>';
+  const cobHtml=(it,i,c,ci)=>'<div style="border-left:3px solid var(--border);padding-left:8px;margin:4px 0">'
+      +(c.bol?doc(i,'b'+ci,c.usaBol,true,'🏦 Boleto nosso nº '+escLoc(c.bol.boleto_nosso_numero)+' · '+moeda(Number(c.bol.valor))+' · venc. '+escLoc(c.bol.vencimento||'—')+' · '+c.pids.size+' pedido(s)'):'<div style="font-size:11px;color:var(--text3)">NF-e sem boleto</div>')
+      +c.nfs.map((n,j)=>doc(i,'n'+ci+'_'+j,n.usar,!!n.nfe_link,'🧾 NF-e nº '+escLoc(n.nfe_numero)+' · '+moeda(Number(n.valor))+(n.nfe_link?'':' <span style="color:#b91c1c">(sem arquivo)</span>'))).join('')
+      +(c.aviso?'<div style="color:#9A3412;font-size:11px">⚠ '+escLoc(c.aviso)+'</div>':'')
+      +'</div>';
   const linha=(it,i)=>{
-    const pode=!!(it.nfs.length||it.bol);
+    const pode=it.cobs.length>0;
     return '<div style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:6px">'
-      +'<label style="display:flex;gap:8px;align-items:center;cursor:'+(pode?'pointer':'default')+';text-transform:none;letter-spacing:0;font-weight:700;font-size:13px"><input type="checkbox" class="grp-sel" data-i="'+i+'" '+(it.sel&&pode?'checked':'')+' '+(pode?'':'disabled')+' style="width:16px;height:16px;accent-color:var(--orange)">'+escLoc(it.nome)+'</label>'
+      +'<label style="display:flex;gap:8px;align-items:center;cursor:'+(pode?'pointer':'default')+';text-transform:none;letter-spacing:0;font-weight:700;font-size:13px"><input type="checkbox" class="grp-sel" data-i="'+i+'" '+(it.sel&&pode?'checked':'')+' '+(pode?'':'disabled')+' style="width:16px;height:16px;accent-color:var(--orange)">'+escLoc(it.nome)+(it.cobs.length>1?' <span style="font-weight:500;font-size:11px;color:var(--text3)">· '+it.cobs.length+' cobranças</span>':'')+'</label>'
       +'<div class="grp-docs" data-i="'+i+'" style="padding-left:24px;line-height:1.5">'
-      +it.nfs.map((n,j)=>doc(i,'nf'+j,n.usar,!!n.nfe_link,'🧾 NF-e nº '+escLoc(n.nfe_numero)+' · '+moeda(Number(n.valor))+(n.nfe_link?'':' <span style="color:#b91c1c">(sem arquivo)</span>'))).join('')
-      +(it.bol?doc(i,'bol',it.usaBol,true,'🏦 Boleto nosso nº '+escLoc(it.bol.boleto_nosso_numero)+' · '+moeda(Number(it.bol.valor))+' · venc. '+escLoc(it.bol.vencimento||'—')):'')
-      +(it.peds.length?doc(i,'ext',it.usaExt,true,'📄 Extrato: '+it.peds.length+' pedido(s)'):'')
+      +it.cobs.map((c,ci)=>cobHtml(it,i,c,ci)).join('')
+      +(pode?doc(i,'ext',it.usaExt,true,'📄 Extrato dos pedidos marcados (<span class="grp-next" data-i="'+i+'"></span>)'):'')
       +(it.avisos.length?'<div style="color:#9A3412;font-size:12px">⚠ '+it.avisos.map(escLoc).join('<br>⚠ ')+'</div>':'')
       +'</div></div>';
   };
-  m.innerHTML='<div style="background:var(--white);border-radius:var(--radius);padding:16px;width:100%;max-width:580px;max-height:92vh;overflow-y:auto">'
+  m.innerHTML='<div style="background:var(--white);border-radius:var(--radius);padding:16px;width:100%;max-width:600px;max-height:92vh;overflow-y:auto">'
    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><strong>👥 Grupo '+escLoc(nomeG)+': um e-mail só</strong><button id="grp-x" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button></div>'
-   +'<div style="font-size:11px;color:var(--text3);margin-bottom:8px">Marque o que vai no e-mail de cada estabelecimento. Só aparecem cobranças já geradas e ainda não enviadas.</div>'
+   +'<div style="font-size:11px;color:var(--text3);margin-bottom:8px">Já vêm marcadas as cobranças com boleto ou NF-e gerados hoje. As outras ainda não enviadas aparecem desmarcadas, se quiser incluir.</div>'
    +itens.map(linha).join('')
    +'<div id="grp-aviso" style="font-size:12px;color:#b91c1c;margin:4px 0 6px"></div>'
    +'<label style="font-size:11px;font-weight:600">Enviar para (separe por espaço, máx. 6)</label><input id="grp-para" type="text" style="width:100%;box-sizing:border-box;margin:3px 0 8px">'
@@ -15466,12 +15488,14 @@ async function grupoEnviar(g,aoTerminar){
   document.body.appendChild(m);
   const fechar=()=>{m.remove();if(aoTerminar)aoTerminar();};
   document.getElementById('grp-x').onclick=fechar;document.getElementById('grp-x2').onclick=fechar;
-  const temDoc=it=>grupoNFsUsadas(it).length||(it.usaBol&&it.bol)||(it.usaExt&&it.peds.length);
+  const usaExt=it=>it.usaExt&&grupoPedsExtrato(it).length>0;
+  const temDoc=it=>grupoCobsUsadas(it).length||usaExt(it);
   const selecionados=()=>itens.filter(it=>it.sel&&temDoc(it));
-  const nAnexos=sel=>sel.reduce((s,it)=>s+grupoNFsUsadas(it).length+(it.usaBol&&it.bol?1:0)+(it.usaExt&&it.peds.length?1:0),0);
+  const nAnexos=sel=>sel.reduce((s,it)=>s+grupoNFsUsadas(it).length+it.cobs.filter(c=>c.usaBol&&c.bol).length+(usaExt(it)?1:0),0);
   const atualizar=()=>{
     const sel=selecionados();
     m.querySelectorAll('.grp-docs').forEach(d=>{d.style.opacity=itens[Number(d.dataset.i)].sel?'1':'.4';});
+    m.querySelectorAll('.grp-next').forEach(s=>{s.textContent=grupoPedsExtrato(itens[Number(s.dataset.i)]).length+' pedido(s)';});
     document.getElementById('grp-para').value=[...new Set(sel.flatMap(it=>loteEmailsDe(it.cli)))].slice(0,6).join(' ');
     document.getElementById('grp-txt').value=sel.length?grupoTexto(sel):'';
     const n=nAnexos(sel);
@@ -15481,7 +15505,9 @@ async function grupoEnviar(g,aoTerminar){
   m.querySelectorAll('.grp-sel').forEach(cb=>cb.onchange=()=>{itens[Number(cb.dataset.i)].sel=cb.checked;atualizar();});
   m.querySelectorAll('.grp-doc').forEach(cb=>cb.onchange=()=>{
     const it=itens[Number(cb.dataset.i)],k=cb.dataset.k;
-    if(k==='bol')it.usaBol=cb.checked;else if(k==='ext')it.usaExt=cb.checked;else it.nfs[Number(k.slice(2))].usar=cb.checked;
+    if(k==='ext')it.usaExt=cb.checked;
+    else if(k[0]==='b')it.cobs[Number(k.slice(1))].usaBol=cb.checked;
+    else{const [ci,j]=k.slice(1).split('_').map(Number);it.cobs[ci].nfs[j].usar=cb.checked;}
     atualizar();
   });
   atualizar();
@@ -15496,30 +15522,33 @@ async function grupoEnviar(g,aoTerminar){
     try{
       const anexos=[];
       for(const it of sel){
-        grupoNFsUsadas(it).forEach(nf=>anexos.push({filename:'NF-e '+nf.nfe_numero+' - '+it.nome,url:nf.nfe_link}));
-        if(it.usaBol&&it.bol){const bp=gerarBoletoPDF(it.cli,{nossoNum:it.bol.boleto_nosso_numero,linha:it.bol.linha_digitavel,link:it.bol.boleto_link||null,pix:null,emv:null},Number(it.bol.valor),it.bol.vencimento||cobVencimentoStr(it.cli),it.peds.map(p=>cobFmtData(p.data)).join(', '));anexos.push({filename:bp.filename,base64:bp.base64});}
-        if(it.usaExt&&it.peds.length){
+        for(const c of grupoCobsUsadas(it)){
+          c.nfs.filter(n=>n.usar).forEach(nf=>anexos.push({filename:'NF-e '+nf.nfe_numero+' - '+it.nome,url:nf.nfe_link}));
+          if(c.usaBol&&c.bol){const bp=gerarBoletoPDF(it.cli,{nossoNum:c.bol.boleto_nosso_numero,linha:c.bol.linha_digitavel,link:c.bol.boleto_link||null,pix:null,emv:null},Number(c.bol.valor),c.bol.vencimento||cobVencimentoStr(it.cli),c.peds.map(p=>cobFmtData(p.data)).join(', '));anexos.push({filename:nomeArquivoSeguro('Boleto '+c.bol.boleto_nosso_numero+' - '+it.nome)+'.pdf',base64:bp.base64});}
+        }
+        if(usaExt(it)){
+          const peds=grupoPedsExtrato(it);
           const prev=finCliSelecionado;finCliSelecionado=it.cli;let ex;
-          try{ex=gerarPDFCliente({ids:it.peds.map(p=>p.id),retornar:true});}finally{finCliSelecionado=prev;}
+          try{ex=gerarPDFCliente({ids:peds.map(p=>p.id),retornar:true});}finally{finCliSelecionado=prev;}
           if(!ex||!ex.base64)throw new Error('Não consegui montar o extrato de '+it.nome+'.');
           anexos.push({filename:nomeArquivoSeguro('Extrato - '+it.nome)+'.pdf',base64:ex.base64});
         }
       }
-      const tB=sel.some(i=>i.usaBol&&i.bol),tN=sel.some(i=>grupoNFsUsadas(i).length);
+      const tB=sel.some(i=>i.cobs.some(c=>c.usaBol&&c.bol)),tN=sel.some(i=>grupoNFsUsadas(i).length);
       const assunto=(tB&&tN?'BOLETOS E NOTAS FISCAIS':tB?'BOLETOS':tN?'NOTAS FISCAIS':'EXTRATOS')+' SUCO NATURAL DE LARANJA - Só Laranja';
       const r=await cobChamarFn('enviar-cobranca',{para:para.join(' '),assunto,texto:document.getElementById('grp-txt').value,anexos});
       if(!r.success)throw new Error(r.erro||'erro desconhecido');
       if((r.anexos||[]).length<anexos.length)alert('Atenção: o e-mail saiu com '+(r.anexos||[]).length+' de '+anexos.length+' anexos. Confira na sua cópia e reenvie o que faltou.');
       const agora=new Date().toISOString();
       for(const it of sel){
-        const marcar=[...new Set([...(it.usaBol&&it.bol?[it.bol]:[]),...grupoNFsUsadas(it).filter(n=>!n.enviado_em)])];
-        if(!marcar.length&&!(it.usaBol&&it.bol))marcar.push(...it.linhas.filter(e=>!e.boleto_nosso_numero));
+        const marcar=[];
+        grupoCobsUsadas(it).forEach(c=>{if(c.usaBol&&c.bol)marcar.push(c.bol);c.nfs.filter(n=>n.usar&&!n.enviado_em).forEach(n=>{if(!marcar.some(x=>x.id===n.id))marcar.push(n);});});
         for(const e of marcar){
           const upd={email_para:para.join(' '),enviado_em:agora};
           if(e.status==='preparado'){upd.status='ok';upd.erro=null;}
           try{await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(e.id),upd);}catch(er){console.warn('[grupo envio]',er);}
         }
-        if(it.usaBol&&it.bol){
+        if(it.cobs.some(c=>c.usaBol&&c.bol)){
           try{loteRemoverFx(it.cli.id);}catch(er){}
           const li=(typeof loteItens!=='undefined'?loteItens:[]).find(x=>String(x.cid)===String(it.cli.id));
           if(li){li.prep=false;li.retoma=null;li.sel=false;li.estado='ok';li.det='Enviado no e-mail do grupo para '+para.join(', ');}
