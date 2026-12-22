@@ -193,7 +193,6 @@ label{font-size:11px;font-weight:600;color:var(--text3);display:block;margin-bot
 .dash-2col>*{min-width:0}
 .dash-2col>.card{margin:0!important}
 .rec-box{border-radius:var(--radius);padding:10px 12px}
-#dash-brinde-row{grid-column:1/-1;order:1}
 .stat-card.brinde-faixa{background:#fff!important;border:1px solid var(--border)!important;padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px}
 .gratis-gr{display:flex;align-items:baseline;gap:7px;white-space:nowrap;font-size:13px;font-weight:700}
 .gratis-gr b{font-size:16px;font-weight:800}
@@ -201,7 +200,7 @@ label{font-size:11px;font-weight:600;color:var(--text3);display:block;margin-bot
 .gratis-gr.gb{color:#C2410C}.gratis-gr.gp{color:#1D4ED8}.gratis-gr.gd{color:#7E22CE}
 .gratis-media{font-size:11px;color:var(--text3);white-space:nowrap}
 @media(max-width:1200px){.stat-card.brinde-faixa{padding:8px 12px;column-gap:10px}.gratis-gr{font-size:11.5px;gap:5px}.gratis-gr b{font-size:13px}.gratis-gr span{font-size:10.5px}.gratis-media{font-size:10px}}
-@media(max-width:900px){.dash-2col{grid-template-columns:1fr}#dash-brinde-row{order:0}}
+@media(max-width:900px){.dash-2col{grid-template-columns:1fr}}
 @media(max-width:768px){.stat-card.brinde-faixa{flex-direction:column;align-items:flex-start}.gratis-gr{font-size:13px}.gratis-gr b{font-size:15px}.gratis-gr span{font-size:12px}.gratis-media{font-size:11px}}
 @media(max-width:1300px){.kpi-grid .stat-val{font-size:21px}.kpi-grid .stat-card{padding-left:12px;padding-right:12px}}
 @media(max-width:1000px){.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
@@ -630,7 +629,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-r</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-s</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -920,6 +919,16 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     </div>
   </div>
 
+  <!-- Entregas sem cobrança: faixa de uma linha logo abaixo dos cards -->
+  <div id="dash-brinde-row" style="display:none;margin-bottom:12px">
+    <div class="stat-card brinde-faixa">
+      <div class="gratis-gr gb">🎁 Brindes <b id="dash-gratis-brinde-val"></b><span id="dash-gratis-brinde-qtd"></span></div>
+      <div class="gratis-gr gp" id="dash-gratis-parceria" onclick="dashAbrirParcerias()" title="Clique para ver os pedidos de parceria no Financeiro (nova aba)">🤝 Parcerias <b id="dash-gratis-parceria-val"></b><span id="dash-gratis-parceria-qtd"></span></div>
+      <div class="gratis-gr gd">📣 Propaganda <b id="dash-gratis-propaganda-val"></b><span id="dash-gratis-propaganda-qtd"></span></div>
+      <div class="gratis-media" id="dash-gratis-media" title="Valor vendido ÷ litros vendidos no período (sem contar o que saiu de graça)"></div>
+    </div>
+  </div>
+
   <div class="dash-2col">
   <!-- Dinheiro a receber (boletos no BB) — só admin -->
   <div class="card" id="dash-card-receber" style="display:none">
@@ -1004,16 +1013,6 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
       <canvas id="chart-fat-custos"></canvas>
     </div>
   </div>
-  <!-- Entregas sem cobrança: faixa de uma linha abaixo dos gráficos (no celular, logo após "dias do mês") -->
-  <div id="dash-brinde-row" style="display:none">
-    <div class="stat-card brinde-faixa">
-      <div class="gratis-gr gb">🎁 Brindes <b id="dash-gratis-brinde-val"></b><span id="dash-gratis-brinde-qtd"></span></div>
-      <div class="gratis-gr gp" id="dash-gratis-parceria" onclick="dashAbrirParcerias()" title="Clique para ver os pedidos de parceria no Financeiro (nova aba)">🤝 Parcerias <b id="dash-gratis-parceria-val"></b><span id="dash-gratis-parceria-qtd"></span></div>
-      <div class="gratis-gr gd">📣 Propaganda <b id="dash-gratis-propaganda-val"></b><span id="dash-gratis-propaganda-qtd"></span></div>
-      <div class="gratis-media" id="dash-gratis-media" title="Valor vendido ÷ litros vendidos no período (sem contar o que saiu de graça)"></div>
-    </div>
-  </div>
-
   <!-- GRÁFICO: Volume mensal do ano -->
   <div class="card" style="margin-bottom:12px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
