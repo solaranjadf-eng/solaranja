@@ -631,7 +631,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-z</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-za</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -3251,7 +3251,7 @@ const sbGet=(t,q)=>sb('GET',t,null,q);
 const sbGetAll=async(t,q)=>{let out=[],off=0;for(let i=0;i<20;i++){const r=await sbGet(t,q+'&limit=1000&offset='+off);if(!r)return out.length?out:r;out=out.concat(r);if(r.length<1000)break;off+=1000;}return out;};
 const sbPost=(t,b)=>sb('POST',t,b);
 const sbPatch=(t,q,b)=>sb('PATCH',t,b,q);
-const sbDel=(t,q)=>sb('DELETE',t,null,q);
+const sbDel=async(t,q)=>{if(!podeExcluir())throw new Error(MSG_SO_ADMIN_EXCLUI);return sb('DELETE',t,null,q);};
 const sbUps=async(t,b)=>{const r=await sbFetch(`${SB_URL}/${t}`,{method:'POST',headers:{...HDR,'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(b)});if(!r.ok){const e=await r.text();throw new Error(e);}const tx=await r.text();return tx?JSON.parse(tx):null;};
 
 // ── Sincronização dos dados de diaristas/mensalistas (antes ficavam só no navegador) ──
@@ -8391,7 +8391,7 @@ function renderFormula(){
         <div><label>Preço por ${_fmEsc(i.unid)} (R$)</label><input type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00" value="${i.preco||''}" oninput="fmSet(${n},'preco',this.value,true)" onchange="fmSet(${n},'preco',this.value)"></div>
         <div><label>Qtd por galão 5 L (${_fmEsc(i.unid)})</label><input type="number" step="0.001" min="0" inputmode="decimal" placeholder="0" value="${i.qtd||''}" oninput="fmSet(${n},'qtd',this.value,true)" onchange="fmSet(${n},'qtd',this.value)"></div>
         <div><label>Custo (5 L)</label><div class="fm-sub" id="fm-sub-${n}">${moeda((parseFloat(i.preco)||0)*(parseFloat(i.qtd)||0))}</div></div>
-        <button class="fm-x" title="Remover" onclick="fmDel(${n})">✕</button>
+        ${fmPodeDel(i)?`<button class="fm-x" title="Remover" onclick="fmDel(${n})">✕</button>`:''}
       </div>`).join('')}
       <div class="fm-acts">
         <button class="btn btn-outline" onclick="fmAdd()">＋ Ingrediente</button>
@@ -8419,7 +8419,9 @@ function fmSet(n,campo,v,live){
   fmSalvar();
 }
 function fmAdd(){_fmGet(_prodSaborAtual).ings.push({nome:'',unid:'kg',preco:0,qtd:0});renderFormula();fmSalvar();}
-function fmDel(n){_fmGet(_prodSaborAtual).ings.splice(n,1);renderFormula();fmSalvar();}
+// a gerente só tira linha em branco; ingrediente preenchido é dado salvo
+function fmPodeDel(i){return podeExcluir()||!(i&&(i.nome||i.preco||i.qtd));}
+function fmDel(n){if(!fmPodeDel(_fmGet(_prodSaborAtual).ings[n])){toast(MSG_SO_ADMIN_EXCLUI);return;}_fmGet(_prodSaborAtual).ings.splice(n,1);renderFormula();fmSalvar();}
 function fmSalvar(){
   lsave('slj_custos',custos);
   sbUps('bling_tokens',[{id:4,access_token:JSON.stringify(custos),refresh_token:'custos_producao',expires_at:Date.now(),updated_at:new Date().toISOString()}]).catch(()=>{});
@@ -10175,7 +10177,7 @@ function renderEcLocais(){
   const el=document.getElementById('ec-locais');if(!el)return;
   const lb='font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;display:block;margin:0 0 3px';
   el.innerHTML=ecLocais.length?ecLocais.map((l,i)=>`<div style="border:1px solid var(--border2);border-radius:8px;padding:8px;margin-bottom:8px;background:var(--white)">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:12px;font-weight:700;color:#C2410C">📍 Local ${i+1}</span><button type="button" class="psm psm-del" onclick="delEcLocal(${i})">Remover</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:12px;font-weight:700;color:#C2410C">📍 Local ${i+1}</span>${ecLocalPodeDel(l)?`<button type="button" class="psm psm-del" onclick="delEcLocal(${i})">Remover</button>`:''}</div>
     <label style="${lb}">Nome do local (aparece na hora de lançar o pedido)</label>
     <input type="text" value="${escLoc(l.nome)}" placeholder="Ex: Escola Asa Sul" oninput="ecLocais[${i}].nome=this.value" style="width:100%;margin-bottom:6px">
     <label style="${lb}">Endereço (opcional)</label>
@@ -10185,7 +10187,9 @@ function renderEcLocais(){
   </div>`).join(''):'<div style="font-size:11px;color:var(--text3);margin-bottom:4px">Nenhum local extra. O cliente usa o endereço principal acima.</div>';
 }
 function addEcLocal(){ecLocais.push({id:'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:'',endereco:'',maps:''});renderEcLocais();}
-function delEcLocal(i){if(!confirm('Remover este local? Pedidos antigos continuam com o nome dele.'))return;ecLocais.splice(i,1);renderEcLocais();}
+// a gerente só tira local que ela acabou de acrescentar e ainda não salvou
+function ecLocalPodeDel(l){if(podeExcluir())return true;const c=clientes.find(x=>x.id===editClienteIdModal);return !((c&&Array.isArray(c.locais)?c.locais:[]).some(x=>x.id===l.id));}
+function delEcLocal(i){if(!ecLocalPodeDel(ecLocais[i])){toast(MSG_SO_ADMIN_EXCLUI);return;}if(!confirm('Remover este local? Pedidos antigos continuam com o nome dele.'))return;ecLocais.splice(i,1);renderEcLocais();}
 function abrirModalCliente(id){
   const c=clientes.find(x=>x.id===id);if(!c)return;
   editClienteIdModal=id;
@@ -10648,9 +10652,29 @@ function verificarSenhaGerente(){
   }
 }
 
+// ── TRAVA DE EXCLUSÃO: só o administrador apaga dados ──────────────────────
+// A gerente cria e edita normalmente. O banco também recusa (gatilho trava_exclusao_gerente).
+// Função nova que apaga dado salvo entra nesta lista: o botão some e a função não roda para a gerente.
+const MSG_SO_ADMIN_EXCLUI='🔒 Só o administrador pode excluir.';
+const FUNCOES_EXCLUIR=['delCompraLaranja','delFornecedor','delPedidoRota','delPedido','delPedidoUniversal','delCusto','delColaborador',
+  'delClienteCobranca','delDataMes','limparDatasMes','delAcompanhamento','emExcluir','custoDelExtra','delPedidoFin','removerSabor','eanSbDel',
+  'delCliente','deletarRascunhoOrc','deletarNota','limparNotasFeitas','semExcluir','deletarCompraCartao','deletarBoleto',
+  'excluirMensalista','deletarDiarista','deletarAdiantamento'];
+function podeExcluir(){return perfilAtual!=='gerente';}
+(function(){
+  FUNCOES_EXCLUIR.forEach(n=>{
+    const f=window[n];
+    window[n]=function(){if(!podeExcluir()){toast(MSG_SO_ADMIN_EXCLUI);return;}return f.apply(this,arguments);};
+  });
+  const st=document.createElement('style');
+  st.textContent=FUNCOES_EXCLUIR.map(n=>'body.sem-excluir [onclick*="'+n+'("]').join(',')+'{display:none!important}';
+  document.head.appendChild(st);
+})();
+
 const ABAS_GERENTE_TABS=['dash','pedido','dia','rota','entradas','producao','clientes','orcamento','notas','compras'];
 
 function aplicarPerfil(perfil){
+  document.body.classList.toggle('sem-excluir',perfil==='gerente');
   // Restaurar todas as abas primeiro
   document.querySelectorAll('.sidebar-item,.mobile-tab,.sidebar-section-lbl').forEach(el=>el.style.display='');
   if(perfil==='gerente'){
