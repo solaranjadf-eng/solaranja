@@ -619,7 +619,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-j</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-k</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1442,6 +1442,12 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <div class="card-title">Custo de Produção por Embalagem</div>
     <p style="font-size:12px;color:var(--text3);margin-bottom:10px">Preencha os custos de cada embalagem por sabor. O total é calculado automaticamente.</p>
     <div id="prod-sabor-sel" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"></div>
+    <div id="prod-sabor-novo" style="display:none;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+      <input type="text" id="prod-sabor-nome" placeholder="Nome do sabor (ex.: Manga)" maxlength="30" onkeydown="if(event.key==='Enter')prodSaborAdd();if(event.key==='Escape')prodSaborFechar()" style="flex:1 1 200px;max-width:320px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:inherit">
+      <button class="btn" style="height:36px;padding:0 14px;font-size:12px;background:var(--orange);color:#fff" onclick="prodSaborAdd()">Adicionar</button>
+      <button class="btn btn-outline" style="height:36px;padding:0 14px;font-size:12px" onclick="prodSaborFechar()">Cancelar</button>
+    </div>
+    <div id="prod-sabor-excluir" style="display:none;margin-bottom:10px"></div>
     <div id="formula-card"></div>
     <div id="custos-form"></div>
     <button class="btn btn-outline btn-full" onclick="salvarCustos()" style="margin-top:8px">Salvar Custos</button>
@@ -2276,7 +2282,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
       <input type="text" id="novo-sabor-nome" placeholder="Nome do sabor (ex: Manga)" maxlength="30" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:inherit">
       <button class="btn btn-orange" style="height:36px;padding:0 14px;font-size:12px;white-space:nowrap" onclick="adicionarSabor()">+ Adicionar</button>
     </div>
-    <p style="font-size:11px;color:var(--text3);margin-top:8px">⚠ Após adicionar um sabor, recarregue a página para que apareça nos pedidos.</p>
+    <p style="font-size:11px;color:var(--text3);margin-top:8px">O sabor aparece em todos os aparelhos. Para vender, coloque o preço dele no cadastro do cliente.</p>
   </div>
 
   <p class="sec-label">Clientes por faturamento</p>
@@ -3255,11 +3261,39 @@ const LITROS={'copo200ml':0.2,'200ml':0.2,'300ml':0.3,'500ml':0.5,'1L':1.0,'5L':
 // Abreviações de sabor que o "colar pedidos" entende (sem acento, minúsculas)
 const SABOR_ABREV={ab:'abacaxi',uv:'uva',mor:'morango'};
 const SABORES_PADRAO=[{id:'laranja',nome:'Laranja'},{id:'uva',nome:'Uva'},{id:'goiaba',nome:'Goiaba'},{id:'acerola',nome:'Acerola'},{id:'abacaxi',nome:'Abacaxi'},{id:'caju',nome:'Caju'},{id:'maracuja',nome:'Maracujá'},{id:'morango',nome:'Morango'}];
-let _saboresList=JSON.parse(localStorage.getItem('slj_sabores')||'null')||SABORES_PADRAO;
+let _saboresList=JSON.parse(localStorage.getItem('slj_sabores')||'null')||[...SABORES_PADRAO];
 // garante que os sabores usados pelas abreviações existam também em navegadores com lista própria salva
 [['morango','Morango']].forEach(([id,nome])=>{if(!_saboresList.some(x=>x.id===id))_saboresList.push({id,nome});});
+// SABORES e SL são atualizados no lugar (sem recarregar a página) por _saboresRefazer
 const SABORES=_saboresList.map(s=>s.id);
-const SL=Object.fromEntries(_saboresList.map(s=>[s.id,s.nome]));
+const _saborNomes=Object.fromEntries(_saboresList.map(s=>[s.id,s.nome]));
+// sabor fora da lista deste aparelho (ex.: pedido antigo): mostra o nome a partir do id em vez de "undefined"
+const SL=new Proxy(_saborNomes,{get:(o,k)=>k in o?o[k]:(typeof k==='string'&&k&&k!=='undefined'&&k!=='null')?(k[0].toUpperCase()+k.slice(1)).replace(/_/g,' '):undefined});
+// ── Sabores adicionados/removidos à mão, iguais em todos os aparelhos (app_kv "slj_sabores_comp") ──
+// Lista de {id,nome,removido}. "removido" evita que um aparelho com a lista antiga traga o sabor de volta.
+let _saboresComp=[];
+function _saboresCompLer(v){
+  try{const a=typeof v==='string'?JSON.parse(v):v;return Array.isArray(a)?a.filter(x=>x&&/^[a-z0-9_]+$/.test(x.id||'')&&saborNomeOk(x.nome)):[];}catch(e){return [];}
+}
+function saborNomeOk(n){return typeof n==='string'&&n.length<=30&&/^[\p{L}\d][\p{L}\d -]*$/u.test(n);}
+function saborId(nome){return nome.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');}
+// Aplica a lista compartilhada na deste aparelho. Devolve true se mudou alguma coisa.
+function _saboresRefazer(){
+  const antes=JSON.stringify(_saboresList);
+  _saboresComp.forEach(c=>{
+    const i=_saboresList.findIndex(x=>x.id===c.id);
+    if(c.removido){if(i>=0&&c.id!=='laranja')_saboresList.splice(i,1);}
+    else if(i<0)_saboresList.push({id:c.id,nome:c.nome});
+  });
+  SABORES.splice(0,SABORES.length,..._saboresList.map(s=>s.id));
+  Object.keys(_saborNomes).forEach(k=>delete _saborNomes[k]);
+  _saboresList.forEach(s=>{_saborNomes[s.id]=s.nome;});
+  const mudou=JSON.stringify(_saboresList)!==antes;
+  if(mudou)localStorage.setItem('slj_sabores',JSON.stringify(_saboresList));
+  return mudou;
+}
+_saboresComp=_saboresCompLer(localStorage.getItem('slj_sabores_comp'));
+_saboresRefazer();
 function precoKey(tam,sabor){return tam+'_'+sabor;}
 function itemLabel(it,forceSabor){const s=it.sabor||'laranja';return TL[it.tam]+((s!=='laranja'||forceSabor)?' '+SL[s]:'');}
 function itemLabelPedido(it,itens){
@@ -3639,6 +3673,7 @@ async function sincronizar(){
       }
 
       try{await kvPull();}catch(e){}
+      try{await saboresSync();}catch(e){}
       try{dashAliquotaCalcular();}catch(e){}
       const dbForn=await sbGet('fornecedores_laranja','?order=nome');      if(dbForn&&dbForn.length>0){
         fornecedores=dbForn.map(f=>({id:f.id,nome:f.nome,tel:f.tel||'',local:f.local||'',precoRef:f.preco_ref||0,obs:f.obs||''}));
@@ -8226,13 +8261,14 @@ async function emExcluir(id){
 
 function setProdSabor(s){
   _prodSaborAtual=s;
-  document.querySelectorAll('#prod-sabor-sel button').forEach(b=>{
+  document.querySelectorAll('#prod-sabor-sel button[data-s]').forEach(b=>{
     const active=b.dataset.s===s;
     b.style.background=active?'var(--orange)':'var(--bg2)';
     b.style.color=active?'#fff':'var(--text2)';
     b.style.borderColor=active?'var(--od)':'var(--border2)';
     b.style.fontWeight=active?'700':'500';
   });
+  _renderProdSaborExcluir();
   _renderCustosCards();
   try{renderFormula();}catch(e){}
 }
@@ -8387,15 +8423,18 @@ function fmAplicar(){
   salvarCustos();
 }
 
-function renderCustosForm(){
-  // Render sabor selector
+function _renderProdSaborSel(){
   const sel=document.getElementById('prod-sabor-sel');
   if(sel){
     sel.innerHTML=SABORES.map(s=>{
       const active=s===_prodSaborAtual;
       return`<button data-s="${s}" onclick="setProdSabor('${s}')" style="padding:5px 12px;border-radius:20px;border:1.5px solid ${active?'var(--od)':'var(--border2)'};background:${active?'var(--orange)':'var(--bg2)'};color:${active?'#fff':'var(--text2)'};font-weight:${active?'700':'500'};font-size:12px;cursor:pointer">${SL[s]}</button>`;
-    }).join('');
+    }).join('')+`<button onclick="prodSaborAbrir()" style="padding:5px 12px;border-radius:20px;border:1.5px dashed var(--orange);background:transparent;color:var(--od);font-weight:700;font-size:12px;cursor:pointer">＋ Novo sabor</button>`;
   }
+  _renderProdSaborExcluir();
+}
+function renderCustosForm(){
+  _renderProdSaborSel();
   _renderCustosCards();
   try{renderFormula();}catch(e){}
 }
@@ -9637,32 +9676,95 @@ function renderSaboresLista(){
   if(!_saboresList.length){el.innerHTML='<p style="font-size:12px;color:var(--text3)">Nenhum sabor cadastrado.</p>';return;}
   el.innerHTML=_saboresList.map((s,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:6px">
     <span style="font-size:13px;font-weight:500">${s.nome} <span style="font-size:11px;color:var(--text3)">(${s.id})</span></span>
-    ${i===0&&_saboresList.length===1?'':'<button onclick="removerSabor(\''+s.id+'\')" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:18px;line-height:1;padding:0 4px" title="Remover">×</button>'}
+    ${s.id==='laranja'?'':'<button onclick="removerSabor(\''+s.id+'\')" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:18px;line-height:1;padding:0 4px" title="Remover">×</button>'}
   </div>`).join('');
+}
+// Grava uma mudança na lista compartilhada: relê o banco antes, para não apagar o que outro aparelho incluiu
+async function _saborGravar(item){
+  const por=c=>[..._saboresComp.filter(x=>x.id!==c.id),c];
+  _saboresComp=por(item);
+  localStorage.setItem('slj_sabores_comp',JSON.stringify(_saboresComp));
+  _saboresRefazer();
+  try{
+    const r=await sbGet('app_kv','?chave=eq.slj_sabores_comp&select=valor');
+    if(r&&r[0])_saboresComp=_saboresCompLer(r[0].valor);
+    _saboresComp=por(item);
+    await _saboresEnviar();
+    if(_saboresRefazer())_saboresTela();
+    return true;
+  }catch(e){console.warn('sabor',e);return false;}
+}
+async function _saboresEnviar(){
+  localStorage.setItem('slj_sabores_comp',JSON.stringify(_saboresComp));
+  await sbUps('app_kv',[{chave:'slj_sabores_comp',valor:JSON.stringify(_saboresComp),atualizado_em:new Date().toISOString()}]);
+}
+// Junta a lista do banco com a deste aparelho; sabores que só existiam aqui sobem para os outros
+async function saboresSync(){
+  if(perfilAtual!=='admin'&&perfilAtual!=='gerente')return;
+  const r=await sbGet('app_kv','?chave=eq.slj_sabores_comp&select=valor');
+  if(!r)return;
+  _saboresComp=r[0]?_saboresCompLer(r[0].valor):[];
+  const novos=_saboresList.filter(s=>!SABORES_PADRAO.some(p=>p.id===s.id)&&!_saboresComp.some(c=>c.id===s.id)&&/^[a-z0-9_]+$/.test(s.id)&&saborNomeOk(s.nome));
+  _saboresComp.push(...novos.map(s=>({id:s.id,nome:s.nome})));
+  localStorage.setItem('slj_sabores_comp',JSON.stringify(_saboresComp));
+  if(_saboresRefazer())_saboresTela();
+  if(novos.length)await _saboresEnviar();
+}
+// Redesenha só os botões de sabor, para não apagar custos que estejam sendo digitados
+function _saboresTela(){
+  if(!SABORES.includes(_prodSaborAtual)){_prodSaborAtual='laranja';renderCustosForm();}
+  else _renderProdSaborSel();
+  _printSaboresSel.forEach(s=>{if(!SABORES.includes(s))_printSaboresSel.delete(s);});
+  renderPrintSaborSel();
+  renderSaboresLista();
+}
+// Devolve o id do sabor adicionado (ou já existente), ou null se o nome não serve
+function _saborIncluir(nomeDigitado){
+  let nome=String(nomeDigitado||'').trim().replace(/\s+/g,' ');
+  nome=nome.charAt(0).toUpperCase()+nome.slice(1);
+  if(!nome){toast('Digite o nome do sabor.');return null;}
+  const id=saborId(nome);
+  if(!saborNomeOk(nome)||!/[a-z]/.test(id)){toast('Use só letras, números, espaço e hífen no nome.');return null;}
+  const ja=_saboresList.find(s=>s.id===id);
+  if(ja){toast('O sabor "'+ja.nome+'" já existe.');return id;}
+  _saborGravar({id,nome}).then(ok=>toast(ok?'✓ Sabor "'+nome+'" adicionado.':'Sabor "'+nome+'" salvo só neste aparelho. Confira a internet.'));
+  _saboresTela();
+  return id;
 }
 function adicionarSabor(){
   const input=document.getElementById('novo-sabor-nome');
-  const nome=(input.value||'').trim();
-  if(!nome){toast('Digite o nome do sabor.');return;}
-  // gerar id: lowercase, remove acentos, troca espaços por _
-  const id=nome.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
-  if(!id){toast('Nome inválido.');return;}
-  if(_saboresList.find(s=>s.id===id)){toast('Sabor "'+nome+'" já existe.');return;}
-  _saboresList.push({id,nome});
-  localStorage.setItem('slj_sabores',JSON.stringify(_saboresList));
-  input.value='';
-  renderSaboresLista();
-  toast('✓ Sabor "'+nome+'" adicionado! Recarregue a página para usar nos pedidos.');
+  if(_saborIncluir(input.value))input.value='';
 }
 function removerSabor(id){
-  if(_saboresList.length<=1){toast('Deve haver ao menos 1 sabor.');return;}
+  if(id==='laranja'){toast('A Laranja não pode ser removida.');return;}
   const s=_saboresList.find(x=>x.id===id);
   if(!s)return;
-  if(!confirm('Remover o sabor "'+s.nome+'"?'))return;
-  _saboresList=_saboresList.filter(x=>x.id!==id);
-  localStorage.setItem('slj_sabores',JSON.stringify(_saboresList));
-  renderSaboresLista();
-  toast('Sabor removido. Recarregue a página para aplicar.');
+  if(!confirm('Remover o sabor "'+s.nome+'" de todos os aparelhos?\n\nOs pedidos antigos e os custos dele continuam guardados.'))return;
+  _saborGravar({id,nome:s.nome,removido:true}).then(ok=>toast(ok?'Sabor "'+s.nome+'" removido.':'Não consegui remover nos outros aparelhos. Confira a internet e tente de novo.'));
+  _saboresTela();
+}
+// Produção: adicionar sabor direto na linha de sabores do custo
+function prodSaborAbrir(){
+  document.getElementById('prod-sabor-novo').style.display='flex';
+  document.getElementById('prod-sabor-nome').focus();
+}
+function prodSaborFechar(){
+  document.getElementById('prod-sabor-novo').style.display='none';
+  document.getElementById('prod-sabor-nome').value='';
+}
+function prodSaborAdd(){
+  const id=_saborIncluir(document.getElementById('prod-sabor-nome').value);
+  if(!id)return;
+  prodSaborFechar();
+  if(id===_prodSaborAtual)return;
+  salvarCustos(); // guarda o que já foi digitado no sabor que estava aberto
+  setProdSabor(id);
+}
+function _renderProdSaborExcluir(){
+  const el=document.getElementById('prod-sabor-excluir');if(!el)return;
+  const s=_prodSaborAtual,padrao=SABORES_PADRAO.some(p=>p.id===s);
+  el.style.display=padrao?'none':'block';
+  el.innerHTML=padrao?'':`<button onclick="removerSabor('${s}')" style="border:none;background:none;color:var(--red);cursor:pointer;font-size:12px;padding:0;text-decoration:underline">Remover o sabor ${_fmEsc(SL[s])}</button>`;
 }
 // ── BLING CONFIG POR SABOR+TAMANHO ───────────────────────────────────────────
 function getBlingConfig(){
@@ -10095,6 +10197,8 @@ async function salvarEdicaoCliente(){
   // Salvar preços por tam_sabor
   const novosPrecos={};
   TAMS.forEach(t=>SABORES.forEach(s=>{const key=precoKey(t,s);const el=document.getElementById('ec-'+key);if(el){const v=parseFloat(el.value);if(!isNaN(v)&&v>0)novosPrecos[key]=v;}}));
+  // Preço de sabor que não estava na tabela da tela (removido ou recém-chegado de outro aparelho): mantém
+  Object.keys(c.precos||{}).forEach(k=>{const t=TAMS.find(t=>k.startsWith(t+'_'));if(t&&!document.getElementById('ec-'+k)&&c.precos[k]>0)novosPrecos[k]=c.precos[k];});
   // Manter compatibilidade com chaves legadas tam simples se existirem (sem sabor)
   Object.keys(c.precos||{}).forEach(k=>{if(!k.includes('_')&&!(c.precos[k]===null)){/* chave legada — ignorar, substituída por tam_laranja */}});
   c.precos=novosPrecos;
