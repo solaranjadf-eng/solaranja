@@ -619,7 +619,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-e</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-f</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2571,7 +2571,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <div id="lote-lista" style="flex:1;overflow-y:auto;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;min-height:120px"></div>
     <div id="lote-opcoes">
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:6px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;color:var(--text)"><input type="checkbox" id="lote-enviar" style="width:16px;height:16px;accent-color:var(--orange)"> Enviar o e-mail ao cliente já (desmarcado = só prepara a NF-e, o boleto e o extrato para você revisar antes)</label>
-      <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:10px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;color:var(--text)"><input type="checkbox" id="lote-anexar" checked style="width:16px;height:16px;accent-color:var(--orange)"> Anexar o PDF da NF-e (clientes com nota ainda não emitida ficam "aguardando")</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:10px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;color:var(--text)"><input type="checkbox" id="lote-anexar" checked style="width:16px;height:16px;accent-color:var(--orange)"> Esperar cada NF-e ser emitida no Bling (só depois gera o boleto e envia o e-mail com o PDF da nota)</label>
     </div>
     <div id="lote-resumo" style="font-size:12px;margin-bottom:8px"></div>
     <div style="display:flex;gap:8px"><button class="btn btn-outline" style="flex:1" onclick="fecharCobrancaLote()">Fechar</button><button class="btn btn-outline" style="flex:1;display:none" id="lote-parar" onclick="loteParar()">Parar</button><button class="btn btn-primary" style="flex:2" id="lote-btn" onclick="loteExecutar()">Gerar para os selecionados</button></div>
@@ -13415,7 +13415,8 @@ function loteResumo(){
 function loteMarcar(v){if(loteRodando)return;const q=((document.getElementById('lote-busca')||{}).value||'').toLowerCase().trim();loteItens.forEach(i=>{if(!q||((i.cli.apelido||'')+' '+i.cli.nome).toLowerCase().includes(q))i.sel=v&&!i.nada;});loteRender();}
 function loteParar(){loteParou=true;document.getElementById('lote-parar').textContent='Parando...';}
 function fecharCobrancaLote(){
-  if(loteRodando&&!confirm('A cobrança em lote está em andamento. Fechar não cancela o que já foi feito. Fechar mesmo assim?'))return;
+  if(loteEsperando)loteParar(); // só esperando notas: fechar para a espera, nada mais é gerado
+  else if(loteRodando&&!confirm('A cobrança em lote está em andamento. Fechar não cancela o que já foi feito. Fechar mesmo assim?'))return;
   document.getElementById('modal-cob-lote').style.display='none';
 }
 function loteSet(it,estado,det){it.estado=estado;it.det=det||'';loteRender();}
@@ -13432,7 +13433,6 @@ async function loteRodarCliente(it,opts){
   fx.para=loteEmailsDe(cli).join(', ');
   try{
     // 1) NF-e
-    let nfPend=false;
     fx.etapa='nfe';
     if(!fx.nfe){
       loteSet(it,'run','Criando NF-e no Bling...');
@@ -13453,18 +13453,30 @@ async function loteRodarCliente(it,opts){
       fx.nfe={id:nid.id,numero:nid.numero,link:null};
       fx.status='nfe_ok';loteSalvarFx(fx);lotePersistir(fx);
     }
+    // só segue para o boleto depois que a nota estiver emitida; enquanto isso o cliente fica "aguardando"
     if(opts.anexar&&!fx.nfe.link){
-      loteSet(it,'run','NF-e nº '+(fx.nfe.numero||'')+' criada. Conferindo emissão...');
+      const n='NF-e nº '+(fx.nfe.numero||'');
+      if(!opts.reconferir)loteSet(it,'run',n+' criada. Conferindo emissão...');
       const token=await blingGetToken();
-      if(!fx.nfe.emitTentada){
+      if(!token&&!opts.reconferir) throw new Error('Bling não autorizado (menu "Bling NF"). A '+n+' já foi criada e não será criada de novo.');
+      if(token&&!fx.nfe.emitTentada){
         fx.nfe.emitTentada=true;loteSalvarFx(fx);
         try{await blingFetch(BLING_WORKER+'/bling/nfe/'+fx.nfe.id+'/emitir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access_token:token,payload:{}})});}catch(e){}
         await new Promise(r=>setTimeout(r,2500));
       }
       const l=token?await cobBuscarLinkNF(token,fx.nfe.id):null;
       if(l){if(l.numero)fx.nfe.numero=l.numero;if(l.link)fx.nfe.link=l.link;}
+      if(l&&[2,9].includes(l.sit)) throw new Error('A '+n+' está '+(l.sit===2?'cancelada':'denegada')+' no Bling. '+(fx.boleto?'O boleto já gerado continua valendo.':'Nenhum boleto foi gerado.'));
+      const emitida=!!fx.nfe.link||!!(l&&[5,6,7].includes(l.sit));
+      if(!emitida||(enviar&&!fx.nfe.link)||(opts.reconferir&&loteParou)){
+        const det=!l?'Não consegui consultar a '+n+' no Bling. Vou tentar de novo.'
+          :emitida?n+' emitida. Falta o PDF chegar.'
+          :l.sit===4?n+' rejeitada. Veja o motivo no Bling, corrija e emita de novo.'
+          :n+' criada. Emita no Bling'+(fx.boleto?'.':'; o boleto só é gerado depois.');
+        if(it.estado!=='wait'||it.det!==det)loteSet(it,'wait',det);
+        return;
+      }
       loteSalvarFx(fx);lotePersistir(fx);
-      if(!fx.nfe.link)nfPend=true;
     }
     // 2) boleto
     fx.etapa='boleto';
@@ -13480,7 +13492,6 @@ async function loteRodarCliente(it,opts){
     if(!ex||!ex.base64) throw new Error('Não foi possível montar o extrato.');
     // 4) e-mail
     fx.etapa='email';
-    if(enviar&&nfPend){loteSet(it,'wait','Boleto e extrato prontos. NF-e nº '+(fx.nfe.numero||'')+' criada — falta emitir no Bling. Depois use "Continuar pendentes".');return;}
     if(enviar){
       loteSet(it,'run','Enviando e-mail para '+fx.para+'...');
       const bloco='\n\nDados do pagamento:\nVencimento: '+fx.vencStr+'\nValor: '+moeda(fx.valor)+(fx.boleto.linha?'\nLinha digitável: '+fx.boleto.linha:'')+(fx.boleto.pix?'\nPIX: '+fx.boleto.pix:'')+(fx.nfe.numero?'\nNF-e nº '+fx.nfe.numero:'');
@@ -13517,6 +13528,21 @@ function loteRevisar(i){
   window._voltarLote=true;
   abrirCobrancaAuto();
 }
+// Todas as notas já foram criadas: fica conferindo as que faltam emitir e termina cada cliente assim que a nota dele sair
+let loteEsperando=false;
+async function loteEsperarNotas(alvo,opts,btn){
+  const faltam=()=>alvo.filter(i=>i.estado==='wait');
+  const ini=Date.now();
+  loteEsperando=true;
+  try{
+    while(faltam().length&&!loteParou&&Date.now()-ini<1800000){
+      btn.textContent='Esperando '+faltam().length+' nota(s) ser(em) emitida(s) no Bling...';
+      const ate=Date.now()+(Date.now()-ini<120000?4000:10000);
+      while(Date.now()<ate&&!loteParou)await new Promise(r=>setTimeout(r,200));
+      for(const it of faltam()){if(loteParou)break;await loteRodarCliente(it,{...opts,reconferir:true});}
+    }
+  }finally{loteEsperando=false;}
+}
 async function loteExecutar(){
   if(loteRodando)return;
   const alvo=loteItens.filter(i=>i.sel&&i.estado!=='ok'&&!i.nada&&i.peds.length);
@@ -13526,7 +13552,8 @@ async function loteExecutar(){
   const enviar=document.getElementById('lote-enviar').checked;
   const anexar=document.getElementById('lote-anexar').checked;
   const totalSel=alvo.reduce((s,i)=>s+i.valor,0);
-  if(!confirm('Vai criar '+alvo.length+' NF-e(s) no Bling e '+alvo.length+' boleto(s), somando '+moeda(totalSel)+(enviar?', e enviar os e-mails aos clientes':'. Nada será enviado: você revisa antes')+'.\n\nA nota fiscal não tem volta. Continuar?'))return;
+  const nNF=alvo.filter(i=>!(i.retoma&&i.retoma.nfe)).length,nBol=alvo.filter(i=>!(i.retoma&&i.retoma.boleto)).length;
+  if(!confirm('Vai criar '+nNF+' NF-e(s) no Bling e '+nBol+' boleto(s), somando '+moeda(totalSel)+(enviar?', e enviar os e-mails aos clientes':'. Nada será enviado: você revisa antes')+'.\n\nA nota fiscal não tem volta. Continuar?'))return;
   const btn=document.getElementById('lote-btn');
   if(enviar){
     const t=await cobChamarFn('enviar-cobranca',{teste:true});
@@ -13541,6 +13568,7 @@ async function loteExecutar(){
     await loteRodarCliente(it,{enviar,anexar});
     await new Promise(r=>setTimeout(r,400));
   }
+  await loteEsperarNotas(alvo,{enviar,anexar},btn);
   loteRodando=false;pb.style.display='none';
   const gruposProntos=enviar?[...new Set(alvo.filter(i=>i.prep&&grupoDe(i.cli)).map(i=>grupoDe(i.cli)))]:[];
   const ok=loteItens.filter(i=>i.estado==='ok').length,espera=loteItens.filter(i=>i.estado==='wait').length,erro=loteItens.filter(i=>i.estado==='err'||i.estado==='skip').length;
