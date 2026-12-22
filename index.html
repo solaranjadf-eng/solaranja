@@ -193,7 +193,14 @@ label{font-size:11px;font-weight:600;color:var(--text3);display:block;margin-bot
 .dash-2col>*{min-width:0}
 .dash-2col>.card{margin:0!important}
 .rec-box{border-radius:var(--radius);padding:10px 12px}
-@media(max-width:900px){.dash-2col{grid-template-columns:1fr}}
+#dash-brinde-row{grid-column:1/-1;order:1}
+.stat-card.brinde-faixa{background:#FFF7ED!important;border:1px solid #FDBA74!important;padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px}
+.brinde-faixa>div{margin:0!important;color:#C2410C!important;white-space:nowrap}
+.brinde-faixa .stat-val{font-size:17px;line-height:1.3}
+.brinde-faixa .brinde-valor{font-size:13px;font-weight:800;color:#9A3412!important}
+.brinde-faixa .stat-sub{margin-left:auto!important}
+@media(max-width:1200px){.stat-card.brinde-faixa{padding:8px 12px;column-gap:10px}.brinde-faixa .stat-val{font-size:15px}.brinde-faixa .brinde-valor{font-size:11.5px}.brinde-faixa .stat-label{letter-spacing:0}.brinde-faixa .stat-sub{font-size:10.5px}}
+@media(max-width:900px){.dash-2col{grid-template-columns:1fr}#dash-brinde-row{order:0}.brinde-faixa .stat-sub{margin-left:0!important}}
 @media(max-width:1300px){.kpi-grid .stat-val{font-size:21px}.kpi-grid .stat-card{padding-left:12px;padding-right:12px}}
 @media(max-width:1000px){.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:768px){.kpi-grid{grid-template-columns:repeat(2,1fr)!important}.kpi-grid .stat-val{font-size:22px}}
@@ -998,22 +1005,20 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
   <!-- Alertas globais -->
   <div id="alerta-estoque-global" style="display:none;padding:8px 16px 0"></div>
   <div class="dash-2col">
-  <div style="display:flex;flex-direction:column;gap:12px">
-  <div class="card" style="margin:0;flex:1 0 auto">
+  <div class="card" style="margin-bottom:12px">
     <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px">📈 Faturamento — dias do mês</div>
     <div style="position:relative;height:180px">
       <canvas id="chart-fat-custos"></canvas>
     </div>
   </div>
-  <!-- Brindes -->
+  <!-- Brindes: faixa de uma linha abaixo dos gráficos (no celular, logo após "dias do mês") -->
   <div id="dash-brinde-row" style="display:none">
-    <div class="stat-card" style="background:#FFF7ED;border:1px solid #FDBA74">
-      <div class="stat-label" style="color:#C2410C" id="dash-brinde-lbl">🎁 Brindes entregues</div>
-      <div class="stat-val" id="dash-brinde-qtd" style="color:#C2410C">0 un</div>
-      <div style="font-size:15px;font-weight:800;color:#9A3412;margin-top:2px" id="dash-brinde-val"></div>
-      <div class="stat-sub" id="dash-brinde-sub" style="color:#C2410C"></div>
+    <div class="stat-card brinde-faixa">
+      <div class="stat-label" id="dash-brinde-lbl">🎁 Brindes entregues</div>
+      <div class="stat-val" id="dash-brinde-qtd">0 un</div>
+      <div class="brinde-valor" id="dash-brinde-val"></div>
+      <div class="stat-sub" id="dash-brinde-sub"></div>
     </div>
-  </div>
   </div>
 
   <!-- GRÁFICO: Volume mensal do ano -->
