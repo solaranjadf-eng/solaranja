@@ -619,7 +619,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-h</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-i</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -906,12 +906,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
       <div class="stat-val" id="dash-imposto-nf">—</div>
       <div class="stat-sub">
         <div id="dash-imposto-nf-sub"></div>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:3px">Alíquota
-          <input type="text" inputmode="decimal" id="dash-aliquota" placeholder="0,00" autocomplete="off"
-            style="width:58px;height:22px;font-size:12px;border:1px solid var(--border2);border-radius:3px;padding:0 4px;text-align:center"
-            onchange="dashSalvarAliquota()" onkeydown="if(event.key==='Enter'){this.blur();}">%
-          <span id="dash-aliquota-ok" style="color:var(--green);font-weight:700;display:none">✓ salvo</span>
-        </div>
+        <div id="dash-aliquota-txt"></div>
       </div>
     </div>
   </div>
@@ -3644,6 +3639,7 @@ async function sincronizar(){
       }
 
       try{await kvPull();}catch(e){}
+      try{dashAliquotaCalcular();}catch(e){}
       const dbForn=await sbGet('fornecedores_laranja','?order=nome');      if(dbForn&&dbForn.length>0){
         fornecedores=dbForn.map(f=>({id:f.id,nome:f.nome,tel:f.tel||'',local:f.local||'',precoRef:f.preco_ref||0,obs:f.obs||''}));
         lsave('slj_fornecedores',fornecedores);
@@ -4045,39 +4041,67 @@ function finParcMostrar(){
     <button onclick="finParcIds=null;renderFinanceiro()" style="font-size:11px;background:var(--white);border:1px solid var(--border);border-radius:4px;padding:4px 10px;cursor:pointer">✕ Voltar ao financeiro</button>
   </div>`+(ps.length?ps.map(p=>renderFinItem(p,p.data)).join(''):'<div class="empty"><p>Carregando pedidos...</p></div>');
 }
-// ── Início: imposto estimado = valor das NF-e emitidas × alíquota do mês da nota ──
-// A alíquota é guardada por mês e continua valendo nos meses seguintes até ser trocada.
-function dashAliquota(mes){
-  const pre='slj_aliquota_imposto_',ms=[];
-  for(let i=0;i<localStorage.length;i++){
-    const k=localStorage.key(i);
-    if(k&&k.startsWith(pre)&&Number(load(k,0))>0)ms.push(k.slice(pre.length));
-  }
-  if(!ms.length)return 0;
-  ms.sort();
-  return Number(load(pre+(ms.filter(m=>m<=mes).pop()||ms[0]),0))||0;
+// ── Início: imposto estimado = valor das NF-e emitidas × alíquota fixa ──
+// Alíquota = imposto pago sobre as vendas de novembro/2026 ÷ total das NF-e emitidas nesse mês no Bling.
+// O sistema soma as notas uma vez, no primeiro acesso de admin/gerente, e guarda para todos os aparelhos.
+// Enquanto a soma completa não existe, usa a provisória (calculada só com as notas registradas no sistema).
+const ALIQ_BASE={mes:'2026-11',imposto:2897.76,provisoria:6.75};
+const ALIQ_CHAVE='slj_aliquota_imposto_calc';
+function dashAliquota(){
+  const c=load(ALIQ_CHAVE,null);
+  return c&&c.mes===ALIQ_BASE.mes&&c.imposto===ALIQ_BASE.imposto&&c.aliq>0?c:{aliq:ALIQ_BASE.provisoria,provisoria:true};
 }
-function dashSalvarAliquota(){
-  if(dashPeriodo==='ano')return; // no ano cada mês usa a sua alíquota
-  const inp=document.getElementById('dash-aliquota');if(!inp)return;
-  const txt=inp.value.replace(/[%\s]/g,'').replace(',','.'),n=Number(txt);
-  if(!txt||!(n>0&&n<100)){toast('Digite a alíquota em %, por exemplo 6,5');dashNotasFiscais();return;}
-  lsave('slj_aliquota_imposto_'+getMesDashKey(),n);
-  const ok=document.getElementById('dash-aliquota-ok');
-  if(ok){ok.style.display='inline';clearTimeout(ok._t);ok._t=setTimeout(()=>{ok.style.display='none';},2500);}
-  dashNotasFiscais();
+let _aliqBusy=false,_aliqTent=0;
+async function dashAliquotaCalcular(){
+  if(_aliqBusy||_aliqTent>=2||!kvPronto||!emGestao()||!dashAliquota().provisoria)return;
+  _aliqBusy=true;_aliqTent++;
+  try{
+    const token=await blingGetToken();if(!token)throw new Error('Bling não autorizado');
+    const espera=ms=>new Promise(r=>setTimeout(r,ms));
+    // O Bling limita as consultas por segundo: vai devagar e tenta de novo se ele recusar
+    const ler=async cam=>{
+      for(let i=0;i<4;i++){
+        await espera(i?2000*i:400);
+        const r=await blingFetch(BLING_WORKER+'/bling/nfe'+cam);
+        if(r.ok){const d=await r.json();if(d&&d.data)return d.data;}
+      }
+      throw new Error('sem resposta do Bling em '+cam);
+    };
+    const [a,m]=ALIQ_BASE.mes.split('-').map(Number),fim=new Date(a,m,0).getDate();
+    const periodo='&dataEmissaoInicial='+encodeURIComponent(ALIQ_BASE.mes+'-01 00:00:00')+'&dataEmissaoFinal='+encodeURIComponent(ALIQ_BASE.mes+'-'+fim+' 23:59:59');
+    const notas=new Map();
+    for(let pg=1;;pg++){
+      if(pg>30)throw new Error('notas demais');
+      const l=await ler('?tipo=1&limite=100&pagina='+pg+periodo);
+      l.forEach(n=>notas.set(String(n.id),n));
+      if(l.length<100)break;
+    }
+    let total=0,qtd=0;
+    for(const n of notas.values()){
+      const sit=Number(n.situacao&&typeof n.situacao==='object'?n.situacao.valor:n.situacao);
+      if(!String(n.dataEmissao||'').startsWith(ALIQ_BASE.mes)||![5,6,7].includes(sit))continue; // só autorizadas/emitidas
+      let v=nfeValorDe(n);
+      if(!(v>0))v=nfeValorDe(await ler('/'+n.id));
+      if(!(v>0))throw new Error('nota '+n.numero+' sem valor');
+      total+=v;qtd++;
+    }
+    total=Math.round(total*100)/100;
+    const aliq=total>0?Math.round(ALIQ_BASE.imposto/total*1e6)/1e4:0;
+    if(!(aliq>=2&&aliq<=12))throw new Error('resultado fora do esperado: '+aliq+'% sobre '+total);
+    lsave(ALIQ_CHAVE,{mes:ALIQ_BASE.mes,imposto:ALIQ_BASE.imposto,notas:total,qtd,aliq});
+    dashNotasFiscais();
+  }catch(e){console.warn('[alíquota]',e);}
+  _aliqBusy=false;
 }
 function dashImpostoRender(totPorMes){
   const el=id=>document.getElementById(id);
   if(!el('dash-imposto-nf'))return;
-  const ano=dashPeriodo==='ano',aliq=dashAliquota(getMesDashKey());
-  const tot=Object.values(totPorMes).reduce((t,v)=>t+v,0);
-  const imp=Object.entries(totPorMes).reduce((t,[m,v])=>t+v*dashAliquota(m)/100,0);
-  el('dash-imposto-nf').textContent=aliq>0?moeda(imp):'—';
-  el('dash-imposto-nf-sub').textContent=aliq>0?'sobre '+moeda(tot)+' em notas':'Digite a alíquota para calcular';
-  const inp=el('dash-aliquota');
-  if(document.activeElement!==inp)inp.value=ano?(tot>0&&imp>0?(imp/tot*100).toLocaleString('pt-BR',{maximumFractionDigits:2}):''):(aliq>0?aliq.toLocaleString('pt-BR',{maximumFractionDigits:4}):'');
-  inp.readOnly=ano;inp.style.opacity=ano?'0.55':'1';inp.title=ano?'Média do ano (cada mês usa a sua alíquota)':'Vale para este mês e os seguintes, até trocar';
+  const c=dashAliquota(),tot=Object.values(totPorMes).reduce((t,v)=>t+v,0);
+  el('dash-imposto-nf').textContent=moeda(tot*c.aliq/100);
+  el('dash-imposto-nf-sub').textContent='sobre '+moeda(tot)+' em notas';
+  const t=el('dash-aliquota-txt');
+  t.textContent='Alíquota '+c.aliq.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%'+(c.provisoria?' (provisória)':'');
+  t.title=c.provisoria?'O sistema ainda vai somar no Bling as notas de novembro/2026':'Imposto '+moeda(c.imposto)+' ÷ '+moeda(c.notas)+' em '+c.qtd+' notas de novembro/2026';
 }
 // ── Início: % de lucro = (vendas − custo de produção do que saiu) ÷ vendas ──
 function dashLucroPctRender(lista,fat){
