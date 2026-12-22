@@ -619,7 +619,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-f</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-g</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -8871,7 +8871,7 @@ let cobradosMap={}, cobradosTs=0;
 function cobradoBadge(p){
   const c=cobradosMap[String(p.id)];if(!c)return '';
   const dt=c.data?new Date(c.data).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'';
-  return `<div title="Este pedido já entrou numa cobrança anterior" style="margin-top:4px;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px;white-space:nowrap">🧾 JÁ COBRADO${cobradoNfLinks(c.nfe,p.id)}${c.manual?'':(c.boleto?' · <span style="background:#DCFCE7;color:#166534;padding:0 4px;border-radius:3px">💲 BOLETO GERADO</span>':' · <span style="background:#92400E;color:#fff;padding:0 4px;border-radius:3px">⚠ SEM BOLETO</span>')}${dt?' · '+dt:''}${c.manual?' · manual <a onclick="finDesmarcarCobrado(\''+p.id+'\')" title="Remover a marcação" style="cursor:pointer;margin-left:4px">✕</a>':''}</div>`;
+  return `<div title="Este pedido já entrou numa cobrança anterior" style="margin-top:4px;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px;white-space:nowrap">🧾 JÁ COBRADO${cobradoNfLinks(c.nfe,p.id)}${c.manual?'':(c.boleto?` · <a role="button" tabindex="0" data-bol="${escLoc(c.boleto)}" onclick="event.stopPropagation();bolBaixarNumero(this)" onkeydown="if(event.key==='Enter')this.click()" title="Baixar o boleto nº ${escLoc(c.boleto)}" style="cursor:pointer;background:#DCFCE7;color:#166534;padding:0 4px;border-radius:3px;text-decoration:underline;text-underline-offset:2px">💲 BOLETO GERADO</a>`:' · <span style="background:#92400E;color:#fff;padding:0 4px;border-radius:3px">⚠ SEM BOLETO</span>')}${dt?' · '+dt:''}${c.manual?' · manual <a onclick="finDesmarcarCobrado(\''+p.id+'\')" title="Remover a marcação" style="cursor:pointer;margin-left:4px">✕</a>':''}</div>`;
 }
 // Número(s) da NF na etiqueta "JÁ COBRADO": clicar baixa o PDF da nota (boleto agrupado traz vários números, cada um com seu link)
 const nfNumeroValido=n=>!!n&&!/^(manual|s\/?n)$/i.test(n);
@@ -8899,6 +8899,26 @@ async function nfBaixarNumero(a){
     await baixarArquivoNomeado(link,'NF-e '+num+' - '+(cli?(cli.apelido||cli.nome):(nf.cliente_nome||'cliente')));
   }catch(e){toast('Não consegui baixar a NF-e nº '+num+': '+String((e&&e.message)||e)+'.');}
   finally{_nfBaixando.delete(num);a.style.opacity='';}
+}
+// "BOLETO GERADO" na etiqueta: clicar baixa o PDF do boleto deste pedido
+const _bolBaixando=new Set();
+async function bolBaixarNumero(a){
+  const num=a.dataset.bol,nn=String(num).replace(/\D/g,'');
+  if(_bolBaixando.has(num))return;
+  _bolBaixando.add(num);a.style.opacity='.5';
+  toast('Baixando o boleto nº '+num+'...');
+  try{
+    const env=(await sbGet('cobranca_envios','?boleto_nosso_numero=in.('+nn+','+nn.padStart(10,'0')+')&status=neq.cancelado&order=created_at.desc&limit=1&select=cliente_id,cliente_nome,valor,vencimento,boleto_link,linha_digitavel,pedidos_ids')||[])[0];
+    if(!env)throw new Error('não achei o registro dele');
+    const {linha,emv}=await boletoLinhaPDF(nn,env.linha_digitavel);
+    // o valor impresso é o do próprio código de barras: o registro guarda só os pedidos, sem saldo residual nem taxa de entrega
+    const valor=Number(linha.replace(/\D/g,'').slice(-10))/100||Number(env.valor||0);
+    const cli=clientes.find(c=>String(c.id)===String(env.cliente_id))||{nome:env.cliente_nome||'cliente',cnpj:''};
+    const ids=(env.pedidos_ids||[]).map(i=>encodeURIComponent(i));
+    const peds=ids.length?await sbGet('pedidos','?id=in.('+ids.join(',')+')&select=id,data&order=data.asc')||[]:[];
+    boletoBaixarPDF(cli,{nossoNum:nn,linha,link:env.boleto_link||null,emv:emv||null},valor,String(env.vencimento||''),peds.map(p=>cobFmtData(p.data)).join(', '));
+  }catch(e){toast('Não consegui baixar o boleto nº '+num+': '+String((e&&e.message)||e).replace(/\.$/,'')+'.');}
+  finally{_bolBaixando.delete(num);a.style.opacity='';}
 }
 async function cobCarregarCobrados(forcar){
   if(!forcar&&Date.now()-cobradosTs<60000)return;
@@ -14335,6 +14355,22 @@ async function bbNovoBoletoGerar(nosso){
   }
 }
 function bbNovoBaixar(){const n=window._bbNovo;if(!n)return;boletoBaixarPDF(n.cli,n.b,n.valor,n.vencStr,n.peds.map(p=>cobFmtData(p.data)).join(', '));}
+// Linha digitável de um boleto: a que está salva ou, se faltar, a que o BB devolver
+async function boletoLinhaPDF(nn,salva){
+  let linha=salva?String(salva):'',emv='';
+  if(linha.replace(/\D/g,'').length!==47){
+    linha='';
+    const d=await cobChamarFn('boleto-detalhe',{nosso:nn});
+    if(!d||!d.success)throw new Error((d&&d.erro)||'Não consegui buscar os dados do boleto no BB.');
+    Object.values(d.campos||{}).forEach(v=>{
+      const t=String(v==null?'':v);
+      if(!linha&&t.replace(/\D/g,'').length===47&&/^[\d .]+$/.test(t))linha=t;
+      if(!emv&&/^000201/.test(t))emv=t;
+    });
+    if(!linha)throw new Error('O BB não devolveu a linha digitável deste boleto.');
+  }
+  return {linha,emv};
+}
 async function bbBaixarAtual(nosso){
   const f=bbAcharBoleto(nosso);if(!f)return;const x=f.x;
   const btn=document.getElementById('bbd-baixar');const msg=document.getElementById('bbd-msg');
@@ -14344,18 +14380,7 @@ async function bbBaixarAtual(nosso){
     const nn=String(nosso).replace(/\D/g,'');
     const r=await sbGet('cobranca_envios','?boleto_nosso_numero=in.('+nn+','+nn.padStart(10,'0')+')&order=created_at.desc&limit=1&select=cliente_id,boleto_link,linha_digitavel,pedidos_ids,nfe_id,nfe_numero,nfe_link');
     const env=(r||[])[0]||null;
-    let linha=env&&env.linha_digitavel?String(env.linha_digitavel):'',emv='';
-    if(String(linha).replace(/\D/g,'').length!==47){
-      linha='';
-      const d=await cobChamarFn('boleto-detalhe',{nosso:nn});
-      if(!d||!d.success)throw new Error((d&&d.erro)||'Não consegui buscar os dados do boleto no BB.');
-      Object.values(d.campos||{}).forEach(v=>{
-        const t=String(v==null?'':v);
-        if(!linha&&t.replace(/\D/g,'').length===47&&/^[\d .]+$/.test(t))linha=t;
-        if(!emv&&/^000201/.test(t))emv=t;
-      });
-      if(!linha)throw new Error('O BB não devolveu a linha digitável deste boleto.');
-    }
+    const {linha,emv}=await boletoLinhaPDF(nn,env&&env.linha_digitavel);
     const nz=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
     const cli=(env&&clientes.find(c=>String(c.id)===String(env.cliente_id)))||clientes.find(c=>nz(c.nome)===nz(x.cliente))||{nome:x.cliente,cnpj:''};
     const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()];
