@@ -861,7 +861,6 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
   </div>
 
   <!-- Alertas -->
-  <div id="dash-cobrancas-dia"></div>
   <div id="dash-alerta-cobranca"></div>
   <div id="dash-alertas"></div>
 
@@ -1701,6 +1700,9 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 
 <!-- COBRANÇAS -->
 <main class="page" id="page-cobrancas">
+
+  <!-- COBRANÇAS DO DIA: quem cobrar hoje, pronto para conferir -->
+  <div id="cobrancas-dia"></div>
 
   <!-- ALERTAS DE VENCIMENTO -->
   <div id="alerta-vencimento-cob" style="margin-bottom:12px"></div>
@@ -4216,7 +4218,6 @@ function renderDash(){
   try{dashNotasFiscais();}catch(e){}
   try{renderAlertaBoletos();}catch(e){}
   try{renderAlertaCobranca();}catch(e){}
-  try{cobDiaRender();}catch(e){}
   try{dashCarregarAntigos();}catch(e){}
   try{dashReceberInit();}catch(e){}
   try{dashAtualizarRotulos();}catch(e){}
@@ -7809,6 +7810,7 @@ function _nomeFinLink(c){
   return `<a href="${location.pathname}?cliente=${encodeURIComponent(cli.id)}" target="_blank" rel="noopener" draggable="false" title="Abrir financeiro deste cliente" style="color:inherit;text-decoration:underline dotted;text-underline-offset:3px">${c.nome} ↗</a>`;
 }
 function renderCobrancas(){
+  try{cobDiaRender();}catch(e){}
   try{lembCarregar();}catch(e){}
   try{divCarregar();}catch(e){}
   const [ano,mesN]=cobMesVisivel.split('-').map(Number);
@@ -12172,7 +12174,7 @@ async function renderAlertaCobranca(){
     }catch(e){}
     const fez=c=>{const k=cobAcharCliente(c.nome,c.clienteId);return k&&enviados.has(String(k.id));};
     itens.sort((a,b)=>a.falta-b.falta||String(a.c.nome).localeCompare(String(b.c.nome)));
-    const pend=itens.filter(i=>!(i.falta===0&&(fez(i.c)||cobDiaNoQuadro.has(String(i.c.id)))));
+    const pend=itens.filter(i=>!(i.falta===0&&fez(i.c)));
     el.innerHTML=pend.map(a=>{
       const hojeA=a.falta===0;
       const cor=hojeA?'var(--red)':'var(--orange)',bg=hojeA?'var(--red-bg)':'#FFF3CD',border=hojeA?'var(--red)':'#FBBF24';
@@ -12934,7 +12936,7 @@ function fecharCobrancaAuto(){
   else if(cobRodando&&!confirm('A cobrança está em andamento. Fechar agora não cancela o que já foi feito. Fechar mesmo assim?'))return;
   const _voltar=window._voltarLote;window._voltarLote=false;
   document.getElementById('modal-cob-auto').style.display='none';
-  if(_voltar){setTimeout(()=>{try{if(loteModo==='dia'){setTab('dash');abrirCobrancasDoDia();}else{setTab('cobrancas');abrirCobrancaLote();}}catch(e){}},150);}
+  if(_voltar){setTimeout(()=>{try{if(loteModo==='dia'){setTab('cobrancas');abrirCobrancasDoDia();}else{setTab('cobrancas');abrirCobrancaLote();}}catch(e){}},150);}
 }
 
 function cobMontarPayloadNF(cli,peds){
@@ -13972,7 +13974,6 @@ async function loteExecutar(){
 // ── COBRANÇAS DO DIA ──────────────────────────────────────────────────────────
 // Separa sozinho quem cobrar hoje, pelo dia de cobrança de cada estabelecimento da aba Cobranças.
 // Só lê e mostra: nota, boleto e e-mail só saem quando alguém confere e aperta o botão (loteExecutar).
-let cobDiaNoQuadro=new Set();   // cobranças que já aparecem no quadro do Início
 let cobDiaBusca=null,cobDiaBuscaTs=0;
 let cobDiaExtra={semDia:[]};
 function cobSomaDias(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);}
@@ -14029,7 +14030,7 @@ function cobDiaMontar(b,hoje,prefs){
   Object.entries(porCli).forEach(([cid,todos])=>{
     const cli=clientes.find(c=>String(c.id)===cid);if(!cli)return;
     const c=loteCobDe(cli);if(!c||(c.clienteId&&String(c.clienteId)!==cid))return;
-    const base={cid,cli,cobId:String(c.id),ja:[],ciclo:null,auto:null,retoma:null,...loteDocsDe(prefs,cid),estado:'pend',det:''};
+    const base={cid,cli,ja:[],ciclo:null,auto:null,retoma:null,...loteDocsDe(prefs,cid),estado:'pend',det:''};
     // parou no meio neste aparelho (nota criada, falta terminar): continua de onde parou
     const salvo=mapa[cid],reg=salvo&&b.envios.find(e=>e.id===salvo.id);
     if(reg&&['nfe_ok','boleto_ok'].includes(reg.status)){
@@ -14054,18 +14055,15 @@ function cobDiaMontar(b,hoje,prefs){
   itens.sort((x,y)=>(x.sobra?1:0)-(y.sobra?1:0)||String(x.cli.apelido||x.cli.nome).localeCompare(String(y.cli.apelido||y.cli.nome)));
   return {itens,semDia};
 }
-// Quadro no Início (só admin, igual aos outros valores a receber)
+// Quadro no topo da aba Cobranças (só admin)
 async function cobDiaRender(){
-  const el=document.getElementById('dash-cobrancas-dia');if(!el)return;
+  const el=document.getElementById('cobrancas-dia');if(!el)return;
   if(!dashRecVisivel()){el.innerHTML='';return;}
   let r,b;
   try{b=await cobDiaBuscar();r=cobDiaMontar(b,new Date(),{});}
-  catch(e){console.warn('[cobranças do dia]',e);el.innerHTML='';cobDiaNoQuadro=new Set();return;}
+  catch(e){console.warn('[cobranças do dia]',e);el.innerHTML='<div style="background:#FEF2F2;border:1px solid #FCA5A5;color:#991B1B;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:12px">Não consegui separar as cobranças do dia agora. Abra esta aba de novo daqui a pouco.</div>';return;}
   const lista=r.itens.filter(i=>!i.sobra),sobras=r.itens.length-lista.length,prep=b.envios.filter(e=>e.status==='preparado').length;
-  const antes=[...cobDiaNoQuadro].sort().join();
-  cobDiaNoQuadro=new Set(r.itens.map(i=>i.cobId));
-  if(antes!==[...cobDiaNoQuadro].sort().join())renderAlertaCobranca();
-  if(!lista.length&&!sobras&&!prep){el.innerHTML='';return;}
+  if(!lista.length&&!sobras&&!prep){el.innerHTML='<div style="background:var(--white);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:var(--text3)">📋 Cobranças do dia: nenhuma para hoje.</div>';return;}
   const pl=(n,um,mais)=>n+' '+(n===1?um:mais);
   const linhas=lista.slice(0,6).map(i=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0"><span>${cobEsc(i.cli.apelido||i.cli.nome)} <span style="color:var(--text3)">· ${pl(i.peds.length,'pedido','pedidos')}</span></span><b style="white-space:nowrap">${moeda(i.valor)}</b></div>`).join('')
     +(lista.length>6?`<div style="font-size:12px;color:var(--text3);padding:3px 0">e mais ${lista.length-6}</div>`:'');
@@ -14076,7 +14074,7 @@ async function cobDiaRender(){
       <button class="btn btn-primary" onclick="abrirCobrancasDoDia()">${lista.length?'Conferir e gerar':'Conferir'}</button>
     </div>${linhas}${obs.length?`<div style="font-size:11px;color:#9A3412;margin-top:4px">${obs.map(cobEsc).join(' · ')}</div>`:''}</div>`;
 }
-async function cobDiaMudou(){await _cobFila;cobDiaBusca=null;if(document.getElementById('page-dash').classList.contains('active'))cobDiaRender();}
+async function cobDiaMudou(){await _cobFila;cobDiaBusca=null;if(document.getElementById('page-cobrancas').classList.contains('active'))cobDiaRender();}
 async function abrirCobrancasDoDia(){
   const modal=document.getElementById('modal-cob-lote');
   if(loteRodando){modal.style.display='flex';return;}
