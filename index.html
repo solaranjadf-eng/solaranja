@@ -14117,9 +14117,11 @@ async function bbAcertarAbertos(d){
       const n=bbNum(e.boleto_nosso_numero),x=res[n];
       // sem resposta do BB sobre o boleto: só confia no registro se ele acabou de ser emitido
       const recente=Date.now()-new Date(e.created_at).getTime()<48*3600000;
-      if(x&&!x.erro?(x.pago===true||[6,7].includes(Number(x.estado))):!recente)return;
+      if(x&&!x.erro?(x.pago===true||Number(x.estado)===6):!recente)return;
+      // baixado pelo banco sem pagamento: o cliente continua devendo, então aparece marcado como expirado
+      const exp=!!x&&!x.erro&&Number(x.estado)===7;
       const p=(x&&x.pagador)||{};
-      bbIncluirAberto(d,{nosso:n,valor:Number(e.valor||0),vencimento:e.vencimento||'',emissao:'',dias:bbDiasAtraso(e.vencimento),estado:'',codEstado:1,cliente:e.cliente_nome||p.nomeSacadoCobranca||'(sem nome)',cnpj:String(p.numeroInscricaoSacadoCobranca||'').replace(/\D/g,'')});
+      bbIncluirAberto(d,{nosso:n,valor:Number(e.valor||0),vencimento:e.vencimento||'',emissao:'',dias:bbDiasAtraso(e.vencimento),estado:exp?'Expirou no banco sem pagamento — gerar novo boleto':'',codEstado:exp?7:1,...(exp?{expirado:true}:{}),cliente:e.cliente_nome||p.nomeSacadoCobranca||'(sem nome)',cnpj:String(p.numeroInscricaoSacadoCobranca||'').replace(/\D/g,'')});
     });
   }
 }
