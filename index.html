@@ -183,7 +183,7 @@ label{font-size:11px;font-weight:600;color:var(--text3);display:block;margin-bot
 .garrafas-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:10px}
 @media(max-width:500px){.garrafas-grid{grid-template-columns:repeat(3,1fr)}}
 /* ── Início: layout responsivo ── */
-.kpi-grid{grid-template-columns:repeat(4,1fr)!important}
+.kpi-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 .kpi-grid .stat-val{font-size:26px;line-height:1.15}
 .kpi-grid .stat-card{min-width:0;display:flex;flex-direction:column;justify-content:space-between;min-height:92px;border-left:4px solid var(--border2)}
 .kpi-grid .stat-card.orange{border-left-color:var(--orange)}
@@ -194,6 +194,8 @@ label{font-size:11px;font-weight:600;color:var(--text3);display:block;margin-bot
 .dash-2col>.card{margin:0!important}
 .rec-box{border-radius:var(--radius);padding:10px 12px}
 @media(max-width:900px){.dash-2col{grid-template-columns:1fr}}
+@media(max-width:1300px){.kpi-grid .stat-val{font-size:21px}.kpi-grid .stat-card{padding-left:12px;padding-right:12px}}
+@media(max-width:1000px){.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:768px){.kpi-grid{grid-template-columns:repeat(2,1fr)!important}.kpi-grid .stat-val{font-size:22px}}
 
 .g-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 4px;text-align:center;transition:border-color .12s}
@@ -619,7 +621,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-o</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-p</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -874,8 +876,6 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
       <div class="stat-val" id="dash-nfe">R$ 0</div>
       <div class="stat-sub" id="dash-nfe-sub"></div>
     </div>
-  </div>
-  <div class="stats-row kpi-grid" id="dash-sabores-row" style="margin-bottom:12px">
     <div class="stat-card sand" id="dash-sab-lar">
       <div class="stat-label" id="dash-sab-lbl-lar">Laranja</div>
       <div class="stat-val" id="dash-sab-lit-lar">0 L</div>
