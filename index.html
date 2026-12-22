@@ -619,7 +619,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-n</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-o</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2590,7 +2590,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <div id="lote-lista" style="flex:1;overflow-y:auto;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;min-height:120px"></div>
     <div id="lote-opcoes">
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:6px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;color:var(--text)"><input type="checkbox" id="lote-enviar" style="width:16px;height:16px;accent-color:var(--orange)"> Enviar o e-mail ao cliente já (desmarcado = só prepara a NF-e, o boleto e o extrato para você revisar antes)</label>
-      <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:10px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;color:var(--text)"><input type="checkbox" id="lote-anexar" checked style="width:16px;height:16px;accent-color:var(--orange)"> Esperar cada NF-e ser emitida no Bling (só depois gera o boleto e envia o e-mail com o PDF da nota)</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:10px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;color:var(--text)"><input type="checkbox" id="lote-anexar" checked style="width:16px;height:16px;accent-color:var(--orange)"> Esperar cada NF-e ser autorizada pela Sefaz (só depois gera o boleto e envia o e-mail com o PDF da nota)</label>
     </div>
     <div id="lote-resumo" style="font-size:12px;margin-bottom:8px"></div>
     <div style="display:flex;gap:8px"><button class="btn btn-outline" style="flex:1" onclick="fecharCobrancaLote()">Fechar</button><button class="btn btn-outline" style="flex:1;display:none" id="lote-parar" onclick="loteParar()">Parar</button><button class="btn btn-primary" style="flex:2" id="lote-btn" onclick="loteExecutar()">Gerar para os selecionados</button></div>
@@ -2627,7 +2627,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
       </div>
       <label id="cob-res-wrap" style="display:none;align-items:center;gap:8px;text-transform:none;letter-spacing:normal;font-weight:500;color:var(--text);font-size:12px;margin-bottom:10px;cursor:pointer;background:#FFFBEB;border:1px solid #FCD34D;border-radius:8px;padding:8px 10px"><input type="checkbox" id="cob-res" checked style="width:16px;height:16px;accent-color:var(--orange)"> <span id="cob-res-txt"></span></label>
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:10px;cursor:pointer"><input type="checkbox" id="cob-enviar" checked style="width:16px;height:16px;accent-color:var(--orange)"> Enviar o e-mail automaticamente ao cliente (com NF-e, boleto e extrato em anexo)</label>
-      <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:10px;cursor:pointer"><input type="checkbox" id="cob-anexar-nf" checked style="width:16px;height:16px;accent-color:var(--orange)"> Esperar a NF-e ser emitida no Bling (só depois gera o boleto e envia o e-mail com o PDF da nota)</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:10px;cursor:pointer"><input type="checkbox" id="cob-anexar-nf" checked style="width:16px;height:16px;accent-color:var(--orange)"> Esperar a NF-e ser autorizada pela Sefaz (só depois gera o boleto e envia o e-mail com o PDF da nota)</label>
     </div>
     <div id="cob-passos" style="margin-bottom:10px"></div>
     <div id="cob-erro" style="display:none;background:#fff0f0;border:1px solid #ffcccc;color:#b91c1c;border-radius:8px;padding:10px 12px;font-size:12px;margin-bottom:10px"></div>
@@ -2924,7 +2924,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     </div>
     <div class="action-row" style="margin-top:4px">
       <button class="btn btn-outline" onclick="fecharModal('nfe')" style="flex:1">Fechar</button>
-      <button class="btn btn-primary" onclick="confirmarEmissaoNFe()" style="flex:2" id="nfe-btn-emitir">Emitir NF-e no Bling</button>
+      <button class="btn btn-primary" onclick="confirmarEmissaoNFe()" style="flex:2" id="nfe-btn-emitir">Emitir NF-e</button>
     </div>
   </div>
 </div>
@@ -10380,7 +10380,7 @@ function emitirNFe(i){
   document.getElementById('nfe-acoes').style.display='none';
   const btn=document.getElementById('nfe-btn-emitir');
   btn.disabled=false;
-  btn.textContent='Emitir NF-e no Bling';
+  btn.textContent='Emitir NF-e';
   btn.style.display='';
   document.getElementById('modal-nfe').classList.add('open');
 }
@@ -10397,35 +10397,28 @@ async function confirmarEmissaoNFe(){
   const pdfWrap=document.getElementById('nfe-pdf-wrap');
   if(pdfWrap) pdfWrap.style.display='none';
   try{
-    const res = await sbFetch(SUPABASE_FUNCTIONS_URL+'/bling-emitir-nfe', {
-      method:'POST',
-      headers:{'Content-Type':'application/json','apikey':SB_KEY},
-      body: JSON.stringify({
-        pedido: p,
-        cliente: {nome:p.clienteNome, cnpj:p.cnpj||'', tel:p.tel||''}
-      })
-    });
-    const data = await res.json();
-    if(data.success){
-      nfeLinkDanfe = data.linkDanfe || null;
-      nfeNumero = data.numero || null;
-      await nfeRegistrarAvulsa({id:p.clienteId,nome:p.clienteNome},[p],p.total||0,data.nfeId,data.numero,data.linkDanfe);
-      const resEl = document.getElementById('nfe-resultado');
-      resEl.style.display='block';
-      resEl.innerHTML = '✅ <strong>NF-e emitida com sucesso!</strong><br>' +
-        (data.numero?'Número: <strong>'+data.numero+'</strong><br>':'') +
-        'Acesse o Bling para visualizar e baixar o PDF.';
-      btn.textContent='✓ Emitida';
-      btn.style.display='none';
-      // Mostrar botões de ação
-      document.getElementById('nfe-acoes').style.display='block';
-    } else {
-      throw new Error(data.erro||'Erro desconhecido');
+    const cli=clientes.find(c=>String(c.id)===String(p.clienteId));
+    if(!cli)throw new Error('Cliente não encontrado no cadastro. Nada foi emitido.');
+    const ja=await nfeDosPedidos([p.id]);
+    if(ja.numeros.length&&!ja.pendente)throw new Error('Esse pedido já tem a NF-e nº '+ja.numeros.join(', ')+'.');
+    let nfe=ja.pendente;
+    if(!nfe){
+      nfe=await nfeCriar(cli,[p],Math.round((p.total||0)*100)/100);
+      await nfeRegistrarAvulsa(cli,[p],p.total||0,nfe.id,nfe.numero);
     }
+    const r=await nfeEmitirEsperar(nfe);
+    if(r.erro)throw new Error('A NF-e nº '+(nfe.numero||'')+' foi criada, mas não foi emitida. '+r.erro);
+    nfeLinkDanfe=r.link;
+    nfeNumero=nfe.numero||null;
+    const resEl=document.getElementById('nfe-resultado');
+    resEl.style.display='block';
+    resEl.innerHTML=(r.emitida?'✅ <strong>NF-e emitida!</strong>':'⏳ <strong>NF-e enviada.</strong> A Sefaz ainda não respondeu. Confira daqui a pouco.')+(nfeNumero?'<br>Número: <strong>'+cobEsc(nfeNumero)+'</strong>':'');
+    btn.style.display='none';
+    if(r.link)document.getElementById('nfe-acoes').style.display='block';
   }catch(e){
     const errEl = document.getElementById('nfe-erro');
     errEl.style.display='block';
-    errEl.innerHTML = '❌ <strong>Erro ao emitir:</strong><br>'+e.message;
+    errEl.innerHTML = '❌ <strong>Erro ao emitir:</strong><br>'+cobEsc(e.message);
     btn.disabled=false;
     btn.textContent='Tentar novamente';
   }
@@ -12877,7 +12870,7 @@ function cobMontarPayloadNF(cli,peds){
     return {descricao:nome,unidade:BLING_PRODUTO.unidade,codigo,...blingItemNcm(sabor),origem:0,quantidade:q,valor:preco[key]||0,valorUnitario:preco[key]||0,tipo:'P',cfop:BLING_PRODUTO.cfop,impostos:[{tipo:'S',csosn:BLING_PRODUTO.csosn}]};
   });
   const soma=Math.round(itens.reduce((t,i)=>t+i.quantidade*i.valor,0)*100)/100;
-  const payload={tipo:1,finalidade:1,dataOperacao:new Date().toISOString().slice(0,10),naturezaOperacao:'Venda de mercadoria a não contribuinte',
+  const payload={tipo:1,finalidade:1,dataOperacao:cobIsoEmDias(0),naturezaOperacao:'Venda de mercadoria a não contribuinte',
     contato:{nome:cli.nome,tipoPessoa:(cli.cnpj||'').replace(/\D/g,'').length>11?'J':'F',numeroDocumento:(cli.cnpj||'').replace(/\D/g,''),ie:cli.ie||'',indicadorIE:9,email:cli.email||'',telefone:(cli.tel||'').replace(/\D/g,''),
       endereco:{endereco:(cli.endereco||'Nao informado').slice(0,100),numero:cli.numero||'SN',complemento:cli.complemento||'',bairro:cli.bairro||'Centro',municipio:cli.cidade||'Brasilia',uf:cli.uf||'DF',cep:(cli.cep||'').replace(/\D/g,''),pais:'Brasil'}},
     itens};
@@ -12921,6 +12914,79 @@ async function cobBuscarLinkNF(token,nfeId){
     return {numero:n.numero||null,link:autorizada?link:null,sit:typeof sit==='number'?sit:null};
   }catch(e){return null;}
 }
+// ── EMISSÃO DA NOTA PELO SISTEMA ──
+// Criar a nota no Bling só deixa ela "Pendente". Quem manda para a Sefaz é POST /nfe/{id}/enviar.
+// Confere a situação antes: só transmite nota pendente (1) ou rejeitada (4), nunca uma já emitida, em processamento ou cancelada.
+// Devolve {ok} (enviada, ou não precisava), {erro} (recusada, com o motivo) ou {incerto} (sem resposta: confira a situação).
+async function nfeTransmitir(id){
+  const token=await blingGetToken();
+  if(!token)return {erro:'Bling não autorizado (menu "Bling NF", vale para todos os aparelhos).'};
+  const antes=await cobBuscarLinkNF(token,id);
+  if(!antes)return {incerto:true};
+  if(antes.sit===11)return {erro:'A nota está bloqueada no Bling depois de várias recusas iguais. Corrija a nota no Bling.'};
+  if(![1,4].includes(antes.sit))return {ok:true};
+  let d=null;
+  for(let t=0;t<3;t++){
+    d=await blingSrv({acao:'chamar',metodo:'POST',caminho:'/nfe/'+id+'/enviar',query:{},corpo:{}});
+    if(!(d.success&&d.status===429))break; // 429 = o Bling pediu para ir mais devagar
+    await new Promise(r=>setTimeout(r,1500));
+  }
+  if(d.success&&d.ok)return {ok:true};
+  // o servidor não respondeu, ou o Bling falhou: a nota pode ter ido ou não
+  if(d.success?(d.status>=500||d.status===429):(!d.erro||/^Sem resposta/.test(d.erro)))return {incerto:true};
+  const depois=await cobBuscarLinkNF(token,id);
+  if(depois&&[3,5,6,7,8].includes(depois.sit))return {ok:true};
+  if(d.success&&d.status===403)return {erro:'O Bling não deu permissão para o sistema emitir notas. ('+blingErroTexto(d.resposta).slice(0,200)+')'};
+  return {erro:d.success?blingErroTexto(d.resposta):String(d.erro)};
+}
+// Transmite e acompanha por até 90 s (botões "Emitir NF-e"; o Cobrar e o lote têm a própria espera)
+async function nfeEmitirEsperar(nfe){
+  const t=await nfeTransmitir(nfe.id);
+  if(t.erro)return {erro:t.erro};
+  const token=await blingGetToken(),ini=Date.now();let l=null;
+  while(token&&Date.now()-ini<90000){
+    l=await cobBuscarLinkNF(token,nfe.id)||l;
+    if(l&&(l.link||[2,4,9,11].includes(l.sit)))break;
+    await new Promise(r=>setTimeout(r,3000));
+  }
+  if(l&&l.numero)nfe.numero=l.numero;
+  if(l&&[2,4,9,11].includes(l.sit))return {erro:'A nota está '+({2:'cancelada',4:'rejeitada pela Sefaz',9:'denegada',11:'bloqueada'})[l.sit]+'. Veja o motivo no Bling.'};
+  if(l&&l.link)try{await sbPatch('cobranca_envios','?nfe_id=eq.'+encodeURIComponent(String(nfe.id)),{nfe_link:l.link});await cobCarregarCobrados(true);}catch(e){}
+  return {emitida:!!(l&&(l.link||[5,6,7].includes(l.sit))),link:(l&&l.link)||null};
+}
+// Nota que esses pedidos já têm. Se ela ainda não foi emitida, devolve em "pendente" para emitir essa mesma, sem criar outra.
+async function nfeDosPedidos(ids){
+  const set=new Set(ids.map(String));
+  const env=await sbGet('cobranca_envios','?order=created_at.desc&limit=1000&select=id,pedidos_ids,status,nfe_id,nfe_numero');
+  if(!Array.isArray(env))throw new Error('sem resposta do banco');
+  const notas=[];
+  env.forEach(e=>{
+    const n=String(e.nfe_numero||'').trim();
+    if(['cancelado','erro'].includes(e.status)||(!e.nfe_id&&(!n||/^(manual|s\/?n)$/i.test(n)))||!(e.pedidos_ids||[]).some(i=>set.has(String(i))))return;
+    if(!notas.some(x=>x.numero===n))notas.push({numero:n,id:e.nfe_id||null});
+  });
+  let pendente=null;
+  if(notas.length===1&&notas[0].id){
+    const token=await blingGetToken(),l=token?await cobBuscarLinkNF(token,notas[0].id):null;
+    if(l&&[1,4].includes(l.sit))pendente=notas[0];
+  }
+  return {numeros:notas.map(n=>n.numero||'s/n'),pendente};
+}
+async function nfeCriar(cli,peds,total){
+  if(String(cli.cnpj||'').replace(/\D/g,'').length<11)throw new Error('Cliente sem CNPJ no cadastro. Nada foi emitido.');
+  const {payload,soma,temItemZerado}=cobMontarPayloadNF(cli,peds);
+  if(temItemZerado)throw new Error('Há item sem preço ou sem quantidade nos pedidos. Nada foi emitido.');
+  if(Math.abs(soma-total)>0.01)throw new Error('A soma dos itens ('+moeda(soma)+') é diferente do total dos pedidos ('+moeda(total)+'). Nada foi emitido.');
+  const token=await blingGetToken();
+  if(!token)throw new Error('Bling não autorizado (menu "Bling NF"). Nada foi emitido.');
+  const r=await blingFetch(BLING_WORKER+'/bling/nfe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access_token:token,payload})});
+  const d=await r.json();
+  if(d.data&&d.data.id)return {id:d.data.id,numero:d.data.numero||null};
+  const igual=/j[aá] existe uma nota/i.test(blingErroTexto(d))?await cobAcharNFExistente(token,cli,total):null;
+  if(igual)return igual;
+  throw new Error('Erro Bling: '+blingErroTexto(d));
+}
+
 // ── ESPERA DA EMISSÃO: o boleto e o e-mail só saem depois que a nota estiver emitida no Bling ──
 let _cobEsperaParar=null; // só existe enquanto está esperando
 function cobPararEspera(){if(_cobEsperaParar)_cobEsperaParar();}
@@ -12929,7 +12995,7 @@ async function cobEsperarEmissao(token,fx,precisaPdf){
   const num=()=>'NF-e nº '+(fx.nfe.numero||'');
   const semBoleto=fx.boleto?'O boleto já gerado continua valendo.':'Nenhum boleto foi gerado.';
   const cx=document.getElementById('cob-espera'),tx=document.getElementById('cob-espera-txt');
-  const parou=new Promise((_,rej)=>{_cobEsperaParar=()=>rej(cobErroEspera('A espera foi interrompida: a '+num()+' ainda não foi emitida. '+semBoleto+' Depois de emitir a nota no Bling, clique em "Continuar de onde parou" (a nota não será criada de novo).'));});
+  const parou=new Promise((_,rej)=>{_cobEsperaParar=()=>rej(cobErroEspera('A espera foi interrompida: a '+num()+' ainda não foi emitida. '+semBoleto+' Para retomar, clique em "Continuar de onde parou" (a nota não será criada de novo).'));});
   const ini=Date.now();let falhas=0,emitidaEm=0;
   try{
     cx.style.display='block';
@@ -12947,12 +13013,12 @@ async function cobEsperarEmissao(token,fx,precisaPdf){
         }else emitidaEm=0;
       }else if(++falhas>=5)throw cobErroEspera('Não estou conseguindo consultar a '+num()+' no Bling. '+semBoleto+' Confira a internet e o login do sistema e clique em "Continuar de onde parou".');
       const seg=Math.round((Date.now()-ini)/1000);
-      if(seg>1800)throw cobErroEspera('Esperei 30 minutos e a '+num()+' ainda não foi emitida. '+semBoleto+' Depois de emitir a nota no Bling, clique em "Continuar de onde parou".');
-      const rejeitada=!!l&&l.sit===4;
-      cobPasso(0,'run',emitidaEm?num()+' emitida. Buscando o PDF...':rejeitada?num()+' rejeitada pela Sefaz':num()+' criada no Bling. Aguardando a emissão...');
+      if(seg>1800)throw cobErroEspera('Esperei 30 minutos e a '+num()+' ainda não foi emitida. '+semBoleto+' Clique em "Continuar de onde parou" para tentar de novo.');
+      if(l&&(l.sit===11||(l.sit===4&&seg>15)))throw cobErroEspera('A '+num()+(l.sit===11?' está bloqueada no Bling':' foi rejeitada pela Sefaz')+'. '+semBoleto+' Veja o motivo no Bling, corrija a nota e clique em "Continuar de onde parou": o sistema emite de novo.');
+      if(l&&l.sit===1&&seg>120)throw cobErroEspera('A '+num()+' continua pendente no Bling. '+semBoleto+' Clique em "Continuar de onde parou" para tentar emitir de novo.');
+      cobPasso(0,'run',emitidaEm?num()+' emitida. Buscando o PDF...':num()+' enviada. Aguardando a autorização da Sefaz...');
       tx.textContent=emitidaEm?'A nota foi emitida. Falta só o PDF chegar.'
-        :rejeitada?'⚠ A '+num()+' foi rejeitada. Veja o motivo no Bling, corrija e emita de novo. Continuo esperando.'
-        :'Emita a '+num()+' no Bling. Quando ela for emitida, esta tela continua sozinha.'+(fx.boleto?'':' O boleto só é gerado depois disso.');
+        :'A '+num()+' foi enviada. Quando a Sefaz autorizar, esta tela continua sozinha.'+(fx.boleto?'':' O boleto só é gerado depois disso.');
       await Promise.race([new Promise(r=>setTimeout(r,seg<120?4000:10000)),parou]);
     }
   }finally{_cobEsperaParar=null;cx.style.display='none';}
@@ -13275,6 +13341,7 @@ async function executarCobranca(){
     const _m=cobMsgBloqueio(_j,gerarNF&&!fx.nfe,gerarBol&&!fx.boleto);
     if(_m){errEl.style.display='block';errEl.style.background='#fff0f0';errEl.style.borderColor='#ffcccc';errEl.style.color='#b91c1c';errEl.style.whiteSpace='pre-line';errEl.textContent=_m;return;}
   }
+  if(gerarNF&&!(fx.nfe&&fx.nfe.link)&&!await confirmarSLJ('Emitir a NF-e de '+(cli.apelido||cli.nome)+' no valor de '+moeda(fx.valor)+'?\n\nA nota vai direto para a Sefaz e não tem volta.','Emitir'))return;
   cobRodando=true;btn.disabled=true;btn.textContent='Gerando... não feche esta tela';
   document.getElementById('cob-form').style.display='none';
   const passoAtual={i:0};
@@ -13307,16 +13374,14 @@ async function executarCobranca(){
       fx.nfe={id:nid.id,numero:nid.numero,link:null};
       fx.status='nfe_ok';cobSalvarLocal();cobPersistir();
     }
-    if(anexarNF&&fx.nfe&&!fx.nfe.link){
-      cobPasso(0,'run','NF-e nº '+(fx.nfe.numero||'')+' criada no Bling. Aguardando a emissão...');
+    if(gerarNF&&fx.nfe&&!fx.nfe.link){
+      cobPasso(0,'run','NF-e nº '+(fx.nfe.numero||'')+' criada. Enviando para a Sefaz...');
       const token=await blingGetToken();
       if(!token) throw new Error('Bling não autorizado. Clique em "Bling NF" no menu lateral, autorize e clique em Continuar. A nota não será criada de novo.');
-      if(!fx.nfe.emitTentada){
-        fx.nfe.emitTentada=true;cobSalvarLocal();
-        try{await blingFetch(BLING_WORKER+'/bling/nfe/'+fx.nfe.id+'/emitir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access_token:token,payload:{}})});}catch(e){}
-      }
-      await cobEsperarEmissao(token,fx,enviar);
-      nfEmitida=true;cobSalvarLocal();cobPersistir();
+      const t=await nfeTransmitir(fx.nfe.id);
+      if(t.erro) throw cobErroEspera('A NF-e nº '+(fx.nfe.numero||'')+' não foi emitida: '+t.erro.replace(/[.\s]*$/,'')+'. '+(fx.boleto?'O boleto já gerado continua valendo.':'Nenhum boleto foi gerado.')+' Depois de corrigir, clique em "Continuar de onde parou".');
+      if(anexarNF){await cobEsperarEmissao(token,fx,enviar);nfEmitida=true;}
+      cobSalvarLocal();cobPersistir();
     }
     // Sem gerar nota nova: se os pedidos já têm NF-e emitida (cobrança anterior), busca o PDF dela para anexar no e-mail
     if(!fx.nfe&&enviar){
@@ -13390,7 +13455,7 @@ async function executarCobranca(){
     toast(enviar?'✅ Cobrança enviada para '+para:'✅ Documentos gerados');
   }catch(e){
     const msg=String((e&&e.message)||e);
-    if(e&&e.aguardando)cobPasso(passoAtual.i,'wait','NF-e nº '+(fx.nfe&&fx.nfe.numero||'')+' criada no Bling — aguardando emissão');else cobPasso(passoAtual.i,'err',msg.slice(0,160));
+    if(e&&e.aguardando)cobPasso(passoAtual.i,'wait','NF-e nº '+(fx.nfe&&fx.nfe.numero||'')+' criada — ainda não emitida');else cobPasso(passoAtual.i,'err',msg.slice(0,160));
     fx.erro=msg;fx.status=fx.status==='iniciado'?'erro':fx.status;
     if(fx.nfe||fx.boleto){cobSalvarLocal();cobPersistir();}else{try{localStorage.removeItem(COB_LS);}catch(e2){}}
     errEl.style.display='block';errEl.textContent=msg;
@@ -13650,25 +13715,28 @@ async function loteRodarCliente(it,opts){
       fx.status='nfe_ok';loteSalvarFx(fx);lotePersistir(fx);
     }
     // só segue para o boleto depois que a nota estiver emitida; enquanto isso o cliente fica "aguardando"
-    if(opts.anexar&&!fx.nfe.link){
+    if(!fx.nfe.link){
       const n='NF-e nº '+(fx.nfe.numero||'');
-      if(!opts.reconferir)loteSet(it,'run',n+' criada. Conferindo emissão...');
+      if(!opts.reconferir)loteSet(it,'run',n+' criada. Enviando para a Sefaz...');
       const token=await blingGetToken();
       if(!token&&!opts.reconferir) throw new Error('Bling não autorizado (menu "Bling NF"). A '+n+' já foi criada e não será criada de novo.');
-      if(token&&!fx.nfe.emitTentada){
-        fx.nfe.emitTentada=true;loteSalvarFx(fx);
-        try{await blingFetch(BLING_WORKER+'/bling/nfe/'+fx.nfe.id+'/emitir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access_token:token,payload:{}})});}catch(e){}
-        await new Promise(r=>setTimeout(r,2500));
+      // it.nfEnvios: tentativas nesta rodada (zera em cada clique em Gerar/Continuar)
+      if(token&&!it.nfEnviada&&(it.nfEnvios||0)<3){
+        it.nfEnvios=(it.nfEnvios||0)+1;
+        const t=await nfeTransmitir(fx.nfe.id);
+        if(t.erro) throw new Error(n+' não emitida: '+t.erro);
+        it.nfEnviada=!!t.ok;
+        if(opts.anexar)await new Promise(r=>setTimeout(r,2500));
       }
       const l=token?await cobBuscarLinkNF(token,fx.nfe.id):null;
       if(l){if(l.numero)fx.nfe.numero=l.numero;if(l.link)fx.nfe.link=l.link;}
       if(l&&[2,9].includes(l.sit)) throw new Error('A '+n+' está '+(l.sit===2?'cancelada':'denegada')+' no Bling. '+(fx.boleto?'O boleto já gerado continua valendo.':'Nenhum boleto foi gerado.'));
+      if(l&&[4,11].includes(l.sit)) throw new Error('A '+n+(l.sit===4?' foi rejeitada pela Sefaz':' está bloqueada no Bling')+'. Veja o motivo no Bling, corrija e clique em "Continuar pendentes".');
       const emitida=!!fx.nfe.link||!!(l&&[5,6,7].includes(l.sit));
-      if(!emitida||(enviar&&!fx.nfe.link)||(opts.reconferir&&loteParou)){
+      if(opts.anexar&&(!emitida||(enviar&&!fx.nfe.link)||(opts.reconferir&&loteParou))){
         const det=!l?'Não consegui consultar a '+n+' no Bling. Vou tentar de novo.'
           :emitida?n+' emitida. Falta o PDF chegar.'
-          :l.sit===4?n+' rejeitada. Veja o motivo no Bling, corrija e emita de novo.'
-          :n+' criada. Emita no Bling'+(fx.boleto?'.':'; o boleto só é gerado depois.');
+          :n+' enviada. Aguardando a autorização da Sefaz'+(fx.boleto?'.':'; o boleto só é gerado depois.');
         if(it.estado!=='wait'||it.det!==det)loteSet(it,'wait',det);
         return;
       }
@@ -13732,7 +13800,7 @@ async function loteEsperarNotas(alvo,opts,btn){
   loteEsperando=true;
   try{
     while(faltam().length&&!loteParou&&Date.now()-ini<1800000){
-      btn.textContent='Esperando '+faltam().length+' nota(s) ser(em) emitida(s) no Bling...';
+      btn.textContent='Esperando '+faltam().length+' nota(s) ser(em) autorizada(s)...';
       const ate=Date.now()+(Date.now()-ini<120000?4000:10000);
       while(Date.now()<ate&&!loteParou)await new Promise(r=>setTimeout(r,200));
       for(const it of faltam()){if(loteParou)break;await loteRodarCliente(it,{...opts,reconferir:true});}
@@ -13748,13 +13816,14 @@ async function loteExecutar(){
   const enviar=document.getElementById('lote-enviar').checked;
   const anexar=document.getElementById('lote-anexar').checked;
   const totalSel=alvo.reduce((s,i)=>s+i.valor,0);
-  const nNF=alvo.filter(i=>!(i.retoma&&i.retoma.nfe)).length,nBol=alvo.filter(i=>!(i.retoma&&i.retoma.boleto)).length;
-  if(!confirm('Vai criar '+nNF+' NF-e(s) no Bling e '+nBol+' boleto(s), somando '+moeda(totalSel)+(enviar?', e enviar os e-mails aos clientes':'. Nada será enviado: você revisa antes')+'.\n\nA nota fiscal não tem volta. Continuar?'))return;
+  const nNF=alvo.filter(i=>!(i.retoma&&i.retoma.nfe&&i.retoma.nfe.link)).length,nBol=alvo.filter(i=>!(i.retoma&&i.retoma.boleto)).length;
+  if(!confirm('Vai emitir na Sefaz '+nNF+' NF-e(s) e gerar '+nBol+' boleto(s), somando '+moeda(totalSel)+(enviar?', e enviar os e-mails aos clientes':'. Nada será enviado: você revisa antes')+'.\n\nA nota fiscal não tem volta. Continuar?'))return;
   const btn=document.getElementById('lote-btn');
   if(enviar){
     const t=await cobChamarFn('enviar-cobranca',{teste:true});
     if(!t.success||!t.configurado){alert('O envio automático de e-mail ainda não está configurado no Supabase (RESEND_API_KEY e EMAIL_FROM). Nada foi emitido. Desmarque "Enviar o e-mail automaticamente" para gerar só os documentos.');return;}
   }
+  alvo.forEach(i=>{i.nfEnviada=false;i.nfEnvios=0;});
   loteRodando=true;loteParou=false;btn.disabled=true;btn.textContent='Gerando... não feche esta tela';
   document.getElementById('lote-opcoes').style.display='none';
   const pb=document.getElementById('lote-parar');pb.style.display='';pb.textContent='Parar';
@@ -13774,7 +13843,7 @@ async function loteExecutar(){
   // quem não terminou continua selecionado; quem terminou sai da seleção
   loteItens.forEach(i=>{if(i.estado==='ok')i.sel=false;});
   loteRender();
-  document.getElementById('lote-resumo').innerHTML+=`<div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--bg2)">Resultado: ✅ ${ok} concluído(s)${espera?' · ⏸ '+espera+' aguardando emissão da NF-e no Bling':''}${erro?' · ❌ '+erro+' com erro/pulado':''}.${espera?' Emita as notas no Bling e clique em "Continuar pendentes".':''}</div>`;
+  document.getElementById('lote-resumo').innerHTML+=`<div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--bg2)">Resultado: ✅ ${ok} concluído(s)${espera?' · ⏸ '+espera+' aguardando a NF-e ser autorizada':''}${erro?' · ❌ '+erro+' com erro/pulado':''}.${espera?' Clique em "Continuar pendentes" daqui a pouco.':''}</div>`;
   toast('Lote finalizado: '+ok+' concluído(s)'+(espera?', '+espera+' aguardando':'')+(erro?', '+erro+' com erro':''));
   // grupos: abre o e-mail único de cada grupo, um depois do outro
   const proxGrupo=()=>{const g=gruposProntos.shift();if(g)grupoEnviar(g,proxGrupo);};
@@ -16076,6 +16145,7 @@ function grupoEnviarDoCliente(){
   grupoEnviar(g);
 }
 
+let _nfeEmitindo=false; // evita emitir duas vezes com cliques seguidos
 async function emitirNFeCliente(){
   if(!finCliSelecionado){toast('Selecione um cliente no financeiro.');return;}
 
@@ -16087,93 +16157,33 @@ async function emitirNFeCliente(){
   const token=await blingGetToken();
   if(!token){toast('Bling não autenticado.');return;}
 
-  try{const _j=await cobJaGerados([...idsSel]);if(_j.nfs.length){toast('⛔ Esses pedidos já têm a NF-e nº '+_j.nfs.join(', ')+'. Não é permitido gerar outra nota para o mesmo pedido.');return;}}catch(e){toast('Não consegui conferir NF-e existentes. Nada foi emitido.');return;}
   const cli=finCliSelecionado;
+  let ja;
+  try{ja=await nfeDosPedidos([...idsSel]);}catch(e){toast('Não consegui conferir NF-e existentes. Nada foi emitido.');return;}
+  if(ja.numeros.length&&!ja.pendente){toast('⛔ Esses pedidos já têm a NF-e nº '+ja.numeros.join(', ')+'. Não é permitido gerar outra nota para o mesmo pedido.');return;}
   const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
   const pedsSel=todos.filter(p=>idsSel.has(String(p.id)));
-  const totalNF=pedsSel.reduce((s,p)=>s+(p.total||0),0);
-
-  // Agrupar por sabor+tamanho para suportar múltiplos sabores na mesma NF
-  const qtdPorSaborTam={};   // key = 'sabor__tam'
-  const precoPorSaborTam={}; // key = 'sabor__tam'
-  pedsSel.forEach(p=>p.itens.forEach(it=>{
-    const sabor=it.sabor||'laranja';
-    const key=sabor+'__'+it.tam;
-    qtdPorSaborTam[key]=(qtdPorSaborTam[key]||0)+it.qtd;
-    const preco=it.preco||Object.entries(it).find(([k])=>k.startsWith('pre'))?.[1]||0;
-    if(!precoPorSaborTam[key]) precoPorSaborTam[key]=parseFloat(preco)||0;
-  }));
-
-  const hoje2=new Date();
-  const dataOp=hoje2.toISOString().slice(0,10);
-
-  const itensNF=Object.entries(qtdPorSaborTam).map(([key,qtd])=>{
-    const [sabor,tam]=key.split('__');
-    const {codigo,nome}=getBlingCodigoNome(sabor,tam);
-    return {
-      descricao: nome,
-      unidade: BLING_PRODUTO.unidade,
-      codigo: codigo,
-      ...blingItemNcm(sabor),
-      origem: 0,
-      quantidade: qtd,
-      valor: precoPorSaborTam[key]||0,
-      valorUnitario: precoPorSaborTam[key]||0,
-      tipo: 'P',
-      cfop: BLING_PRODUTO.cfop,
-      impostos:[{tipo:'S',csosn:BLING_PRODUTO.csosn}]
-    };
-  });
-
-  const payload={
-    tipo: 1,
-    finalidade: 1,
-    dataOperacao: dataOp,
-    naturezaOperacao: 'Venda de mercadoria a não contribuinte',
-    contato:{
-      nome: cli.nome,
-      tipoPessoa: (cli.cnpj||'').replace(/\D/g,'').length>11?'J':'F',
-      numeroDocumento: (cli.cnpj||'').replace(/\D/g,''),
-      ie: cli.ie||'',
-      indicadorIE: 9,
-      email: cli.email||'',
-      telefone: (cli.tel||'').replace(/\D/g,''),
-      endereco:{
-        endereco: (cli.endereco||'Nao informado').slice(0,100),
-        numero: cli.numero||'SN',
-        complemento: cli.complemento||'',
-        bairro: cli.bairro||'Centro',
-        municipio: cli.cidade||'Brasilia',
-        uf: cli.uf||'DF',
-        cep: (cli.cep||'').replace(/\D/g,''),
-        pais: 'Brasil'
-      }
-    },
-    itens: itensNF
-  };
-
-  if(!confirm('Emitir NF-e para '+cli.nome+' no valor de '+moeda(totalNF)+'?')) return;
-  toast('Gerando NF-e no Bling...');
-
+  const totalNF=Math.round(pedsSel.reduce((s,p)=>s+(p.total||0),0)*100)/100;
+  if(!await confirmarSLJ(ja.pendente
+    ?'A NF-e nº '+ja.pendente.numero+' desses pedidos já foi criada, mas ainda não foi emitida.\n\nEmitir agora? Ela vai direto para a Sefaz e não tem volta.'
+    :'Emitir NF-e para '+cli.nome+' no valor de '+moeda(totalNF)+'?\n\nA nota vai direto para a Sefaz e não tem volta.','Emitir'))return;
+  if(_nfeEmitindo){toast('Já há uma nota sendo emitida. Aguarde.');return;}
+  _nfeEmitindo=true;
+  let nfe=ja.pendente;
   try{
-    const r=await blingFetch(BLING_WORKER+'/bling/nfe',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({access_token:token,payload})
-    });
-    const d=await r.json();
-    if(d.data?.id){
-      toast('✓ NF-e '+d.data.numero+' gerada no Bling! O sistema emitirá automaticamente.');
-      await nfeRegistrarAvulsa(cli,pedsSel,totalNF,d.data.id,d.data.numero);
-    }else{
-      const msg=blingErroTexto(d); // mostra também qual campo o Bling recusou
-      toast('Erro Bling: '+msg);
-      console.error('Bling NF-e error:', d);
+    if(!nfe){
+      toast('Criando a NF-e...');
+      nfe=await nfeCriar(cli,pedsSel,totalNF);
+      await nfeRegistrarAvulsa(cli,pedsSel,totalNF,nfe.id,nfe.numero);
     }
+    toast('NF-e nº '+(nfe.numero||'')+' enviada. Aguardando a Sefaz...');
+    const r=await nfeEmitirEsperar(nfe);
+    if(r.erro)alert('A NF-e nº '+(nfe.numero||'')+' foi criada, mas não foi emitida.\n\n'+r.erro+'\n\nDepois de corrigir, marque os mesmos pedidos e clique em "Emitir NF-e" de novo: o sistema emite esta mesma nota, sem criar outra.');
+    else toast(r.emitida?'✅ NF-e nº '+(nfe.numero||'')+' emitida':'A NF-e nº '+(nfe.numero||'')+' foi enviada, mas a Sefaz ainda não respondeu. Confira daqui a pouco.');
   }catch(e){
-    toast('Erro ao gerar NF-e.');
-    console.error(e);
-  }
+    toast(String((e&&e.message)||e));
+    console.error('Bling NF-e error:',e);
+  }finally{_nfeEmitindo=false;}
 }
 
 // Drag & Drop cobrancas
