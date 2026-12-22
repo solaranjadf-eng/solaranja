@@ -631,7 +631,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-u</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-v</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -15412,16 +15412,23 @@ async function cobPdfDeUrl(url){
   if(atob(d.base64.slice(0,8)).slice(0,4)!=='%PDF')throw new Error('o arquivo baixado não é um PDF');
   return d.base64;
 }
-// NF-e e boleto já gerados (não cancelados) que incluem os pedidos selecionados; prefere o que tem exatamente os mesmos pedidos
+// Boleto e NF-e já gerados (não cancelados) que incluem os pedidos selecionados. Boleto: prefere o que tem exatamente os mesmos pedidos.
+// Notas: TODAS as desses pedidos (cada pedido pode ter a sua), sem repetir número. semNota = pedidos marcados que não estão em nenhuma nota.
 async function cobDocsDosPedidos(cli,peds){
   const ids=new Set(peds.map(p=>String(p.id)));
   const env=await sbGet('cobranca_envios','?cliente_id=eq.'+encodeURIComponent(String(cli.id))+'&order=created_at.desc&limit=200&select=*')||[];
   const toca=e=>(e.pedidos_ids||[]).some(i=>ids.has(String(i)));
   const mesmos=e=>(e.pedidos_ids||[]).map(String).sort().join()===[...ids].sort().join();
   const val=env.filter(e=>e.status!=='cancelado'&&toca(e));
-  const nf=val.filter(e=>e.nfe_numero&&e.nfe_numero!=='s/n').sort((a,b)=>mesmos(b)-mesmos(a))[0]||null;
+  const nfs=[],comNota=new Set();
+  val.filter(e=>e.nfe_numero&&!/^(manual|s\/?n)$/i.test(String(e.nfe_numero).trim())).forEach(e=>{
+    (e.pedidos_ids||[]).forEach(i=>comNota.add(String(i)));
+    if(!nfs.some(n=>String(n.nfe_numero)===String(e.nfe_numero)))nfs.push(e);
+  });
+  nfs.sort((a,b)=>String(a.nfe_numero).localeCompare(String(b.nfe_numero),undefined,{numeric:true}));
+  const semNota=peds.filter(p=>!comNota.has(String(p.id)));
   const bol=val.filter(e=>e.boleto_nosso_numero&&e.linha_digitavel).sort((a,b)=>mesmos(b)-mesmos(a))[0]||null;
-  return {nf,bol};
+  return {nfs,semNota,bol};
 }
 // O link de visualização da NF-e no Bling vence (accessKey = base64 de "validade.hash"). Link vencido = sem link, busca outro no Bling.
 function nfLinkOk(u){
@@ -15457,7 +15464,7 @@ function cobWhatsapp(){
   const m=document.createElement('div');m.id='modal-cob-wpp';
   m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';
   const podeShare=!!(navigator.canShare&&navigator.canShare({files:[arq]}));
-  const opc=(id,rot,marcado)=>'<label style="display:flex;gap:8px;align-items:center;margin:6px 0 0;cursor:pointer;text-transform:none;letter-spacing:normal;font-size:13px;font-weight:500;color:var(--text)"><input type="checkbox" id="cw-a-'+id+'"'+(marcado?' checked':' disabled')+' style="width:18px;height:18px;flex:none"><span>'+rot+' <span id="cw-a-'+id+'-st" style="color:var(--text3);font-size:11px">'+(marcado?'':'procurando…')+'</span></span></label>';
+  const opc=(id,rot,marcado)=>'<label style="display:flex;gap:8px;align-items:center;margin:6px 0 0;cursor:pointer;text-transform:none;letter-spacing:normal;font-size:13px;font-weight:500;color:var(--text)"><input type="checkbox" id="cw-a-'+id+'"'+(marcado?' checked':' disabled')+' style="width:18px;height:18px;flex:none"><span><span id="cw-a-'+id+'-rot">'+rot+'</span> <span id="cw-a-'+id+'-st" style="color:var(--text3);font-size:11px">'+(marcado?'':'procurando…')+'</span></span></label>';
   m.innerHTML='<div style="background:var(--white);border-radius:var(--radius);padding:16px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto">'
    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>💬 Cobrar no WhatsApp</strong><button id="cw-x" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button></div>'
    +'<div style="font-size:12px;color:var(--text3);margin-bottom:8px">'+escLoc(nomeCli)+' · '+peds.length+' pedido(s) · '+moeda(peds.reduce((t,p)=>t+(p.total||0),0))+'</div>'
@@ -15476,7 +15483,15 @@ function cobWhatsapp(){
   const T=()=>document.getElementById('cw-txt');T().value=texto;
   const ck=id=>document.getElementById('cw-a-'+id),st=id=>document.getElementById('cw-a-'+id+'-st');
   const stTxt=(id,t,cor)=>{const e=st(id);if(e){e.textContent=t;e.style.color=cor||'var(--text3)';}};
-  // monta (uma vez) o PDF do boleto / baixa o da NF-e
+  // uma linha por nota, e aviso quando algum pedido marcado não tem nota
+  const nfSt=fim=>{
+    const e=st('nf');if(!e)return;
+    e.style.color='var(--text3)';
+    e.innerHTML=docs.nfs.map(n=>(docs.nfs.length>1?'<br>':'')+escLoc('nº '+n.nfe_numero+' · '+moeda(Number(n.valor))+(fim||''))).join('')
+      +(docs.semNota.length?'<br><span style="color:#b91c1c">⚠ sem nota: pedido de '+escLoc(docs.semNota.map(p=>cobFmtData(p.data)).join(', '))+'</span>':'');
+    if(docs.nfs.length>1)document.getElementById('cw-a-nf-rot').textContent='🧾 '+docs.nfs.length+' notas fiscais (NF-e)';
+  };
+  // monta (uma vez) o PDF do boleto / baixa os das NF-e
   const prep={};
   const prepara=id=>{
     if(anx[id])return Promise.resolve(anx[id]);
@@ -15487,10 +15502,15 @@ function cobWhatsapp(){
         const bp=gerarBoletoPDF(cli,{nossoNum:b.boleto_nosso_numero,linha:b.linha_digitavel,link:b.boleto_link||null,pix:null,emv:null},Number(b.valor),b.vencimento||'',(pb.length?pb:peds).map(p=>cobFmtData(p.data)).join(', '));
         anx.bol={base64:bp.base64,filename:bp.filename};
       }else{
-        const n=docs.nf;stTxt('nf','baixando…');
-        const b64=await cobPdfDeUrl(await cobLinkNF(n));
-        anx.nf={base64:b64,filename:nomeArquivoSeguro('NF-e '+n.nfe_numero+' - '+nomeCli)+'.pdf'};
-        stTxt('nf','nº '+n.nfe_numero+' · '+moeda(Number(n.valor))+' ✓');
+        // todas as notas ou nenhuma: se uma não baixar, o envio para e diz qual foi
+        stTxt('nf','baixando…');
+        const out=[];
+        for(const n of docs.nfs){
+          try{out.push({base64:await cobPdfDeUrl(await cobLinkNF(n)),filename:nomeArquivoSeguro('NF-e '+n.nfe_numero+' - '+nomeCli)+'.pdf'});}
+          catch(e){throw new Error('nº '+n.nfe_numero+': '+(e.message||e));}
+        }
+        anx.nf=out;
+        nfSt(' ✓');
       }
       return anx[id];
     })().catch(e=>{prep[id]=null;throw e;});
@@ -15500,7 +15520,7 @@ function cobWhatsapp(){
     docs=d;
     if(d.bol){ck('bol').disabled=false;stTxt('bol','nosso nº '+d.bol.boleto_nosso_numero+' · '+moeda(Number(d.bol.valor))+' · venc. '+(d.bol.vencimento?String(d.bol.vencimento).split('-').reverse().join('/'):'—'));}
     else stTxt('bol','não gerado para estes pedidos','#b91c1c');
-    if(d.nf){ck('nf').disabled=false;stTxt('nf','nº '+d.nf.nfe_numero+' · '+moeda(Number(d.nf.valor)));}
+    if(d.nfs.length){ck('nf').disabled=false;nfSt();}
     else stTxt('nf','não gerada para estes pedidos','#b91c1c');
   }).catch(()=>{stTxt('bol','não consegui consultar','#b91c1c');stTxt('nf','não consegui consultar','#b91c1c');});
   // com boleto anexado, a cobrança não fala de PIX: tira a frase do texto e não manda a chave
@@ -15508,7 +15528,7 @@ function cobWhatsapp(){
   const comPix=()=>!ck('bol').checked;
   // extrato + boleto + NF-e marcados: os PDFs vão sem legenda e depois sai uma mensagem curta (no lugar do resumo)
   const tudo=()=>ck('ext').checked&&ck('bol').checked&&ck('nf').checked;
-  const textoCurto=()=>{const h=new Date().getHours();return '🍊 SÓ LARANJA 🍊\n'+(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+'! Segue o boleto, nota fiscal e extrato dos pedidos da semana.';};
+  const textoCurto=()=>{const h=new Date().getHours();return '🍊 SÓ LARANJA 🍊\n'+(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+'! Segue o boleto, '+(docs.nfs.length>1?'as notas fiscais e o':'nota fiscal e')+' extrato dos pedidos da semana.';};
   let eraTudo=false,textoNormal=null;
   const ajustaPix=()=>{
     if(tudo()){if(!eraTudo){textoNormal=T().value;T().value=textoCurto();}}
@@ -15531,7 +15551,7 @@ function cobWhatsapp(){
     const out=[];
     for(const id of ['ext','bol','nf']){
       if(!ck(id).checked)continue;
-      try{out.push(await prepara(id));}catch(e){throw new Error((id==='nf'?'Nota fiscal':'Boleto')+': '+(e.message||e));}
+      try{out.push(...[].concat(await prepara(id)));}catch(e){throw new Error((id==='nf'?'Nota fiscal':'Boleto')+': '+(e.message||e));}
     }
     return out;
   };
@@ -15586,6 +15606,7 @@ function cobWhatsapp(){
       const r=await sbFetch(SUPABASE_FUNCTIONS_URL+'/enviar-cobranca-whatsapp',{method:'POST',headers:cobHdr(),body:JSON.stringify(tudo()?{cliente_id:cli.id,texto:'',anexos:ax,texto_depois:T().value}:{cliente_id:cli.id,texto:T().value,anexos:ax,texto_depois:comPix()?COB_PIX_CHAVE:''})});
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.ok)throw new Error(j.erro||('HTTP '+r.status));
+      if(j.anexos!==ax.length)throw new Error('Só foram '+j.anexos+' de '+ax.length+' anexos. Confira na conversa o que chegou e mande o que faltou.');
       zb.textContent='✅ Enviado para +'+j.telefone;zb.style.background='#15803D';
       toast('✓ Cobrança enviada no WhatsApp!');
     }catch(e){zb.disabled=false;zb.textContent=lb;alert('Não consegui enviar pelo WhatsApp:\n'+(e.message||e));}
