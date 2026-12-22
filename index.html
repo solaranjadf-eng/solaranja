@@ -185,7 +185,7 @@ label{font-size:11px;font-weight:600;color:var(--text3);display:block;margin-bot
 /* ── Início: layout responsivo ── */
 .kpi-grid{grid-template-columns:repeat(4,1fr)!important}
 .kpi-grid .stat-val{font-size:26px;line-height:1.15}
-.kpi-grid .stat-card{display:flex;flex-direction:column;justify-content:space-between;min-height:92px;border-left:4px solid var(--border2)}
+.kpi-grid .stat-card{min-width:0;display:flex;flex-direction:column;justify-content:space-between;min-height:92px;border-left:4px solid var(--border2)}
 .kpi-grid .stat-card.orange{border-left-color:var(--orange)}
 .kpi-grid .stat-card.dark{border-left-color:var(--header)}
 .kpi-grid .stat-card.sand{border-left-color:#D6B98F}
@@ -619,7 +619,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-g</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-h</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -875,7 +875,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
       <div class="stat-sub" id="dash-nfe-sub"></div>
     </div>
   </div>
-  <div class="stats-row kpi-grid" id="dash-sabores-row" style="margin-bottom:12px;display:none">
+  <div class="stats-row kpi-grid" id="dash-sabores-row" style="margin-bottom:12px">
     <div class="stat-card sand" id="dash-sab-lar">
       <div class="stat-label" id="dash-sab-lbl-lar">Laranja</div>
       <div class="stat-val" id="dash-sab-lit-lar">0 L</div>
@@ -895,6 +895,24 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
       <div class="stat-label" id="dash-sab-lbl-2"></div>
       <div class="stat-val" id="dash-sab-lit-2">0 L</div>
       <div class="stat-sub" id="dash-sab-val-2"></div>
+    </div>
+    <div class="stat-card orange" id="dash-card-lucro-pct">
+      <div class="stat-label" id="dash-lbl-lucro-pct">Lucro</div>
+      <div class="stat-val" id="dash-lucro-pct">—</div>
+      <div class="stat-sub" id="dash-lucro-pct-sub"></div>
+    </div>
+    <div class="stat-card dark" id="dash-card-imposto-nf">
+      <div class="stat-label" id="dash-lbl-imposto-nf">Imposto</div>
+      <div class="stat-val" id="dash-imposto-nf">—</div>
+      <div class="stat-sub">
+        <div id="dash-imposto-nf-sub"></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:3px">Alíquota
+          <input type="text" inputmode="decimal" id="dash-aliquota" placeholder="0,00" autocomplete="off"
+            style="width:58px;height:22px;font-size:12px;border:1px solid var(--border2);border-radius:3px;padding:0 4px;text-align:center"
+            onchange="dashSalvarAliquota()" onkeydown="if(event.key==='Enter'){this.blur();}">%
+          <span id="dash-aliquota-ok" style="color:var(--green);font-weight:700;display:none">✓ salvo</span>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -3199,7 +3217,8 @@ const sbUps=async(t,b)=>{const r=await sbFetch(`${SB_URL}/${t}`,{method:'POST',h
 
 // ── Sincronização dos dados de diaristas/mensalistas (antes ficavam só no navegador) ──
 const KV_KEYS=['slj_diaristas','slj_diaristas_dias','slj_diaristas_adiant','slj_mensalistas','slj_ean_standby','slj_residuais','slj_taxas_entrega'];
-const kvEh=k=>KV_KEYS.includes(k)||/^slj_valor_imposto/.test(k);
+const KV_DYN=/^slj_(valor|aliquota)_imposto/; // uma chave por mês
+const kvEh=k=>KV_KEYS.includes(k)||KV_DYN.test(k);
 let kvPronto=false,kvPend=0;const kvT={};
 const _lsSet=Storage.prototype.setItem;
 Storage.prototype.setItem=function(k,v){_lsSet.call(this,k,v);if(this===localStorage&&kvPronto&&kvEh(k))kvPush(k);};
@@ -3217,8 +3236,8 @@ async function kvPull(){
   if(!rows)return;
   const m={};rows.forEach(r=>{m[r.chave]=r.valor;});
   let mudou=false;
-  const _dyn=[];for(let i=0;i<localStorage.length;i++){const kk=localStorage.key(i);if(kk&&/^slj_valor_imposto/.test(kk))_dyn.push(kk);}
-  Object.keys(m).forEach(kk=>{if(/^slj_valor_imposto/.test(kk)&&!_dyn.includes(kk))_dyn.push(kk);});
+  const _dyn=[];for(let i=0;i<localStorage.length;i++){const kk=localStorage.key(i);if(kk&&KV_DYN.test(kk))_dyn.push(kk);}
+  Object.keys(m).forEach(kk=>{if(KV_DYN.test(kk)&&!_dyn.includes(kk))_dyn.push(kk);});
   for(const k of [...KV_KEYS,..._dyn]){
     if(typeof m[k]==='string'){
       if(localStorage.getItem(k)!==m[k]){_lsSet.call(localStorage,k,m[k]);mudou=true;}
@@ -4009,6 +4028,7 @@ function dashAtualizarRotulos(){
   const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t;};
   window._dashSuf=suf;
   set('dash-lbl-fat','Faturamento '+suf);set('dash-lbl-ped','Pedidos '+suf);set('dash-lbl-lit','Litros total '+suf);set('dash-lbl-nfe','NF-e emitidas '+suf);
+  set('dash-lbl-lucro-pct','Lucro '+suf);set('dash-lbl-imposto-nf','Imposto '+suf);
 }
 function dashAbrirParcerias(){
   const ids=(window._dashParcIds||[]);
@@ -4024,6 +4044,55 @@ function finParcMostrar(){
     <div style="font-size:13px;font-weight:700;color:#1D4ED8">🤝 Parcerias (entregas gratuitas) · ${ps.length} pedido(s) · ${un} un</div>
     <button onclick="finParcIds=null;renderFinanceiro()" style="font-size:11px;background:var(--white);border:1px solid var(--border);border-radius:4px;padding:4px 10px;cursor:pointer">✕ Voltar ao financeiro</button>
   </div>`+(ps.length?ps.map(p=>renderFinItem(p,p.data)).join(''):'<div class="empty"><p>Carregando pedidos...</p></div>');
+}
+// ── Início: imposto estimado = valor das NF-e emitidas × alíquota do mês da nota ──
+// A alíquota é guardada por mês e continua valendo nos meses seguintes até ser trocada.
+function dashAliquota(mes){
+  const pre='slj_aliquota_imposto_',ms=[];
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(k&&k.startsWith(pre)&&Number(load(k,0))>0)ms.push(k.slice(pre.length));
+  }
+  if(!ms.length)return 0;
+  ms.sort();
+  return Number(load(pre+(ms.filter(m=>m<=mes).pop()||ms[0]),0))||0;
+}
+function dashSalvarAliquota(){
+  if(dashPeriodo==='ano')return; // no ano cada mês usa a sua alíquota
+  const inp=document.getElementById('dash-aliquota');if(!inp)return;
+  const txt=inp.value.replace(/[%\s]/g,'').replace(',','.'),n=Number(txt);
+  if(!txt||!(n>0&&n<100)){toast('Digite a alíquota em %, por exemplo 6,5');dashNotasFiscais();return;}
+  lsave('slj_aliquota_imposto_'+getMesDashKey(),n);
+  const ok=document.getElementById('dash-aliquota-ok');
+  if(ok){ok.style.display='inline';clearTimeout(ok._t);ok._t=setTimeout(()=>{ok.style.display='none';},2500);}
+  dashNotasFiscais();
+}
+function dashImpostoRender(totPorMes){
+  const el=id=>document.getElementById(id);
+  if(!el('dash-imposto-nf'))return;
+  const ano=dashPeriodo==='ano',aliq=dashAliquota(getMesDashKey());
+  const tot=Object.values(totPorMes).reduce((t,v)=>t+v,0);
+  const imp=Object.entries(totPorMes).reduce((t,[m,v])=>t+v*dashAliquota(m)/100,0);
+  el('dash-imposto-nf').textContent=aliq>0?moeda(imp):'—';
+  el('dash-imposto-nf-sub').textContent=aliq>0?'sobre '+moeda(tot)+' em notas':'Digite a alíquota para calcular';
+  const inp=el('dash-aliquota');
+  if(document.activeElement!==inp)inp.value=ano?(tot>0&&imp>0?(imp/tot*100).toLocaleString('pt-BR',{maximumFractionDigits:2}):''):(aliq>0?aliq.toLocaleString('pt-BR',{maximumFractionDigits:4}):'');
+  inp.readOnly=ano;inp.style.opacity=ano?'0.55':'1';inp.title=ano?'Média do ano (cada mês usa a sua alíquota)':'Vale para este mês e os seguintes, até trocar';
+}
+// ── Início: % de lucro = (vendas − custo de produção do que saiu) ÷ vendas ──
+function dashLucroPctRender(lista,fat){
+  const el=id=>document.getElementById(id);
+  if(!el('dash-lucro-pct'))return;
+  let custo=0,semCusto=0;
+  lista.forEach(p=>(p.itens||[]).forEach(it=>{
+    const s=it.sabor||'laranja',c=custos[s==='laranja'?it.tam:precoKey(it.tam,s)]||{};
+    custo+=getCustoTotal(it.tam,s)*it.qtd;
+    if(!(parseFloat(s==='laranja'?c.laranja:c.materia)>0))semCusto+=it.qtd;
+  }));
+  const lucro=fat-custo,pct=fat>0?lucro/fat*100:0;
+  el('dash-lucro-pct').textContent=fat>0?pct.toFixed(1).replace('.',',')+'%':'—';
+  el('dash-lucro-pct').style.color=fat>0&&lucro<0?'var(--red)':'';
+  el('dash-lucro-pct-sub').innerHTML=fat>0||custo>0?moeda(lucro)+' após custo de produção'+(semCusto?'<br><span style="color:#B45309">⚠ '+semCusto+' un sem custo do suco cadastrado</span>':''):'Sem vendas no período';
 }
 let _nfeCache={t:0,rows:null};
 async function dashNotasFiscais(){
@@ -4042,16 +4111,18 @@ async function dashNotasFiscais(){
     else if(dashPeriodo==='custom')exato=el('dash-data-custom')?.value||hojeKey;
     else if(dashPeriodo==='ano')pref=hojeKey.slice(0,4);
     else pref=getMesDashKey();
-    let tot=0,qtd=0;
+    let tot=0,qtd=0;const totPorMes={};
     rows.forEach(r=>{
       const n=String(r.nfe_numero||'').trim();
       if(!n||/^s\/?n$/i.test(n)||['cancelado','erro'].includes(r.status)||seen[n])return;
       const k=key(r);
       if(exato?k!==exato:!k.startsWith(pref))return;
       seen[n]=1;tot+=Number(r.valor)||0;qtd++;
+      totPorMes[k.slice(0,7)]=(totPorMes[k.slice(0,7)]||0)+(Number(r.valor)||0);
     });
     el('dash-nfe').textContent='R$ '+tot.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
     el('dash-nfe-sub').textContent=qtd+(qtd===1?' nota fiscal':' notas fiscais');
+    dashImpostoRender(totPorMes);
   }catch(e){}
 }
 function renderDash(){
@@ -4081,6 +4152,7 @@ function renderDash(){
   const el=id=>document.getElementById(id);
   if(el('dash-fat'))     el('dash-fat').textContent=moeda(fat);
   if(el('dash-fat-meta'))el('dash-fat-meta').textContent=litros.toFixed(1)+' L';
+  dashLucroPctRender(lista,fat);
   if(el('dash-ped'))     el('dash-ped').textContent=qtdPed;
   if(el('dash-ped-sub')) el('dash-ped-sub').textContent=entregues+' entregues';
   if(el('dash-lit'))     el('dash-lit').textContent=litros.toFixed(1)+' L';
@@ -4097,8 +4169,7 @@ function renderDash(){
     const lar=por.laranja||{l:0,v:0};delete por.laranja;
     const top=Object.entries(por).sort((a,b)=>b[1].l-a[1].l).slice(0,3);
     const outrosL=Object.values(por).reduce((t,o)=>t+o.l,0);
-    const row=el('dash-sabores-row');
-    if(row)row.style.display=(top.length||lar.l>0)?'':'none';
+    if(el('dash-sab-lar'))el('dash-sab-lar').style.display=(top.length||lar.l>0)?'':'none';
     if(el('dash-sab-lbl-lar'))el('dash-sab-lbl-lar').textContent='Laranja '+(window._dashSuf||'');
     if(el('dash-sab-lit-lar'))el('dash-sab-lit-lar').textContent=lar.l.toFixed(1)+' L';
     if(el('dash-sab-val-lar'))el('dash-sab-val-lar').textContent=moeda(lar.v)+' vendidos';
@@ -4240,6 +4311,9 @@ function renderDash(){
     el('dash-lucro-mes').style.color=lucroLiquido>=0?'var(--green)':'var(--red)';
     el('dash-lucro-mes').dataset.valor=lucroLiquido;
   }
+  // No mês, mostra também o líquido do cartão "Resultado do mês" (só se todos os pedidos do mês estiverem carregados)
+  if((dashPeriodo==='mes'||dashPeriodo==='mesant')&&fatMes>0&&Math.abs(fatMes-fat)<1&&el('dash-lucro-pct-sub'))
+    el('dash-lucro-pct-sub').innerHTML+='<br><b>Líquido: '+(lucroLiquido/fatMes*100).toFixed(1).replace('.',',')+'%</b> com os custos operacionais';
   if(el('dash-lucro-sub'))     el('dash-lucro-sub').textContent=lucroLiquido>=0?'✓ Lucro':'⚠ Prejuízo';
   if(el('dash-lucro-badge')){
     el('dash-lucro-badge').textContent=moeda(lucroLiquido);
