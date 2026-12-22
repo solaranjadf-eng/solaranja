@@ -631,7 +631,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-x</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-z</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1701,6 +1701,9 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <!-- COBRANÇAS -->
 <main class="page" id="page-cobrancas">
 
+  <!-- COBRANÇAS DO DIA: quem cobrar hoje, pronto para conferir -->
+  <div id="cobrancas-dia"></div>
+
   <!-- ALERTAS DE VENCIMENTO -->
   <div id="alerta-vencimento-cob" style="margin-bottom:12px"></div>
 
@@ -2615,7 +2618,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <div id="modal-cob-lote" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:12px">
   <div style="background:var(--white);border-radius:var(--radius);padding:16px;width:100%;max-width:640px;max-height:94vh;display:flex;flex-direction:column">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <strong style="font-size:15px">🚀 Cobrança em lote</strong>
+      <strong style="font-size:15px" id="lote-titulo">🚀 Cobrança em lote</strong>
       <button onclick="fecharCobrancaLote()" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button>
     </div>
     <div id="lote-info" style="font-size:12px;color:var(--text3);margin-bottom:8px"></div>
@@ -7807,6 +7810,7 @@ function _nomeFinLink(c){
   return `<a href="${location.pathname}?cliente=${encodeURIComponent(cli.id)}" target="_blank" rel="noopener" draggable="false" title="Abrir financeiro deste cliente" style="color:inherit;text-decoration:underline dotted;text-underline-offset:3px">${c.nome} ↗</a>`;
 }
 function renderCobrancas(){
+  try{cobDiaRender();}catch(e){}
   try{lembCarregar();}catch(e){}
   try{divCarregar();}catch(e){}
   const [ano,mesN]=cobMesVisivel.split('-').map(Number);
@@ -12729,7 +12733,7 @@ function cobFmtData(d){const [a,m,dd]=d.split('-');return dd+'/'+m;}
 function cobSalvarLocal(){try{localStorage.setItem(COB_LS,JSON.stringify(cobFx));}catch(e){}}
 // Grava uma por vez, na ordem: duas gravações seguidas podiam chegar trocadas e deixar a cobrança com o status antigo
 let _cobFila=Promise.resolve();
-function cobGravar(linha){_cobFila=_cobFila.then(()=>sbUps('cobranca_envios',[linha])).catch(e=>console.warn('[cobranca_envios]',e));return _cobFila;}
+function cobGravar(linha){_cobFila=_cobFila.then(()=>sbUps('cobranca_envios',[linha])).then(()=>{cobDiaBusca=null;}).catch(e=>console.warn('[cobranca_envios]',e));return _cobFila;}
 function cobPersistir(extra){
   if(!cobFx)return;
   const fx=cobFx;
@@ -12758,17 +12762,22 @@ async function cobDocsPrefsSalvar(cliId,nf,bol){
     await sbUps('cobranca_config',[{chave:'cob_docs_por_cliente',valor:JSON.stringify(m),atualizado_em:new Date().toISOString()}]);
   }catch(e){console.warn('[docs por cliente]',e);}
 }
+// Mensagem e título do e-mail conforme os documentos que vão junto
+function cobDocsTexto(texto,nf,bol){
+  const docs=[bol?'o boleto':null,nf?'a nota fiscal':null,'o extrato'].filter(Boolean);
+  const lista=docs.length>1?docs.slice(0,-1).join(', ')+' e '+docs[docs.length-1]:docs[0];
+  return texto.replace(/Encaminhamos, em anexo, .*? dos pedidos/,'Encaminhamos, em anexo, '+lista+' dos pedidos');
+}
+function cobDocsTitulo(nf,bol){return (bol&&nf)?'BOLETO E NOTA FISCAL':bol?'BOLETO':nf?'NOTA FISCAL':'EXTRATO DE PEDIDOS';}
 // Caixinhas "Gerar nota fiscal" / "Gerar boleto": ajusta o assunto, a mensagem e o anexo da NF-e
 function cobDocsMudou(inicial){
   const nf=document.getElementById('cob-gerar-nf').checked,bol=document.getElementById('cob-gerar-boleto').checked;
   const an=document.getElementById('cob-anexar-nf');if(an){an.disabled=!nf;an.closest('label').style.opacity=nf?'1':'0.45';}
   const vw=document.getElementById('cob-venc-wrap');if(vw)vw.style.display=bol?'block':'none';
-  const docs=[bol?'o boleto':null,nf?'a nota fiscal':null,'o extrato'].filter(Boolean);
-  const lista=docs.length>1?docs.slice(0,-1).join(', ')+' e '+docs[docs.length-1]:docs[0];
   const tx=document.getElementById('cob-texto');
-  if(tx)tx.value=tx.value.replace(/Encaminhamos, em anexo, .*? dos pedidos/,'Encaminhamos, em anexo, '+lista+' dos pedidos');
+  if(tx)tx.value=cobDocsTexto(tx.value,nf,bol);
   const as=document.getElementById('cob-assunto');
-  const tit=(bol&&nf)?'BOLETO E NOTA FISCAL':bol?'BOLETO':nf?'NOTA FISCAL':'EXTRATO DE PEDIDOS';
+  const tit=cobDocsTitulo(nf,bol);
   if(as&&/SUCO NATURAL DE LARANJA - Só Laranja$/.test(as.value))as.value=tit+' SUCO NATURAL DE LARANJA - Só Laranja';
   const b=document.getElementById('cob-btn');if(b&&!cobRodando&&b.textContent!=='Continuar de onde parou')b.textContent=(nf||bol)?'Gerar tudo e enviar':'Gerar extrato e enviar';
 }
@@ -12793,13 +12802,13 @@ function cobVencMudou(){
 async function cobBuscarInterrompida(cli,pedIds,valor,vencStr){
   try{
     const desde=new Date(Date.now()-45*86400000).toISOString();
-    const r=await sbGet('cobranca_envios','?cliente_id=eq.'+encodeURIComponent(String(cli.id))+'&status=not.in.(ok,cancelado)&nfe_id=not.is.null&created_at=gte.'+desde+'&order=created_at.desc&limit=20&select=*')||[];
+    const r=await sbGet('cobranca_envios','?cliente_id=eq.'+encodeURIComponent(String(cli.id))+'&status=not.in.(ok,cancelado,manual)&or=(nfe_id.not.is.null,and(nfe_numero.is.null,boleto_nosso_numero.not.is.null))&created_at=gte.'+desde+'&order=created_at.desc&limit=20&select=*')||[];
     const chave=JSON.stringify([...pedIds].map(String).sort());
     const e=r.find(x=>JSON.stringify((x.pedidos_ids||[]).map(String).sort())===chave);
     if(!e)return null;
     return {id:e.id,cliId:cli.id,cliNome:cli.nome,pedIds,valor:Number(e.valor)||valor,
       vencStr:e.boleto_nosso_numero?(e.vencimento||vencStr):vencStr,
-      nfe:{id:e.nfe_id,numero:e.nfe_numero||null,link:e.nfe_link||null},
+      nfe:e.nfe_id?{id:e.nfe_id,numero:e.nfe_numero||null,link:e.nfe_link||null}:null,
       boleto:e.boleto_nosso_numero?{nossoNum:e.boleto_nosso_numero,linha:e.linha_digitavel||'',link:e.boleto_link||null,pix:null,emv:null}:null,
       extrato:null,passos:[],status:e.status||'nfe_ok',etapa:e.etapa||'',para:e.email_para||cli.email||''};
   }catch(er){console.warn('[cobranca interrompida]',er);return null;}
@@ -12895,6 +12904,8 @@ async function abrirCobrancaAuto(){
   {const pr=(await cobDocsPrefsCarregar())[String(cli.id)];const av=document.getElementById('cob-docs-lembrado');
    if(pr){document.getElementById('cob-gerar-nf').checked=pr.nf!==false;document.getElementById('cob-gerar-boleto').checked=pr.bol!==false;}
    if(av)av.innerHTML=pr?'↩ Usando a escolha salva para este cliente (mude se precisar; a nova escolha fica salva).':'As caixinhas marcadas ficam salvas para este cliente (a data não).';}
+  // preparada nas cobranças do dia / em lote: revisar mantém só o que foi gerado (não emite nota que você desmarcou lá)
+  if(mesmo&&cobFx.status==='preparado'){document.getElementById('cob-gerar-nf').checked=!!cobFx.nfe;document.getElementById('cob-gerar-boleto').checked=!!cobFx.boleto;}
   cobDocsMudou(true);
   {const r=residualAtual(cli.id),tx=taxaAtual(cli.id),w=document.getElementById('cob-res-wrap');
    if(w){w.style.display=(r.valor>0||tx>0)?'flex':'none';document.getElementById('cob-res').checked=true;
@@ -12925,7 +12936,7 @@ function fecharCobrancaAuto(){
   else if(cobRodando&&!confirm('A cobrança está em andamento. Fechar agora não cancela o que já foi feito. Fechar mesmo assim?'))return;
   const _voltar=window._voltarLote;window._voltarLote=false;
   document.getElementById('modal-cob-auto').style.display='none';
-  if(_voltar){setTimeout(()=>{try{setTab('cobrancas');abrirCobrancaLote();}catch(e){}},150);}
+  if(_voltar){setTimeout(()=>{try{if(loteModo==='dia'){setTab('cobrancas');abrirCobrancasDoDia();}else{setTab('cobrancas');abrirCobrancaLote();}}catch(e){}},150);}
 }
 
 function cobMontarPayloadNF(cli,peds){
@@ -13558,7 +13569,7 @@ function cobBaixarExtrato(){
 
 // ── COBRANÇA EM LOTE ──────────────────────────────────────────────────────────
 const LOTE_LS='slj_cob_lote';
-let loteItens=[], loteRodando=false, loteParou=false;
+let loteItens=[], loteRodando=false, loteParou=false, loteModo='lote'; // 'lote' = todos em débito · 'dia' = só as cobranças do dia
 function emailsLista(txt){return [...new Set(String(txt||'').split(/[\s,;]+/).map(e=>e.trim().toLowerCase()).filter(Boolean))];}
 function emailsValidos(txt){const l=emailsLista(txt);return l.length>0&&l.length<=6&&l.every(e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));}
 function loteNormNome(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
@@ -13618,12 +13629,31 @@ function cobAutoCiclo(cli,hoje){const t=cobAutoTipo(cli);return t?cobAutoPeriodo
 function loteTodosLocais(){
   return [...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>String(x.id)===String(p.id))===i);
 }
+// nota e boleto: segue a escolha salva do cliente na tela Cobrar (sem escolha = os dois)
+function loteDocsDe(prefs,cid){const p=(prefs||{})[String(cid)];return {nf:!p||p.nf!==false,bol:!p||p.bol!==false};}
+async function loteIncluirPreparados(){
+  try{
+    const prep=await sbGet('cobranca_envios','?status=eq.preparado&order=created_at.asc&limit=100&select=*')||[];
+    const todosLocais=loteTodosLocais();
+    prep.forEach(e=>{
+      const cli=clientes.find(c=>String(c.id)===String(e.cliente_id));if(!cli)return;
+      const ids=new Set((e.pedidos_ids||[]).map(String));
+      const peds=todosLocais.filter(p=>ids.has(String(p.id))).sort((a,b)=>a.data.localeCompare(b.data));
+      if(!peds.length)return;
+      loteItens=loteItens.filter(x=>String(x.cid)!==String(cli.id));
+      loteItens.unshift({cid:String(cli.id),cli,peds,valor:Number(e.valor)||0,ja:[],ciclo:null,auto:null,retoma:null,sel:false,estado:'ok',prep:true,
+        det:loteDetPreparado(e.nfe_numero,e.boleto_nosso_numero)});
+    });
+  }catch(er){console.warn('[preparados]',er);}
+}
+function loteDetPreparado(nf,bol){return 'Preparado para revisão (NÃO enviado)'+(nf?' · NF-e nº '+nf:'')+(bol?' · boleto nosso nº '+bol:'');}
 async function abrirCobrancaLote(){
   if(loteRodando){document.getElementById('modal-cob-lote').style.display='flex';return;}
+  loteModo='lote';document.getElementById('lote-titulo').textContent='🚀 Cobrança em lote';
   const modal=document.getElementById('modal-cob-lote');modal.style.display='flex';
   document.getElementById('lote-lista').innerHTML='<div style="padding:20px;text-align:center;color:var(--text3);font-size:13px">🔄 Buscando clientes em débito...</div>';
   document.getElementById('lote-resumo').textContent='';
-  const _b=document.getElementById('lote-busca');if(_b)_b.value='';
+  const _b=document.getElementById('lote-busca');if(_b){_b.value='';_b.style.display='';}
   const btn=document.getElementById('lote-btn');btn.disabled=true;btn.textContent='Gerar para os selecionados';
   document.getElementById('lote-parar').style.display='none';
   document.getElementById('lote-opcoes').style.display='block';
@@ -13641,6 +13671,8 @@ async function abrirCobrancaLote(){
   todos.forEach(p=>{(porCli[String(p.clienteId)]=porCli[String(p.clienteId)]||[]).push(p);});
   let envios=[];try{envios=await sbGet('cobranca_envios','?order=created_at.desc&limit=400&select=id,pedidos_ids,nfe_numero,status')||[];}catch(e){}
   try{await cobCarregarCobrados(true);}catch(e){}
+  const prefs=await cobDocsPrefsCarregar();
+  if(loteModo!=='lote')return; // abriu as cobranças do dia enquanto esta lista carregava
   const mapa=loteMapa();
   const _estab=new Set(cobrancas.filter(c=>c.ativo!==false).map(c=>(c.nome||'').toLowerCase().trim()).filter(Boolean));
   loteItens=Object.entries(porCli).map(([cid,peds])=>{
@@ -13662,22 +13694,10 @@ async function abrirCobrancaLote(){
     const ja=envios.filter(e=>e.nfe_numero&&(e.pedidos_ids||[]).some(i=>set.has(String(i))));
     const salvo=mapa[cid];
     const retoma=salvo&&(salvo.nfe||salvo.boleto)&&salvo.status!=='ok'&&JSON.stringify(salvo.pedIds.map(String).sort())===JSON.stringify(peds.map(p=>String(p.id)).sort());
-    return {cid,cli,peds,valor,ja,ciclo:cc,auto:ca,retoma:retoma?salvo:null,sel:!!ca&&loteEmailsDe(cli).length>0,estado:'pend',det:''};
+    return {cid,cli,peds,valor,ja,ciclo:cc,auto:ca,retoma:retoma?salvo:null,...loteDocsDe(prefs,cid),sel:!!ca&&loteEmailsDe(cli).length>0,estado:'pend',det:''};
   }).filter(Boolean).sort((a,b)=>a.peds[0].data.localeCompare(b.peds[0].data));
   // cobranças já PREPARADAS (NF-e + boleto criados, ainda não enviadas): continuam na lista para revisar e enviar
-  try{
-    const prep=await sbGet('cobranca_envios','?status=eq.preparado&order=created_at.asc&limit=100&select=*')||[];
-    const todosLocais=loteTodosLocais();
-    prep.forEach(e=>{
-      const cli=clientes.find(c=>String(c.id)===String(e.cliente_id));if(!cli)return;
-      const ids=new Set((e.pedidos_ids||[]).map(String));
-      const peds=todosLocais.filter(p=>ids.has(String(p.id))).sort((a,b)=>a.data.localeCompare(b.data));
-      if(!peds.length)return;
-      loteItens=loteItens.filter(x=>String(x.cid)!==String(cli.id));
-      loteItens.unshift({cid:String(cli.id),cli,peds,valor:Number(e.valor)||0,ja:[],ciclo:null,auto:null,retoma:null,sel:false,estado:'ok',prep:true,
-        det:'Preparado para revisão (NÃO enviado) · NF-e nº '+(e.nfe_numero||'—')+(e.boleto_nosso_numero?' · boleto nosso nº '+e.boleto_nosso_numero:'')});
-    });
-  }catch(er){console.warn('[preparados]',er);}
+  await loteIncluirPreparados();
   // todos os estabelecimentos da aba Cobranças aparecem; quem não tem nada a cobrar fica cinza, com o motivo
   try{
     const jaNaLista=new Set(loteItens.map(x=>String(x.cid)));
@@ -13709,32 +13729,46 @@ async function abrirCobrancaLote(){
 function loteRender(){
   loteItens.sort((a,b)=>((a.nada?1:0)-(b.nada?1:0)));
   const el=document.getElementById('lote-lista');
-  if(!loteItens.length){el.innerHTML='<div style="padding:20px;text-align:center;color:var(--text3);font-size:13px">Nenhum estabelecimento da aba Cobranças com débito em aberto. 🎉</div>';document.getElementById('lote-info').textContent='';return;}
+  if(!loteItens.length){el.innerHTML='<div style="padding:20px;text-align:center;color:var(--text3);font-size:13px">'+(loteModo==='dia'?'Nenhuma cobrança para hoje. 🎉':'Nenhum estabelecimento da aba Cobranças com débito em aberto. 🎉')+'</div>';document.getElementById('lote-info').textContent='';document.getElementById('lote-resumo').textContent='';return;}
   const ic={pend:'',run:'⏳',ok:'✅',wait:'⏸',err:'❌',skip:'➖'};
   const cor={pend:'var(--text3)',run:'var(--orange)',ok:'#16a34a',wait:'#c2410c',err:'#dc2626',skip:'var(--text3)'};
   const _q=((document.getElementById('lote-busca')||{}).value||'').toLowerCase().trim();
   el.innerHTML=loteItens.map((it,i)=>{
     if(_q&&!((it.cli.apelido||'')+' '+it.cli.nome).toLowerCase().includes(_q))return '';
     const nome=cobEsc(it.cli.apelido||it.cli.nome);
-    const avisos=[];
+    const avisos=[...(it.avisosDia||[])];
     if(!loteEmailsDe(it.cli).length)avisos.push('⚠ sem e-mail cadastrado');
     {const g=grupoDe(it.cli);if(g)avisos.unshift('👥 Grupo '+grupoNomeVisivel(g)+' (e-mail único)');}
     if(it.auto)avisos.unshift('📅 Ciclo '+(it.auto.tipo==='semanal'?'semanal':'quinzenal')+' · '+it.auto.rot);
     if(it.ja.length)avisos.push('⚠ já cobrado antes (NF-e nº '+it.ja.map(e=>e.nfe_numero).join(', ')+')');
     if(it.ciclo&&(it.ciclo.periodo||it.ciclo.temRegra))avisos.push('📅 Ciclo dia '+it.ciclo.dia+(it.ciclo.periodo?' ('+cobDataBR(it.ciclo.ini)+' a '+cobDataBR(it.ciclo.fim)+')':'')+(it.ciclo.temRegra?' · vencimento pela regra do cliente':''));
     if(it.retoma)avisos.push('↩ continua: NF-e nº '+(it.retoma.nfe?it.retoma.nfe.numero:'—')+' já criada'+(it.retoma.boleto?', boleto já gerado':''));
-    return `<div style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid var(--border)">
+    return `<div style="display:flex;flex-wrap:wrap;gap:0 8px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid var(--border)">
       <input type="checkbox" ${it.sel?'checked':''} ${(loteRodando||it.nada)?'disabled':''} onchange="loteItens[${i}].sel=this.checked;loteResumo()" style="width:16px;height:16px;margin-top:2px;accent-color:var(--orange);flex-shrink:0">
       <div style="flex:1;min-width:0;cursor:pointer" title="Abrir os pedidos deste cliente em outra aba" onclick="window.open(location.pathname+'?cliente='+encodeURIComponent(loteItens[${i}].cli.id),'_blank')"><div style="font-size:13px;font-weight:700;text-decoration:underline;text-decoration-color:var(--border2)">${nome} ↗ <span style="font-weight:400;color:var(--text3);font-size:11px">${it.nada?'':'· '+it.peds.length+' pedido(s) · desde '+cobFmtData(it.peds[0].data)}</span></div>
         ${avisos.length?`<div style="font-size:11px;color:#9A3412">${avisos.map(cobEsc).join(' · ')}</div>`:''}
         ${it.estado!=='pend'?`<div style="font-size:11px;font-weight:600;color:${cor[it.estado]}">${ic[it.estado]} ${cobEsc(it.det)}</div>`:''}
+        ${loteModo==='dia'?'':loteDocsHtml(it,i)}
       </div>
-      <div style="text-align:right"><div style="font-size:13px;font-weight:700;white-space:nowrap">${moeda(it.valor)}</div>${loteVencHtml(it,i)}${it.prep?(grupoDe(it.cli)?`<button class="btn btn-primary" style="height:28px;font-size:11px;margin-top:4px" onclick="grupoEnviar(grupoDe(loteItens[${i}].cli))">✉ E-mail do grupo</button>`:`<button class="btn btn-primary" style="height:28px;font-size:11px;margin-top:4px" onclick="loteRevisar(${i})">Revisar e enviar</button>`):''}</div></div>`;}).join('');
+      <div style="text-align:right"><div style="font-size:13px;font-weight:700;white-space:nowrap">${moeda(it.valor)}</div>${loteVencHtml(it,i)}${it.prep?(grupoDe(it.cli)?`<button class="btn btn-primary" style="height:28px;font-size:11px;margin-top:4px" onclick="grupoEnviar(grupoDe(loteItens[${i}].cli))">✉ E-mail do grupo</button>`:`<button class="btn btn-primary" style="height:28px;font-size:11px;margin-top:4px" onclick="loteRevisar(${i})">Revisar e enviar</button>`):''}</div>${loteModo==='dia'?`<div style="flex:1 1 100%;padding-left:24px">${lotePedidosHtml(it)}${loteDocsHtml(it,i)}</div>`:''}</div>`;}).join('');
   loteResumo();
+}
+// pedidos que entram na cobrança, um por linha (tela das cobranças do dia)
+function lotePedidosHtml(it){
+  if(it.nada||!it.peds.length)return '';
+  return '<div style="margin-top:4px;font-size:11px;line-height:1.6;color:var(--text2)">'+it.peds.map(p=>
+    `<div style="display:flex;justify-content:space-between;gap:8px"><span>${cobFmtData(p.data)}${p.numeroPedido?' · nº '+cobEsc(p.numeroPedido):''}${(p.itens||[]).length?' · '+cobEsc(p.itens.map(x=>x.qtd+'× '+x.tam+(x.sabor&&x.sabor!=='laranja'?' '+x.sabor:'')).join(', ')):''}</span><span style="white-space:nowrap">${moeda(p.total||0)}</span></div>`).join('')+'</div>';
+}
+// o que gerar para cada cliente: nota e/ou boleto
+function loteDocsHtml(it,i){
+  if(it.nada||it.prep||it.estado==='ok')return '';
+  const cx=(campo,rot,feito)=>`<label style="display:inline-flex;align-items:center;gap:5px;margin-right:12px;font-size:11px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--text);cursor:pointer"><input type="checkbox" ${it[campo]||feito?'checked':''} ${loteRodando||feito?'disabled':''} onchange="loteItens[${i}].${campo}=this.checked;loteRender()" style="width:14px;height:14px;accent-color:var(--orange)"> ${rot}</label>`;
+  const r=it.retoma||{};
+  return `<div style="margin-top:5px" onclick="event.stopPropagation()">${cx('nf','Nota fiscal',!!r.nfe)}${cx('bol','Boleto',!!r.boleto)}${it.sozinho?`<button class="btn btn-outline" style="height:26px;font-size:11px" onclick="loteRevisar(${i})">Cobrar este cliente</button>`:''}</div>`;
 }
 // vencimento do boleto de cada cliente do lote (sugerido pela regra, editável até o boleto ser gerado)
 function loteVencHtml(it,i){
-  if(it.nada||it.prep||it.estado==='ok')return '';
+  if(it.nada||it.prep||it.estado==='ok'||!it.bol&&!(it.retoma&&it.retoma.boleto))return '';
   if(it.retoma&&it.retoma.boleto)return `<div style="font-size:11px;color:var(--text3);margin-top:4px">vence ${cobEsc(it.retoma.vencStr||'')}</div>`;
   if(!it.venc)it.venc=cobVencSugerido(it.cli,it.retoma&&it.retoma.vencStr);
   return `<label style="display:block;font-size:10px;color:var(--text3);margin-top:4px;text-transform:none;letter-spacing:normal">Vencimento<input type="date" value="${cobEsc(it.venc)}" min="${cobIsoEmDias(0)}" max="${cobIsoEmDias(COB_VENC_MAX_DIAS)}" ${loteRodando?'disabled':''} onchange="loteItens[${i}].venc=this.value" style="display:block;width:132px;padding:4px 6px;font-size:12px;min-height:0;height:30px"></label>`;
@@ -13742,7 +13776,8 @@ function loteVencHtml(it,i){
 function loteResumo(){
   const sel=loteItens.filter(i=>i.sel);
   const tot=sel.reduce((s,i)=>s+i.valor,0);
-  document.getElementById('lote-info').textContent=loteItens.length+' cliente(s) da aba Cobranças com débito em aberto — '+moeda(loteItens.reduce((s,i)=>s+i.valor,0))+(loteItens.some(i=>i.auto)?' · '+loteItens.filter(i=>i.auto).length+' do ciclo já marcado(s) (confira e clique em Gerar)':'');
+  if(loteModo==='dia')cobDiaResumo(sel.length);
+  else document.getElementById('lote-info').textContent=loteItens.length+' cliente(s) da aba Cobranças com débito em aberto — '+moeda(loteItens.reduce((s,i)=>s+i.valor,0))+(loteItens.some(i=>i.auto)?' · '+loteItens.filter(i=>i.auto).length+' do ciclo já marcado(s) (confira e clique em Gerar)':'');
   document.getElementById('lote-resumo').innerHTML='Selecionados: <strong>'+sel.length+'</strong> cliente(s) · <strong>'+moeda(tot)+'</strong> · confira o vencimento de cada boleto na lista <a onclick="loteMarcar(true)" style="margin-left:10px;cursor:pointer;color:var(--blue)">marcar todos</a> · <a onclick="loteMarcar(false)" style="cursor:pointer;color:var(--blue)">desmarcar</a>';
 }
 function loteMarcar(v){if(loteRodando)return;const q=((document.getElementById('lote-busca')||{}).value||'').toLowerCase().trim();loteItens.forEach(i=>{if(!q||((i.cli.apelido||'')+' '+i.cli.nome).toLowerCase().includes(q))i.sel=v&&!i.nada;});loteRender();}
@@ -13760,6 +13795,14 @@ async function loteRodarCliente(it,opts){
   let fx=it.retoma||{id:'cob_'+Date.now()+'_'+it.cid,cliId:cli.id,cliNome:cli.nome,pedIds:peds.map(p=>p.id),valor:it.valor,
     vencStr:cobVencimentoStr(cli),nfe:null,boleto:null,status:'iniciado',etapa:'',para:loteEmailsDe(cli).join(', ')};
   if(!fx.boleto)fx.vencStr=cobIsoParaBr(it.venc||cobVencSugerido(cli,fx.vencStr));
+  const querNF=it.nf!==false,querBol=it.bol!==false;
+  if(!opts.reconferir&&((querNF&&!fx.nfe)||(querBol&&!fx.boleto))){
+    // mesma trava da tela Cobrar: um pedido nunca ganha segunda nota nem segundo boleto
+    let j;try{j=await cobJaGerados(fx.pedIds,fx.id);}catch(e){j=null;}
+    if(!j){loteSet(it,'err','Não consegui conferir se esses pedidos já têm nota ou boleto. Nada foi gerado. Tente de novo.');return;}
+    const p=[];if(querNF&&!fx.nfe&&j.nfs.length)p.push('a NF-e nº '+j.nfs.join(', '));if(querBol&&!fx.boleto&&j.bols.length)p.push('o boleto nosso nº '+j.bols.join(', '));
+    if(p.length){loteSet(it,'err','Esses pedidos já têm '+p.join(' e ')+'. Nada foi gerado agora.');return;}
+  }
   it.retoma=fx;
   const enviar=opts.enviar&&!grupoDe(cli); // grupo: prepara aqui, o e-mail do grupo sai junto no fim
   if(enviar&&!loteEmailsDe(cli).length){loteSet(it,'skip','Sem e-mail cadastrado — pulado (cadastre o e-mail ou desligue o envio)');return;}
@@ -13767,7 +13810,7 @@ async function loteRodarCliente(it,opts){
   try{
     // 1) NF-e
     fx.etapa='nfe';
-    if(!fx.nfe){
+    if(querNF&&!fx.nfe){
       loteSet(it,'run','Criando NF-e no Bling...');
       const token=await blingGetToken();
       if(!token) throw new Error('Bling não autorizado (menu "Bling NF", vale para todos os aparelhos). Nada foi emitido.');
@@ -13787,7 +13830,7 @@ async function loteRodarCliente(it,opts){
       fx.status='nfe_ok';loteSalvarFx(fx);lotePersistir(fx);
     }
     // só segue para o boleto depois que a nota estiver emitida; enquanto isso o cliente fica "aguardando"
-    if(!fx.nfe.link){
+    if(fx.nfe&&!fx.nfe.link){
       const n='NF-e nº '+(fx.nfe.numero||'');
       if(!opts.reconferir)loteSet(it,'run',n+' criada. Enviando para a Sefaz...');
       const token=await blingGetToken();
@@ -13816,7 +13859,7 @@ async function loteRodarCliente(it,opts){
     }
     // 2) boleto
     fx.etapa='boleto';
-    if(!fx.boleto){
+    if(querBol&&!fx.boleto){
       loteSet(it,'run','Gerando boleto...');
       fx.boleto=await cobBoleto(cli,peds,fx.valor,fx.vencStr);
       fx.status='boleto_ok';loteSalvarFx(fx);lotePersistir(fx);
@@ -13830,22 +13873,24 @@ async function loteRodarCliente(it,opts){
     fx.etapa='email';
     if(enviar){
       loteSet(it,'run','Enviando e-mail para '+fx.para+'...');
-      const bloco='\n\nDados do pagamento:\nVencimento: '+fx.vencStr+'\nValor: '+moeda(fx.valor)+(fx.boleto.linha?'\nLinha digitável: '+fx.boleto.linha:'')+(fx.boleto.pix?'\nPIX: '+fx.boleto.pix:'')+(fx.nfe.numero?'\nNF-e nº '+fx.nfe.numero:'');
+      const nfTxt=fx.nfe&&fx.nfe.numero?'\nNF-e nº '+fx.nfe.numero:'';
+      const bloco=fx.boleto?'\n\nDados do pagamento:\nVencimento: '+fx.vencStr+'\nValor: '+moeda(fx.valor)+(fx.boleto.linha?'\nLinha digitável: '+fx.boleto.linha:'')+(fx.boleto.pix?'\nPIX: '+fx.boleto.pix:'')+nfTxt
+        :'\n\nValor total: '+moeda(fx.valor)+nfTxt;
       const anexos=[];
-      if(fx.nfe.link)anexos.push({filename:'NF-e '+(fx.nfe.numero||''),url:fx.nfe.link});
-      {const bp=gerarBoletoPDF(cli,fx.boleto,fx.valor,fx.vencStr,peds.map(p=>cobFmtData(p.data)).join(', '));anexos.push({filename:bp.filename,base64:bp.base64});}
+      if(fx.nfe&&fx.nfe.link)anexos.push({filename:'NF-e '+(fx.nfe.numero||''),url:fx.nfe.link});
+      if(fx.boleto){const bp=gerarBoletoPDF(cli,fx.boleto,fx.valor,fx.vencStr,peds.map(p=>cobFmtData(p.data)).join(', '));anexos.push({filename:bp.filename,base64:bp.base64});}
       anexos.push({filename:ex.filename,base64:ex.base64});
-      const r=await cobChamarFn('enviar-cobranca',{para:fx.para,assunto:'BOLETO E NOTA FISCAL SUCO NATURAL DE LARANJA - Só Laranja',texto:cobInserirPagamento(COB_TEXTO_PADRAO,bloco),anexos});
+      const r=await cobChamarFn('enviar-cobranca',{para:fx.para,assunto:cobDocsTitulo(!!fx.nfe,!!fx.boleto)+' SUCO NATURAL DE LARANJA - Só Laranja',texto:cobInserirPagamento(cobDocsTexto(COB_TEXTO_PADRAO,!!fx.nfe,!!fx.boleto),bloco),anexos});
       if(!r.success) throw new Error('E-mail não enviado: '+(r.erro||'erro desconhecido'));
       fx.status='ok';fx.erro=null;lotePersistir(fx,{enviado_em:new Date().toISOString()});
       loteRemoverFx(cli.id);it.retoma=null;
-      loteSet(it,'ok','Enviado para '+fx.para+(fx.nfe.numero?' · NF-e nº '+fx.nfe.numero:'')+' · boleto nosso nº '+fx.boleto.nossoNum);
+      loteSet(it,'ok','Enviado para '+fx.para+(fx.nfe&&fx.nfe.numero?' · NF-e nº '+fx.nfe.numero:'')+(fx.boleto?' · boleto nosso nº '+fx.boleto.nossoNum:''));
     }else{
       // PREPARADO PARA REVISÃO: nada é enviado. O status não é 'ok', então não dispara lembretes nem baixa;
       // o cliente continua "retomável" e você revisa e envia em "Revisar e enviar".
       fx.status='preparado';fx.erro=null;lotePersistir(fx);
       it.retoma=fx;it.prep=true;
-      loteSet(it,'ok','Preparado para revisão (NÃO enviado) · NF-e nº '+(fx.nfe.numero||'—')+' · boleto nosso nº '+fx.boleto.nossoNum);
+      loteSet(it,'ok',loteDetPreparado(fx.nfe&&fx.nfe.numero,fx.boleto&&fx.boleto.nossoNum));
     }
   }catch(e){
     const msg=String((e&&e.message)||e);
@@ -13883,13 +13928,16 @@ async function loteExecutar(){
   if(loteRodando)return;
   const alvo=loteItens.filter(i=>i.sel&&i.estado!=='ok'&&!i.nada&&i.peds.length);
   if(!alvo.length){toast('Selecione ao menos um cliente.');return;}
-  const vRuim=alvo.find(i=>!(i.retoma&&i.retoma.boleto)&&cobVencErro(i.venc));
+  const semDoc=alvo.find(i=>!i.nf&&!i.bol&&!i.retoma);
+  if(semDoc){alert((semDoc.cli.apelido||semDoc.cli.nome)+': marque nota fiscal, boleto ou os dois. Nada foi gerado.');return;}
+  const vRuim=alvo.find(i=>i.bol&&!(i.retoma&&i.retoma.boleto)&&cobVencErro(i.venc));
   if(vRuim){alert((vRuim.cli.apelido||vRuim.cli.nome)+': '+cobVencErro(vRuim.venc)+' Nada foi gerado.');return;}
   const enviar=document.getElementById('lote-enviar').checked;
   const anexar=document.getElementById('lote-anexar').checked;
   const totalSel=alvo.reduce((s,i)=>s+i.valor,0);
-  const nNF=alvo.filter(i=>!(i.retoma&&i.retoma.nfe&&i.retoma.nfe.link)).length,nBol=alvo.filter(i=>!(i.retoma&&i.retoma.boleto)).length;
-  if(!confirm('Vai emitir na Sefaz '+nNF+' NF-e(s) e gerar '+nBol+' boleto(s), somando '+moeda(totalSel)+(enviar?', e enviar os e-mails aos clientes':'. Nada será enviado: você revisa antes')+'.\n\nA nota fiscal não tem volta. Continuar?'))return;
+  const nNF=alvo.filter(i=>i.nf&&!(i.retoma&&i.retoma.nfe&&i.retoma.nfe.link)).length,nBol=alvo.filter(i=>i.bol&&!(i.retoma&&i.retoma.boleto)).length;
+  const oQue=[nNF?'emitir na Sefaz '+nNF+' NF-e(s)':'',nBol?'gerar '+nBol+' boleto(s)':''].filter(Boolean).join(' e ')||'terminar o que já foi começado';
+  if(!confirm('Vai '+oQue+', somando '+moeda(totalSel)+(enviar?', e enviar os e-mails aos clientes':'. Nada será enviado: você revisa antes')+'.\n\n'+(nNF?'A nota fiscal não tem volta. ':'')+'Continuar?'))return;
   const btn=document.getElementById('lote-btn');
   if(enviar){
     const t=await cobChamarFn('enviar-cobranca',{teste:true});
@@ -13916,10 +13964,151 @@ async function loteExecutar(){
   loteItens.forEach(i=>{if(i.estado==='ok')i.sel=false;});
   loteRender();
   document.getElementById('lote-resumo').innerHTML+=`<div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--bg2)">Resultado: ✅ ${ok} concluído(s)${espera?' · ⏸ '+espera+' aguardando a NF-e ser autorizada':''}${erro?' · ❌ '+erro+' com erro/pulado':''}.${espera?' Clique em "Continuar pendentes" daqui a pouco.':''}</div>`;
+  cobDiaMudou();
   toast('Lote finalizado: '+ok+' concluído(s)'+(espera?', '+espera+' aguardando':'')+(erro?', '+erro+' com erro':''));
   // grupos: abre o e-mail único de cada grupo, um depois do outro
   const proxGrupo=()=>{const g=gruposProntos.shift();if(g)grupoEnviar(g,proxGrupo);};
   proxGrupo();
+}
+
+// ── COBRANÇAS DO DIA ──────────────────────────────────────────────────────────
+// Separa sozinho quem cobrar hoje, pelo dia de cobrança de cada estabelecimento da aba Cobranças.
+// Só lê e mostra: nota, boleto e e-mail só saem quando alguém confere e aperta o botão (loteExecutar).
+let cobDiaBusca=null,cobDiaBuscaTs=0;
+let cobDiaExtra={semDia:[]};
+function cobSomaDias(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);}
+// Último ciclo que já devia ter sido cobrado: {ini, fim} dos pedidos, dia da cobrança e vencimento
+function cobDiaCiclo(c,cli,hoje){
+  const h=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate());
+  const prazo=cobIso(cobSomaDias(h,cobPrazoDias(cli)));
+  const dias=[...new Set((c.diasVencimento||[]).map(Number).filter(d=>d>=1&&d<=31))].sort((a,b)=>a-b);
+  const ws=cobDiaSemana(c),obs=String(c.obs||'');
+  // folga: a cobrança pode ter sido feita até 3 dias antes do dia marcado
+  const r=(ini,fim,dia,folga,rot,venc)=>({ini:cobIso(ini),fim:cobIso(fim),dia:cobIso(dia),feitaDesde:cobIso(cobSomaDias(dia,-folga)),rot,venc:venc||prazo});
+  if(ws!=null&&!dias.length){const fim=cobSomaDias(h,-((h.getDay()-ws+7)%7));return r(cobSomaDias(fim,-6),fim,fim,3,'toda '+COB_SEMANA[ws]);}
+  if(/toda\s+semana/i.test(obs)){
+    const seg=cobSomaDias(h,-((h.getDay()+6)%7)); // segunda desta semana: cobra a semana que fechou no domingo
+    return r(cobSomaDias(seg,-7),cobSomaDias(seg,-1),seg,0,'toda semana');
+  }
+  const cortes=dias.length?dias:/a\s+cada\s+15\s+dias/i.test(obs)?[15,30]:[];
+  if(!cortes.length)return null;
+  const cand=[];
+  for(let k=-2;k<=0;k++){const m=new Date(h.getFullYear(),h.getMonth()+k,1),ult=cobUltimoDia(m.getFullYear(),m.getMonth());
+    cortes.forEach(d=>{const data=new Date(m.getFullYear(),m.getMonth(),cobDiaReal(d,ult));if(!cand.some(x=>+x.data===+data))cand.push({d,data});});}
+  const ate=cand.filter(x=>x.data<=h).sort((a,b)=>a.data-b.data);
+  const u=ate[ate.length-1],ant=ate[ate.length-2];
+  const reg=(c.vencRegras||{})[String(u.d)];let venc='';
+  if(reg&&reg.dia){const t=new Date(u.data.getFullYear(),u.data.getMonth()+(reg.mes||0),1);const v=cobIso(new Date(t.getFullYear(),t.getMonth(),Math.min(reg.dia,cobUltimoDia(t.getFullYear(),t.getMonth()))));if(v>cobIso(h))venc=v;}
+  return r(cobSomaDias(ant.data,1),u.data,u.data,3,'dia '+u.data.getDate(),venc);
+}
+// Busca no banco. Se qualquer consulta falhar, dá erro: melhor não mostrar nada do que oferecer pedido já cobrado.
+async function cobDiaBuscar(forcar){
+  if(!forcar&&cobDiaBusca&&Date.now()-cobDiaBuscaTs<120000)return cobDiaBusca;
+  const [rows,envios]=await Promise.all([
+    sbGetAll('pedidos','?entregue=eq.true&pago=eq.false&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,brinde,troca,parceria,propaganda,perda,itens_troca,local_entrega&order=data,id'),
+    sbGetAll('cobranca_envios','?order=created_at.asc,id&select=id,cliente_id,pedidos_ids,nfe_numero,boleto_nosso_numero,status,created_at')]);
+  if(!Array.isArray(rows)||!Array.isArray(envios))throw new Error('sem resposta do banco');
+  const valem=envios.filter(e=>e.nfe_numero||(e.boleto_nosso_numero&&e.status!=='cancelado'));
+  // datas dos pedidos das cobranças recentes: dizem de qual período cada cobrança foi
+  const recentes=valem.filter(e=>Date.now()-new Date(e.created_at)<40*86400000);
+  const ids=[...new Set(recentes.flatMap(e=>(e.pedidos_ids||[]).map(String)))].filter(i=>/^\d+$/.test(i));
+  const datas={};
+  for(let k=0;k<ids.length;k+=200){
+    const r=await sbGet('pedidos','?id=in.('+ids.slice(k,k+200).join(',')+')&select=id,data');
+    if(!Array.isArray(r))throw new Error('sem resposta do banco');
+    r.forEach(p=>{datas[String(p.id)]=p.data;});
+  }
+  cobDiaBusca={abertos:rows.map(mapPedido),envios,cobrados:new Set(valem.flatMap(e=>(e.pedidos_ids||[]).map(String))),recentes,datas};
+  cobDiaBuscaTs=Date.now();
+  return cobDiaBusca;
+}
+function cobDiaMontar(b,hoje,prefs){
+  const hojeIso=cobIso(hoje),mapa=loteMapa(),porCli={},itens=[],semDia=[];
+  b.abertos.filter(p=>p.entregue&&!p.pago&&!p.troca&&!p.parceria&&!p.propaganda&&!p.perda&&(p.total||0)>0)
+    .forEach(p=>{(porCli[String(p.clienteId)]=porCli[String(p.clienteId)]||[]).push(p);});
+  const soma=ps=>Math.round(ps.reduce((s,p)=>s+(p.total||0),0)*100)/100;
+  Object.entries(porCli).forEach(([cid,todos])=>{
+    const cli=clientes.find(c=>String(c.id)===cid);if(!cli)return;
+    const c=loteCobDe(cli);if(!c||(c.clienteId&&String(c.clienteId)!==cid))return;
+    const base={cid,cli,ja:[],ciclo:null,auto:null,retoma:null,...loteDocsDe(prefs,cid),estado:'pend',det:''};
+    // parou no meio neste aparelho (nota criada, falta terminar): continua de onde parou
+    const salvo=mapa[cid],reg=salvo&&b.envios.find(e=>e.id===salvo.id);
+    if(reg&&['nfe_ok','boleto_ok'].includes(reg.status)){
+      const ids=new Set(salvo.pedIds.map(String)),ps=todos.filter(p=>ids.has(String(p.id)));
+      const outroBol=b.envios.some(e=>e.id!==reg.id&&e.boleto_nosso_numero&&e.status!=='cancelado'&&(e.pedidos_ids||[]).some(i=>ids.has(String(i))));
+      if(ps.length===ids.size&&!outroBol){itens.push({...base,peds:ps,valor:soma(ps),retoma:salvo,sel:!salvo.boleto,avisosDia:['Parou no meio']});return;}
+    }
+    const livres=todos.filter(p=>!b.cobrados.has(String(p.id)));
+    const cc=cobDiaCiclo(c,cli,hoje);
+    if(!cc){if(livres.length)semDia.push({nome:cli.apelido||cli.nome,n:livres.length,valor:soma(livres)});return;}
+    const ate=livres.filter(p=>p.data<=cc.fim),peds=ate.filter(p=>p.data>=COBAUTO_PISO);
+    if(!peds.length)return;
+    // o período já foi cobrado e sobrou pedido (ex.: marcado como entregue depois): mostra, mas não marca
+    const sobra=b.recentes.some(e=>String(e.cliente_id)===cid&&cobIso(new Date(e.created_at))>=cc.feitaDesde&&(e.pedidos_ids||[]).some(i=>{const d=b.datas[String(i)];return d&&d>=cc.ini&&d<=cc.fim;}));
+    const res=residualGet(cid).valor,taxa=taxaGet(cid),sozinho=res>0||taxa>0;
+    const avisos=['📅 Cobrança '+cc.rot+(cc.dia===hojeIso?' (hoje)':' (era '+cobDataBR(cc.dia)+')')];
+    if(sobra)avisos.push('⚠ este período já foi cobrado e estes pedidos ficaram de fora: marque se quiser cobrar agora');
+    if(sozinho)avisos.push('⚠ tem '+[res>0?'saldo residual de '+moeda(res):'',taxa>0?'taxa de entrega de '+moeda(taxa):''].filter(Boolean).join(' e ')+', que só entra pelo botão "Cobrar este cliente"');
+    if(peds.length<ate.length)avisos.push('⚠ '+(ate.length-peds.length)+' pedido(s) de antes de '+cobDataBR(COBAUTO_PISO)+' sem cobrança não entram aqui');
+    itens.push({...base,peds,valor:soma(peds),venc:cc.venc,dia:cc.dia,sobra,sozinho,sel:!sobra&&!sozinho,avisosDia:avisos});
+  });
+  itens.sort((x,y)=>(x.sobra?1:0)-(y.sobra?1:0)||String(x.cli.apelido||x.cli.nome).localeCompare(String(y.cli.apelido||y.cli.nome)));
+  return {itens,semDia};
+}
+// Quadro no topo da aba Cobranças (só admin)
+async function cobDiaRender(){
+  const el=document.getElementById('cobrancas-dia');if(!el)return;
+  if(!dashRecVisivel()){el.innerHTML='';return;}
+  let r,b;
+  try{b=await cobDiaBuscar();r=cobDiaMontar(b,new Date(),{});}
+  catch(e){console.warn('[cobranças do dia]',e);el.innerHTML='<div style="background:#FEF2F2;border:1px solid #FCA5A5;color:#991B1B;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:12px">Não consegui separar as cobranças do dia agora. Abra esta aba de novo daqui a pouco.</div>';return;}
+  const lista=r.itens.filter(i=>!i.sobra),sobras=r.itens.length-lista.length,prep=b.envios.filter(e=>e.status==='preparado').length;
+  if(!lista.length&&!sobras&&!prep){el.innerHTML='<div style="background:var(--white);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:var(--text3)">📋 Cobranças do dia: nenhuma para hoje.</div>';return;}
+  const pl=(n,um,mais)=>n+' '+(n===1?um:mais);
+  const linhas=lista.slice(0,6).map(i=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0"><span>${cobEsc(i.cli.apelido||i.cli.nome)} <span style="color:var(--text3)">· ${pl(i.peds.length,'pedido','pedidos')}</span></span><b style="white-space:nowrap">${moeda(i.valor)}</b></div>`).join('')
+    +(lista.length>6?`<div style="font-size:12px;color:var(--text3);padding:3px 0">e mais ${lista.length-6}</div>`:'');
+  const obs=[prep?pl(prep,'cobrança já gerada esperando você enviar','cobranças já geradas esperando você enviar'):'',sobras?pl(sobras,'cliente com pedido que ficou fora da última cobrança','clientes com pedido que ficou fora da última cobrança'):''].filter(Boolean);
+  el.innerHTML=`<div style="background:var(--white);border:1px solid var(--border);border-left:4px solid var(--orange);border-radius:12px;padding:12px 14px;margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px">
+      <strong style="font-size:14px">📋 Cobranças do dia${lista.length?': '+pl(lista.length,'cliente','clientes')+' · '+moeda(lista.reduce((s,i)=>s+i.valor,0)):''}</strong>
+      <button class="btn btn-primary" onclick="abrirCobrancasDoDia()">${lista.length?'Conferir e gerar':'Conferir'}</button>
+    </div>${linhas}${obs.length?`<div style="font-size:11px;color:#9A3412;margin-top:4px">${obs.map(cobEsc).join(' · ')}</div>`:''}</div>`;
+}
+async function cobDiaMudou(){await _cobFila;cobDiaBusca=null;if(document.getElementById('page-cobrancas').classList.contains('active'))cobDiaRender();}
+async function abrirCobrancasDoDia(){
+  const modal=document.getElementById('modal-cob-lote');
+  if(loteRodando){modal.style.display='flex';return;}
+  loteModo='dia';loteItens=[];
+  document.getElementById('lote-titulo').textContent='📋 Cobranças do dia · '+cobDataBR(cobIsoEmDias(0));
+  modal.style.display='flex';
+  const lista=document.getElementById('lote-lista'),btn=document.getElementById('lote-btn');
+  lista.innerHTML='<div style="padding:20px;text-align:center;color:var(--text3);font-size:13px">🔄 Separando as cobranças...</div>';
+  document.getElementById('lote-resumo').textContent='';document.getElementById('lote-info').textContent='';document.getElementById('lote-busca').value='';document.getElementById('lote-busca').style.display='none';
+  document.getElementById('lote-parar').style.display='none';document.getElementById('lote-opcoes').style.display='block';
+  btn.disabled=true;btn.textContent='Gerar para os selecionados';
+  try{
+    const b=await cobDiaBuscar(true),prefs=await cobDocsPrefsCarregar();
+    // o extrato e a tela Cobrar procuram os pedidos na memória: inclui os que ainda não estavam
+    const tem=new Set(loteTodosLocais().map(p=>String(p.id)));
+    b.abertos.forEach(p=>{if(!tem.has(String(p.id))){const dk=p.data||'sem-data';(historico[dk]=historico[dk]||[]).push(p);}});
+    if(loteModo!=='dia')return; // abriu a cobrança em lote enquanto carregava
+    const r=cobDiaMontar(b,new Date(),prefs);
+    loteItens=r.itens;cobDiaExtra={semDia:r.semDia};
+    await loteIncluirPreparados();
+    if(loteModo!=='dia')return;
+    loteRender();
+    btn.disabled=!loteItens.length;
+  }catch(e){
+    console.warn('[cobranças do dia]',e);
+    lista.innerHTML='<div style="padding:20px;text-align:center;color:#b91c1c;font-size:13px">Não consegui conferir no banco o que já foi cobrado, então não separei nada. Feche e abra de novo.</div>';
+  }
+}
+function cobDiaResumo(nSel){
+  const s=cobDiaExtra.semDia||[];
+  document.getElementById('lote-info').textContent='Confira pedidos, valor e vencimento. Nada sai antes de você apertar o botão.'
+    +(s.length?' Sem dia de cobrança cadastrado: '+s.map(x=>x.nome+' ('+moeda(x.valor)+')').join(', ')+'.':'');
+  const btn=document.getElementById('lote-btn');
+  if(!loteRodando&&btn.textContent!=='Continuar pendentes')btn.textContent=nSel?'Gerar '+nSel+(nSel===1?' cobrança':' cobranças'):'Gerar para os selecionados';
 }
 
 // ── COLAR LISTA DE PEDIDOS DO DIA ─────────────────────────────────────────────
