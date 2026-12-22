@@ -619,7 +619,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-b</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-c</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -3971,7 +3971,7 @@ async function dashReceberAtualizar(silencioso){
   dashRecBusy=true;
   const st=document.getElementById('rec-atualizado');if(st&&!silencioso)st.textContent='Consultando o BB...';
   try{
-    const d=await cobChamarFn('boletos-abertos',{});
+    const d=await bbConsultarAbertos();
     if(d.success){
       let pagosHoje=null;try{pagosHoje=await dashPagosHojeBuscar();}catch(e){console.warn('[pagos hoje]',e);}
       localStorage.setItem('slj_bb_resumo',JSON.stringify({ts:Date.now(),dados:{vencidos:d.vencidos,avencer:d.avencer,pagosHoje}}));dashReceberRender();
@@ -14082,6 +14082,56 @@ async function lembEnviarExemplo(){
   try{const d=await cobChamarFn('lembretes-cobranca',{acao:'teste'});toast(d.success?'✓ 2 e-mails de exemplo enviados para '+d.para:'⚠ '+(d.erro||'falha ao enviar').slice(0,120));}
   catch(e){toast('⚠ '+String(e.message||e).slice(0,100));}
 }
+// ── Boletos em aberto: lista do BB corrigida pelo que o sistema já sabe ──
+// A lista do BB demora a atualizar: logo após gerar ou cancelar, ela ainda traz o cancelado e não traz o novo.
+// Tira da lista os que o BB já confirmou como baixados e inclui os emitidos pelo sistema que ainda não aparecem nela.
+async function bbConsultarAbertos(){
+  const d=await cobChamarFn('boletos-abertos',{});
+  if(!d||!d.success)return d||{};
+  try{await bbAcertarAbertos(d);}catch(e){console.warn('[boletos abertos]',e);}
+  return d;
+}
+const bbNum=n=>String(n||'').replace(/\D/g,'').replace(/^0+/,'');
+function bbDiasAtraso(venc){const m=String(venc||'').match(/(\d{2})\/(\d{2})\/(\d{4})/);if(!m)return null;const h=new Date();return Math.round((Date.UTC(h.getFullYear(),h.getMonth(),h.getDate())-Date.UTC(+m[3],+m[2]-1,+m[1]))/86400000);}
+function bbIncluirAberto(d,item){
+  const l=(item.dias||0)>0?(d.vencidos=d.vencidos||[]):(d.avencer=d.avencer||[]);
+  if(!l.some(b=>bbNum(b.nosso)===item.nosso))l.push(item);
+  l.sort((a,b)=>(b.dias||0)-(a.dias||0));
+}
+function bbTirarAberto(d,nosso){
+  const fica=b=>bbNum(b.nosso)!==bbNum(nosso);
+  d.vencidos=(d.vencidos||[]).filter(fica);d.avencer=(d.avencer||[]).filter(fica);
+}
+async function bbAcertarAbertos(d){
+  const desde=new Date(Date.now()-200*86400000).toISOString();
+  const env=await sbGet('cobranca_envios','?boleto_nosso_numero=not.is.null&created_at=gte.'+desde+'&order=created_at.desc&limit=1000&select=cliente_nome,valor,vencimento,boleto_nosso_numero,status,erro,pago_em,created_at')||[];
+  const ativos=new Set(env.filter(e=>e.status!=='cancelado').map(e=>bbNum(e.boleto_nosso_numero)));
+  env.filter(e=>e.status==='cancelado'&&/baixa no BB|baixado no BB|^Agrupado no boleto/i.test(e.erro||'')&&!ativos.has(bbNum(e.boleto_nosso_numero))).forEach(e=>bbTirarAberto(d,e.boleto_nosso_numero));
+  const naLista=new Set([...(d.vencidos||[]),...(d.avencer||[])].map(b=>bbNum(b.nosso)));
+  const fora=env.filter(e=>(e.status==='ok'||e.status==='boleto_ok')&&!e.pago_em&&/^\d{1,10}$/.test(bbNum(e.boleto_nosso_numero))&&!naLista.has(bbNum(e.boleto_nosso_numero)));
+  for(let i=0;i<fora.length;i+=40){
+    const parte=fora.slice(i,i+40);
+    const r=await cobChamarFn('listar-boletos-bb',{detalhe:parte.map(e=>bbNum(e.boleto_nosso_numero))}).catch(()=>null);
+    const res=(r&&r.resultados)||{};
+    parte.forEach(e=>{
+      const n=bbNum(e.boleto_nosso_numero),x=res[n];
+      // sem resposta do BB sobre o boleto: só confia no registro se ele acabou de ser emitido
+      const recente=Date.now()-new Date(e.created_at).getTime()<48*3600000;
+      if(x&&!x.erro?(x.pago===true||[6,7].includes(Number(x.estado))):!recente)return;
+      const p=(x&&x.pagador)||{};
+      bbIncluirAberto(d,{nosso:n,valor:Number(e.valor||0),vencimento:e.vencimento||'',emissao:'',dias:bbDiasAtraso(e.vencimento),estado:'',codEstado:1,cliente:e.cliente_nome||p.nomeSacadoCobranca||'(sem nome)',cnpj:String(p.numeroInscricaoSacadoCobranca||'').replace(/\D/g,'')});
+    });
+  }
+}
+// Guarda a lista atual no resumo e redesenha o painel "Dinheiro a receber" sem esperar nova consulta
+function bbSalvarResumo(){
+  const d=window._bbD;if(!d)return;
+  try{
+    const o=JSON.parse(localStorage.getItem('slj_bb_resumo')||'null')||{ts:Date.now(),dados:{}};
+    o.dados={...(o.dados||{}),vencidos:d.vencidos||[],avencer:d.avencer||[]};
+    localStorage.setItem('slj_bb_resumo',JSON.stringify(o));dashReceberRender();
+  }catch(e){console.warn('[resumo BB]',e);}
+}
 async function baixaConsultarBB(){
   toast('Consultando o BB... pode levar alguns segundos');
   let aviso='';
@@ -14090,7 +14140,7 @@ async function baixaConsultarBB(){
     if(b.success&&b.pagos&&b.pagos.length){aviso='✓ Baixa automática em '+b.pagos.length+' boleto(s): '+b.pagos.map(x=>x.cliente).join(', ');}
   }catch(e){}
   try{
-    const d=await cobChamarFn('boletos-abertos',{});
+    const d=await bbConsultarAbertos();
     if(!d.success){toast('⚠ '+String(d.erro||'falha na consulta').slice(0,140));return;}
     window._bbSec='';bbAbrirLista(d,aviso);
   }catch(e){toast('⚠ '+String(e.message||e).slice(0,100));}
@@ -14177,14 +14227,23 @@ async function bbNovoBoletoGerar(nosso){
     try{await sbUps('cobranca_envios',[{id,cliente_id:String(cli.id),cliente_nome:cli.nome,pedidos_ids:(env&&env.pedidos_ids)||[],valor,vencimento:vencStr,
       nfe_id:env?env.nfe_id:null,nfe_numero:env?env.nfe_numero:null,nfe_link:env?env.nfe_link:null,
       boleto_nosso_numero:String(b.nossoNum),boleto_link:b.link||null,linha_digitavel:b.linha||null,email_para:env?env.email_para:null,
-      status:'boleto_ok',etapa:'reemissao do boleto '+nosso}]);}catch(e){console.warn('[reemissao]',e);}
-    let avisoCancel='';
-    if(cancelar){
+      status:'ok',etapa:'reemissao do boleto '+nosso}]);}catch(e){console.warn('[reemissao]',e);}
+    let avisoCancel='',antigoFora=false;
+    if(cancelar&&x.expirado){
+      // o banco já baixou o antigo sozinho: não há o que cancelar no BB, só tirar da cobrança
+      try{if(env)await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(env.id),{status:'cancelado',erro:'Boleto já baixado no BB (expirado); substituído pelo boleto '+b.nossoNum});
+        antigoFora=true;avisoCancel='<div style="color:#067647;margin-top:6px">✅ Boleto antigo '+escLoc(String(nosso))+' já estava baixado no banco e saiu da lista.</div>';
+      }catch(e){avisoCancel='<div style="color:#B42318;margin-top:6px">⚠ O novo boleto foi gerado, mas o antigo não saiu da lista ('+escLoc(e.message||String(e))+').</div>';}
+    }else if(cancelar){
       try{const rc=await cobChamarFn('cancelar-boleto',{nosso:String(nosso),valor});
-        avisoCancel=(rc&&rc.success)?'<div style="color:#067647;margin-top:6px">✅ Boleto antigo '+escLoc(String(nosso))+' cancelado.</div>':'<div style="color:#B42318;margin-top:6px">⚠ O novo boleto foi gerado, mas o antigo NÃO foi cancelado: '+escLoc((rc&&rc.erro)||'erro')+'. Cancele-o manualmente.</div>';
+        antigoFora=!!(rc&&rc.success);
+        avisoCancel=antigoFora?'<div style="color:#067647;margin-top:6px">✅ Boleto antigo '+escLoc(String(nosso))+' cancelado.</div>':'<div style="color:#B42318;margin-top:6px">⚠ O novo boleto foi gerado, mas o antigo NÃO foi cancelado: '+escLoc((rc&&rc.erro)||'erro')+'. Cancele-o manualmente.</div>';
       }catch(e){avisoCancel='<div style="color:#B42318;margin-top:6px">⚠ O novo boleto foi gerado, mas o antigo NÃO foi cancelado ('+escLoc(e.message||String(e))+').</div>';}
     }
-    try{localStorage.removeItem('slj_bb_resumo');}catch(e){}
+    const lst=window._bbD;
+    if(antigoFora)bbTirarAberto(lst,nosso);
+    bbIncluirAberto(lst,{nosso:bbNum(b.nossoNum),valor,vencimento:vencStr,emissao:new Date().toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}),dias:bbDiasAtraso(vencStr),estado:'',codEstado:1,cliente:cli.nome,cnpj:x.cnpj||''});
+    bbSalvarResumo();
     window._bbNovo={cli,b,valor,vencStr,peds};
     const msg=document.getElementById('bbd-msg');
     msg.innerHTML='<div style="margin-top:14px;background:#ECFDF3;border:1px solid #86EFAC;border-radius:10px;padding:12px 14px;font-size:13px;color:#14532D">'+
@@ -14317,7 +14376,7 @@ async function bbCancelar(nosso){
     if(r&&r.success){
       d.vencidos=(d.vencidos||[]).filter(b=>String(b.nosso)!==String(nosso));
       d.avencer=(d.avencer||[]).filter(b=>String(b.nosso)!==String(nosso));
-      try{localStorage.removeItem('slj_bb_resumo');}catch(e){}
+      bbSalvarResumo();
       bbAbrirLista(d,'✅ Boleto '+nosso+' ('+x.cliente+') cancelado no BB.',true);
       toast('✅ Boleto cancelado.');
     }else{
@@ -14522,14 +14581,14 @@ async function juntarAbrir(){
   const corpo=document.getElementById('juntar-corpo');corpo.innerHTML='Carregando boletos em aberto...';
   try{
     const desde=new Date(Date.now()-180*86400000).toISOString();
-    juntarEnvios=await sbGet('cobranca_envios','?status=eq.ok&pago_em=is.null&boleto_nosso_numero=not.is.null&created_at=gte.'+desde+'&order=created_at.asc&limit=500&select=*')||[];
+    juntarEnvios=await sbGet('cobranca_envios','?status=in.(ok,boleto_ok)&pago_em=is.null&boleto_nosso_numero=not.is.null&created_at=gte.'+desde+'&order=created_at.asc&limit=500&select=*')||[];
   }catch(e){corpo.innerHTML='<div style="color:#b42318">Não foi possível carregar os boletos: '+escLoc(e.message||e)+'</div>';return;}
   // Mesma lista do painel "Dinheiro a receber": boletos em aberto direto no Banco do Brasil
   // (inclui os gerados fora da cobrança, ex.: botão do Financeiro)
   let avisoBB='';
   try{
     corpo.innerHTML='Consultando os boletos em aberto no Banco do Brasil...';
-    const d=await cobChamarFn('boletos-abertos',{});
+    const d=await bbConsultarAbertos();
     if(d&&d.success){
       const dig=t=>String(t||'').replace(/\D/g,'');
       const noBB=new Set([...(d.vencidos||[]),...(d.avencer||[])].map(b=>String(b.nosso)));
