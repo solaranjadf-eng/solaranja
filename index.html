@@ -631,7 +631,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-v</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-x</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -15412,6 +15412,24 @@ async function cobPdfDeUrl(url){
   if(atob(d.base64.slice(0,8)).slice(0,4)!=='%PDF')throw new Error('o arquivo baixado não é um PDF');
   return d.base64;
 }
+// TODAS as notas (sem repetir número, em ordem) que incluem algum destes pedidos: cada pedido pode ter a sua.
+// comNota = pedidos que estão em alguma nota
+function cobNotasDe(env,ids){
+  const nfs=[],comNota=new Set();
+  env.filter(e=>e.status!=='cancelado'&&e.nfe_numero&&!/^(manual|s\/?n)$/i.test(String(e.nfe_numero).trim())&&(e.pedidos_ids||[]).some(i=>ids.has(String(i)))).forEach(e=>{
+    (e.pedidos_ids||[]).forEach(i=>comNota.add(String(i)));
+    if(!nfs.some(n=>String(n.nfe_numero)===String(e.nfe_numero)))nfs.push(e);
+  });
+  nfs.sort((a,b)=>String(a.nfe_numero).localeCompare(String(b.nfe_numero),undefined,{numeric:true}));
+  return {nfs,comNota};
+}
+const cobSomaNFs=nfs=>Math.round(nfs.reduce((t,n)=>t+Number(n.valor||0),0)*100)/100;
+// Deixa cada nota com o link do arquivo em dia; a que não der fica sem link e com o motivo em _motivo
+async function cobLinksNFs(nfs){
+  for(const n of nfs){
+    try{n.nfe_link=await cobLinkNF(n);}catch(e){n.nfe_link=null;n._motivo=e.message||String(e);}
+  }
+}
 // Boleto e NF-e já gerados (não cancelados) que incluem os pedidos selecionados. Boleto: prefere o que tem exatamente os mesmos pedidos.
 // Notas: TODAS as desses pedidos (cada pedido pode ter a sua), sem repetir número. semNota = pedidos marcados que não estão em nenhuma nota.
 async function cobDocsDosPedidos(cli,peds){
@@ -15420,12 +15438,7 @@ async function cobDocsDosPedidos(cli,peds){
   const toca=e=>(e.pedidos_ids||[]).some(i=>ids.has(String(i)));
   const mesmos=e=>(e.pedidos_ids||[]).map(String).sort().join()===[...ids].sort().join();
   const val=env.filter(e=>e.status!=='cancelado'&&toca(e));
-  const nfs=[],comNota=new Set();
-  val.filter(e=>e.nfe_numero&&!/^(manual|s\/?n)$/i.test(String(e.nfe_numero).trim())).forEach(e=>{
-    (e.pedidos_ids||[]).forEach(i=>comNota.add(String(i)));
-    if(!nfs.some(n=>String(n.nfe_numero)===String(e.nfe_numero)))nfs.push(e);
-  });
-  nfs.sort((a,b)=>String(a.nfe_numero).localeCompare(String(b.nfe_numero),undefined,{numeric:true}));
+  const {nfs,comNota}=cobNotasDe(env,ids);
   const semNota=peds.filter(p=>!comNota.has(String(p.id)));
   const bol=val.filter(e=>e.boleto_nosso_numero&&e.linha_digitavel).sort((a,b)=>mesmos(b)-mesmos(a))[0]||null;
   return {nfs,semNota,bol};
@@ -15887,26 +15900,32 @@ async function cobBaixarDocs(){
   let env=[];
   try{env=await sbGet('cobranca_envios','?cliente_id=eq.'+encodeURIComponent(String(cli.id))+'&order=created_at.desc&limit=200&select=*')||[];}catch(e){toast('Não consegui consultar as cobranças.');return;}
   const idsM=new Set(marcados.map(p=>String(p.id)));
-  const validas=env.filter(e=>e.status!=='cancelado'&&e.nfe_numero&&e.nfe_numero!=='s/n');
-  // a nota é a ÚLTIMA gerada (entre as que tocam os pedidos marcados, se houver marcação); o extrato e o boleto seguem os pedidos dela
-  const nf=(idsM.size?validas.filter(e=>(e.pedidos_ids||[]).some(i=>idsM.has(String(i)))):validas)[0];
-  if(!nf&&!marcados.length){toast('Este cliente não tem nota fiscal gerada.');return;}
-  const idsNF=new Set(nf?(nf.pedidos_ids||[]).map(String):[...idsM]);
+  // com pedidos marcados: todas as notas deles. Sem marcar nada: a ÚLTIMA nota gerada e as outras do mesmo boleto
+  const marcou=document.querySelectorAll('.fin-sel-ped:checked').length>0;
+  const ehBol=e=>e.status!=='cancelado'&&e.boleto_nosso_numero&&e.linha_digitavel;
+  let base=idsM;
+  if(!marcou){
+    const ult=env.find(e=>cobNotasDe([e],new Set((e.pedidos_ids||[]).map(String))).nfs.length&&(!idsM.size||(e.pedidos_ids||[]).some(i=>idsM.has(String(i)))));
+    if(ult){
+      base=new Set((ult.pedidos_ids||[]).map(String));
+      const bu=env.find(e=>ehBol(e)&&(e.pedidos_ids||[]).some(i=>base.has(String(i))));
+      if(bu)bu.pedidos_ids.forEach(i=>base.add(String(i)));
+    }else base=new Set();
+  }
+  const {nfs,comNota}=cobNotasDe(env,base);
+  if(!nfs.length&&!marcados.length){toast('Este cliente não tem nota fiscal gerada.');return;}
+  // o extrato e o boleto seguem os pedidos das notas (e os marcados)
+  const idsNF=new Set([...(nfs.length?base:idsM),...comNota]);
   const todosPeds=(typeof loteTodosLocais==='function'?loteTodosLocais():[]).filter(p=>String(p.clienteId)===String(cli.id));
   let peds=todosPeds.filter(p=>idsNF.has(String(p.id))).sort((a,b)=>a.data.localeCompare(b.data));
   if(!peds.length)peds=marcados;
-  if(!peds.length){toast('Não encontrei os pedidos desta nota.');return;}
+  if(!peds.length){toast('Não encontrei os pedidos destas notas.');return;}
   const ids=new Set(peds.map(p=>String(p.id)));
   const total=Math.round(peds.reduce((t,p)=>t+(p.total||0),0)*100)/100;
   const mesmos=e=>[...(e.pedidos_ids||[]).map(String)].sort().join()===[...ids].sort().join();
-  const bol=env.filter(e=>e.status!=='cancelado'&&e.boleto_nosso_numero&&e.linha_digitavel&&(e.pedidos_ids||[]).some(i=>ids.has(String(i)))).sort((a,b)=>mesmos(b)-mesmos(a))[0];
-  let nfLink=nf&&nfLinkOk(nf.nfe_link)||null,nfMotivo='';
-  if(nf&&!nfLink&&nf.nfe_id){
-    try{const token=await blingGetToken();
-      if(!token)nfMotivo='Bling não autorizado neste aparelho (menu "Bling NF")';
-      else{const l=await cobBuscarLinkNF(token,nf.nfe_id);if(l&&l.link){nfLink=l.link;try{await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(nf.id),{nfe_link:l.link});}catch(e){}}else nfMotivo=l?'nota ainda não autorizada pela SEFAZ':'não consegui consultar o Bling';}
-    }catch(e){nfMotivo='erro ao consultar o Bling';}
-  }
+  const bol=env.filter(e=>ehBol(e)&&(e.pedidos_ids||[]).some(i=>ids.has(String(i)))).sort((a,b)=>mesmos(b)-mesmos(a))[0];
+  await cobLinksNFs(nfs);
+  const somaNF=cobSomaNFs(nfs),semNota=nfs.length?peds.filter(p=>!comNota.has(String(p.id))):[];
   const nome=cli.apelido||cli.nome;
   const dl=(b64,fn)=>{const a=document.createElement('a');a.href='data:application/pdf;base64,'+b64;a.download=fn;document.body.appendChild(a);a.click();a.remove();};
   const old=document.getElementById('modal-cob-docs');if(old)old.remove();
@@ -15916,14 +15935,16 @@ async function cobBaixarDocs(){
   m.innerHTML='<div style="background:var(--white);border-radius:var(--radius);padding:16px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto">'
    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>📥 Baixar documentos</strong><button id="cd-x" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button></div>'
    +'<div style="font-size:12px;margin-bottom:10px"><b>'+escLoc(nome)+'</b> · '+peds.length+' pedido(s) · '+moeda(total)+'</div>'
-   +linha('🧾','Nota fiscal (NF-e)',nf?('nº '+escLoc(nf.nfe_numero)+' · '+moeda(Number(nf.valor))+(nfLink?'':' · <span style="color:#b91c1c">sem arquivo: '+escLoc(nfMotivo||'indisponível')+'</span>')):'<span style="color:#b91c1c">não encontrada para estes pedidos</span>','cd-nf',!!nfLink)
+   +(nfs.length?nfs.map((n,i)=>linha('🧾','Nota fiscal (NF-e)'+(nfs.length>1?' '+(i+1)+' de '+nfs.length:''),'nº '+escLoc(n.nfe_numero)+' · '+moeda(Number(n.valor))+(n.nfe_link?'':' · <span style="color:#b91c1c">sem arquivo: '+escLoc(n._motivo||'indisponível')+'</span>'),'cd-nf-'+i,!!n.nfe_link)).join('')
+     :linha('🧾','Nota fiscal (NF-e)','<span style="color:#b91c1c">não encontrada para estes pedidos</span>','cd-nf-0',false))
+   +(semNota.length?'<div style="font-size:11px;color:#9A3412;background:#FFF7ED;border:1px solid #FDBA74;border-radius:8px;padding:6px 8px;margin-bottom:8px">⚠ Sem nota: pedido de '+escLoc(semNota.map(p=>cobFmtData(p.data)).join(', '))+'</div>':'')
    +linha('🏦','Boleto',bol?('nosso nº '+escLoc(bol.boleto_nosso_numero)+' · '+moeda(Number(bol.valor))+' · venc. '+escLoc(bol.vencimento||'—')):'<span style="color:#b91c1c">não encontrado para estes pedidos</span>','cd-bol',!!bol)
-   +linha('📄','Extrato dos pedidos',peds.length+' pedido(s)'+(nf?' da NF-e nº '+escLoc(nf.nfe_numero):'')+': '+peds.map(p=>cobFmtData(p.data)+' '+moeda(p.total||0)).join(' · ')+'<br><b style="font-size:13px;color:var(--text)">Total do extrato: '+moeda(total)+'</b>'+cobConfere(nf&&Number(nf.valor),'NF-e',total)+cobConfere(bol&&Number(bol.valor),'boleto',total),'cd-ext',true)
-   +(bol&&Math.abs(Number(bol.valor)-total)>0.01?'<div style="font-size:11px;color:#9A3412;background:#FFF7ED;border:1px solid #FDBA74;border-radius:8px;padding:6px 8px">⚠ O valor do boleto ('+moeda(Number(bol.valor))+') é diferente do total dos pedidos da nota ('+moeda(total)+').</div>':'')
+   +linha('📄','Extrato dos pedidos',peds.length+' pedido(s)'+(nfs.length?(nfs.length>1?' das NF-e nº ':' da NF-e nº ')+escLoc(nfs.map(n=>n.nfe_numero).join(', ')):'')+': '+peds.map(p=>cobFmtData(p.data)+' '+moeda(p.total||0)).join(' · ')+'<br><b style="font-size:13px;color:var(--text)">Total do extrato: '+moeda(total)+'</b>'+cobConfere(nfs.length&&somaNF,nfs.length>1?'soma das NF-e':'NF-e',total)+cobConfere(bol&&Number(bol.valor),'boleto',total),'cd-ext',true)
+   +(bol&&Math.abs(Number(bol.valor)-total)>0.01?'<div style="font-size:11px;color:#9A3412;background:#FFF7ED;border:1px solid #FDBA74;border-radius:8px;padding:6px 8px">⚠ O valor do boleto ('+moeda(Number(bol.valor))+') é diferente do total dos pedidos ('+moeda(total)+').</div>':'')
    +'<div style="margin-top:8px"><button class="btn btn-outline" id="cd-x2" style="width:100%">Fechar</button></div></div>';
   document.body.appendChild(m);
   document.getElementById('cd-x').onclick=document.getElementById('cd-x2').onclick=()=>m.remove();
-  const bn=document.getElementById('cd-nf');if(nfLink)bn.onclick=()=>baixarArquivoNomeado(nfLink,'NF-e '+nf.nfe_numero+' - '+nome);
+  nfs.forEach((n,i)=>{if(n.nfe_link)document.getElementById('cd-nf-'+i).onclick=()=>baixarArquivoNomeado(n.nfe_link,'NF-e '+n.nfe_numero+' - '+nome);});
   const bb=document.getElementById('cd-bol');if(bol)bb.onclick=()=>{try{const bp=gerarBoletoPDF(cli,{nossoNum:bol.boleto_nosso_numero,linha:bol.linha_digitavel,link:bol.boleto_link||null,pix:null,emv:null},Number(bol.valor),bol.vencimento||'',peds.map(p=>cobFmtData(p.data)).join(', '));dl(bp.base64,bp.filename);}catch(e){alert('Não consegui montar o PDF do boleto.');}};
   document.getElementById('cd-ext').onclick=()=>{try{const ex=gerarPDFCliente({ids:peds.map(p=>p.id),retornar:true});dl(ex.base64,ex.filename);}catch(e){alert('Não consegui montar o extrato.');}};
 }
@@ -15941,35 +15962,26 @@ async function cobEnviarGerados(){
   const toca=e=>(e.pedidos_ids||[]).some(i=>ids.has(String(i)));
   const mesmos=e=>{const a=(e.pedidos_ids||[]).map(String).sort().join(),b=[...ids].sort().join();return a===b;};
   const cand=env.filter(e=>e.status!=='cancelado'&&toca(e));
-  const nf=cand.filter(e=>e.nfe_numero&&e.nfe_numero!=='s/n'&&!e.boleto_nosso_numero).sort((a,b)=>(mesmos(b)-mesmos(a)))[0]||cand.find(e=>e.nfe_numero&&e.nfe_numero!=='s/n');
+  const {nfs,comNota}=cobNotasDe(env,ids);
   const bol=cand.filter(e=>e.boleto_nosso_numero&&!e.pago_em&&e.linha_digitavel).sort((a,b)=>(mesmos(b)-mesmos(a)))[0];
-  if(!bol&&!nf){alert('Não encontrei nota nem boleto gerados para estes pedidos. Confira se marcou os pedidos certos.');return;}
-  // a nota foi emitida fora desta tela: busca o link do arquivo direto no Bling
-  let nfMotivo='';
-  if(nf)nf.nfe_link=nfLinkOk(nf.nfe_link);
-  if(nf&&!nf.nfe_link&&nf.nfe_id){
-    toast('Buscando o arquivo da NF-e no Bling...');
-    try{
-      const token=await blingGetToken();
-      if(!token)nfMotivo='o Bling não está autorizado neste aparelho (menu "Bling NF")';
-      else{
-        const l=await cobBuscarLinkNF(token,nf.nfe_id);
-        if(l&&l.link){nf.nfe_link=l.link;try{await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(nf.id),{nfe_link:l.link});}catch(e){}}
-        else nfMotivo=l?'o Bling informa que a nota ainda não foi autorizada pela SEFAZ':'não consegui consultar o Bling';
-      }
-    }catch(e){nfMotivo='erro ao consultar o Bling';}
-  }
+  if(!bol&&!nfs.length){alert('Não encontrei nota nem boleto gerados para estes pedidos. Confira se marcou os pedidos certos.');return;}
+  // notas emitidas fora desta tela: busca o link do arquivo direto no Bling
+  if(nfs.some(n=>!nfLinkOk(n.nfe_link)))toast('Buscando o arquivo da NF-e no Bling...');
+  await cobLinksNFs(nfs);
+  const comArq=nfs.filter(n=>n.nfe_link),somaNF=cobSomaNFs(nfs),semNota=peds.filter(p=>!comNota.has(String(p.id)));
   const avisos=[];
   if(!bol)avisos.push('Nenhum boleto em aberto encontrado para estes pedidos: o e-mail irá sem boleto.');
-  if(!nf)avisos.push('Nenhuma nota fiscal encontrada para estes pedidos: o e-mail irá sem NF-e.');
+  if(!nfs.length)avisos.push('Nenhuma nota fiscal encontrada para estes pedidos: o e-mail irá sem NF-e.');
   if(bol&&Math.abs(Number(bol.valor)-total)>0.01)avisos.push('O valor do boleto ('+moeda(Number(bol.valor))+') é diferente do total dos pedidos marcados ('+moeda(total)+').');
-  if(nf&&Math.abs(Number(nf.valor)-total)>0.01)avisos.push('O valor da NF-e ('+moeda(Number(nf.valor))+') é diferente do total dos pedidos marcados ('+moeda(total)+').');
-  if(nf&&!nf.nfe_link)avisos.push('Não consegui o arquivo da NF-e nº '+nf.nfe_numero+(nfMotivo?': '+nfMotivo:'')+'. O e-mail irá sem o arquivo da nota.');
+  else if(semNota.length)avisos.push('Sem nota: pedido de '+semNota.map(p=>cobFmtData(p.data)).join(', ')+'.');
+  if(nfs.length&&Math.abs(somaNF-total)>0.01)avisos.push((nfs.length>1?'A soma das NF-e (':'O valor da NF-e (')+moeda(somaNF)+') é diferente do total dos pedidos marcados ('+moeda(total)+').');
+  nfs.filter(n=>!n.nfe_link).forEach(n=>avisos.push('Não consegui o arquivo da NF-e nº '+n.nfe_numero+(n._motivo?': '+n._motivo:'')+'. O e-mail irá sem o arquivo dessa nota.'));
   const vencStr=bol?(bol.vencimento||cobVencimentoStr(cli)):'';
-  const bloco='\n\nDados do pagamento:\n'+(bol?'Vencimento: '+vencStr+'\nValor: '+moeda(Number(bol.valor))+'\nLinha digitável: '+bol.linha_digitavel:'Valor: '+moeda(total))+(nf?'\nNF-e nº '+nf.nfe_numero:'');
+  const bloco='\n\nDados do pagamento:\n'+(bol?'Vencimento: '+vencStr+'\nValor: '+moeda(Number(bol.valor))+'\nLinha digitável: '+bol.linha_digitavel:'Valor: '+moeda(total))+(nfs.length?'\nNF-e nº '+nfs.map(n=>n.nfe_numero).join(', '):'');
   let texto=cobInserirPagamento(COB_TEXTO_PADRAO,bloco);
-  if(!bol&&nf)texto=texto.replace('o boleto, a nota fiscal e o extrato','a nota fiscal e o extrato');
-  if(bol&&!nf)texto=texto.replace('o boleto, a nota fiscal e o extrato','o boleto e o extrato');
+  if(!bol&&nfs.length)texto=texto.replace('o boleto, a nota fiscal e o extrato','a nota fiscal e o extrato');
+  if(bol&&!nfs.length)texto=texto.replace('o boleto, a nota fiscal e o extrato','o boleto e o extrato');
+  if(nfs.length>1)texto=texto.replace('a nota fiscal e o extrato','as notas fiscais e o extrato');
   const old=document.getElementById('modal-cob-ger');if(old)old.remove();
   const m=document.createElement('div');m.id='modal-cob-ger';
   m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';
@@ -15978,7 +15990,7 @@ async function cobEnviarGerados(){
    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>✉ Enviar e-mail com o que já foi gerado</strong><button id="cg-x" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button></div>'
    +'<div style="font-size:12px;margin-bottom:8px"><b>'+escLoc(cli.apelido||cli.nome)+'</b> · '+peds.length+' pedido(s) · '+moeda(total)+'</div>'
    +'<div style="font-size:12px;border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:8px;line-height:1.7">'
-   +'🧾 NF-e: '+(nf?'nº <b>'+escLoc(nf.nfe_numero)+'</b> · '+moeda(Number(nf.valor))+(nf.nfe_link?' (arquivo anexado)':' (sem arquivo)'):'<b style="color:#b91c1c">não encontrada</b>')
+   +'🧾 NF-e: '+(nfs.length?nfs.map(n=>'nº <b>'+escLoc(n.nfe_numero)+'</b> · '+moeda(Number(n.valor))+(n.nfe_link?' (arquivo anexado)':' (sem arquivo)')).join('<br>🧾 NF-e: '):'<b style="color:#b91c1c">não encontrada</b>')
    +'<br>🏦 Boleto: '+(bol?'nosso nº <b>'+escLoc(bol.boleto_nosso_numero)+'</b> · '+moeda(Number(bol.valor))+' · venc. '+escLoc(bol.vencimento||'—'):'<b style="color:#b91c1c">não encontrado</b>')
    +'<br>📄 Extrato dos '+peds.length+' pedido(s): será gerado e anexado</div>'
    +(avisos.length?'<div style="font-size:12px;background:#FFF7ED;border:1px solid #FDBA74;border-radius:8px;padding:8px;margin-bottom:8px;color:#9A3412">'+avisos.map(a=>'⚠ '+escLoc(a)).join('<br>')+'</div>':'')
@@ -15993,20 +16005,21 @@ async function cobEnviarGerados(){
     const btn=document.getElementById('cg-ok');
     const para=document.getElementById('cg-para').value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
     if(!para.length){alert('Informe ao menos um e-mail válido.');return;}
+    if(comArq.length+(bol?1:0)+1>GRUPO_MAX_ANEXOS){alert('São anexos demais para um e-mail (máximo '+GRUPO_MAX_ANEXOS+'). Marque menos pedidos.');return;}
     if(!confirm('Enviar este e-mail para '+para.join(', ')+'?'))return;
     btn.disabled=true;btn.textContent='Enviando...';
     try{
       const anexos=[];
-      if(nf&&nf.nfe_link)anexos.push({filename:'NF-e '+nf.nfe_numero,url:nf.nfe_link});
+      comArq.forEach(n=>anexos.push({filename:'NF-e '+n.nfe_numero,url:n.nfe_link}));
       if(bol){const bp=gerarBoletoPDF(cli,{nossoNum:bol.boleto_nosso_numero,linha:bol.linha_digitavel,link:bol.boleto_link||null,pix:null,emv:null},Number(bol.valor),vencStr,peds.map(p=>cobFmtData(p.data)).join(', '));anexos.push({filename:bp.filename,base64:bp.base64});}
       const ex=gerarPDFCliente({ids:peds.map(p=>p.id),retornar:true});anexos.push({filename:ex.filename,base64:ex.base64});
-      const assunto=(bol&&nf?'BOLETO E NOTA FISCAL':bol?'BOLETO':'NOTA FISCAL')+' SUCO NATURAL DE LARANJA - Só Laranja';
+      const assunto=(bol&&nfs.length?'BOLETO E NOTA FISCAL':bol?'BOLETO':'NOTA FISCAL')+' SUCO NATURAL DE LARANJA - Só Laranja';
       const r=await cobChamarFn('enviar-cobranca',{para:para.join(', '),assunto,texto:document.getElementById('cg-txt').value,anexos});
       if(!r.success)throw new Error(r.erro||'erro desconhecido');
       const agora=new Date().toISOString();
       if(bol)await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(bol.id),{email_para:para.join(', '),enviado_em:agora});
-      if(nf&&(!bol||nf.id!==bol.id))await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(nf.id),{email_para:para.join(', '),enviado_em:agora});
-      const _mk=(nf&&bol)?cobMarcarAuto(cli.id):false;
+      for(const n of comArq)if(!bol||n.id!==bol.id)await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(n.id),{email_para:para.join(', '),enviado_em:agora});
+      const _mk=(nfs.length&&bol)?cobMarcarAuto(cli.id):false;
       toast('✓ E-mail enviado para '+para.join(', ')+(_mk?' · caixinha de '+_mk.split('-').reverse().slice(0,2).join('/')+' marcada':''));fechar();
     }catch(er){btn.disabled=false;btn.textContent='✉ Enviar e-mail agora';alert('Não foi possível enviar: '+er.message);}
   };
