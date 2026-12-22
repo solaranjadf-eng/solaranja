@@ -194,13 +194,15 @@ label{font-size:11px;font-weight:600;color:var(--text3);display:block;margin-bot
 .dash-2col>.card{margin:0!important}
 .rec-box{border-radius:var(--radius);padding:10px 12px}
 #dash-brinde-row{grid-column:1/-1;order:1}
-.stat-card.brinde-faixa{background:#FFF7ED!important;border:1px solid #FDBA74!important;padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px}
-.brinde-faixa>div{margin:0!important;color:#C2410C!important;white-space:nowrap}
-.brinde-faixa .stat-val{font-size:17px;line-height:1.3}
-.brinde-faixa .brinde-valor{font-size:13px;font-weight:800;color:#9A3412!important}
-.brinde-faixa .stat-sub{margin-left:auto!important}
-@media(max-width:1200px){.stat-card.brinde-faixa{padding:8px 12px;column-gap:10px}.brinde-faixa .stat-val{font-size:15px}.brinde-faixa .brinde-valor{font-size:11.5px}.brinde-faixa .stat-label{letter-spacing:0}.brinde-faixa .stat-sub{font-size:10.5px}}
-@media(max-width:900px){.dash-2col{grid-template-columns:1fr}#dash-brinde-row{order:0}.brinde-faixa .stat-sub{margin-left:0!important}}
+.stat-card.brinde-faixa{background:#fff!important;border:1px solid var(--border)!important;padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px}
+.gratis-gr{display:flex;align-items:baseline;gap:7px;white-space:nowrap;font-size:13px;font-weight:700}
+.gratis-gr b{font-size:16px;font-weight:800}
+.gratis-gr span{font-size:12px;font-weight:600}
+.gratis-gr.gb{color:#C2410C}.gratis-gr.gp{color:#1D4ED8}.gratis-gr.gd{color:#7E22CE}
+.gratis-media{font-size:11px;color:var(--text3);white-space:nowrap}
+@media(max-width:1200px){.stat-card.brinde-faixa{padding:8px 12px;column-gap:10px}.gratis-gr{font-size:11.5px;gap:5px}.gratis-gr b{font-size:13px}.gratis-gr span{font-size:10.5px}.gratis-media{font-size:10px}}
+@media(max-width:900px){.dash-2col{grid-template-columns:1fr}#dash-brinde-row{order:0}}
+@media(max-width:768px){.stat-card.brinde-faixa{flex-direction:column;align-items:flex-start}.gratis-gr{font-size:13px}.gratis-gr b{font-size:15px}.gratis-gr span{font-size:12px}.gratis-media{font-size:11px}}
 @media(max-width:1300px){.kpi-grid .stat-val{font-size:21px}.kpi-grid .stat-card{padding-left:12px;padding-right:12px}}
 @media(max-width:1000px){.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:768px){.kpi-grid{grid-template-columns:repeat(2,1fr)!important}.kpi-grid .stat-val{font-size:22px}}
@@ -628,7 +630,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-q</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-r</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -918,15 +920,6 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     </div>
   </div>
 
-  <!-- Parcerias -->
-  <div id="dash-parceria-row" style="display:none;margin-bottom:8px">
-    <div class="stat-card" onclick="dashAbrirParcerias()" title="Clique para ver os pedidos de parceria no Financeiro (nova aba)" style="background:#EFF6FF;border:1px solid #93C5FD;cursor:pointer">
-      <div class="stat-label" style="color:#1D4ED8">🤝 Parcerias (entregas gratuitas) ↗</div>
-      <div class="stat-val" id="dash-parceria-qtd" style="color:#1D4ED8">0 un</div>
-      <div class="stat-sub" id="dash-parceria-sub" style="color:#1D4ED8"></div>
-    </div>
-  </div>
-
   <div class="dash-2col">
   <!-- Dinheiro a receber (boletos no BB) — só admin -->
   <div class="card" id="dash-card-receber" style="display:none">
@@ -1011,13 +1004,13 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
       <canvas id="chart-fat-custos"></canvas>
     </div>
   </div>
-  <!-- Brindes: faixa de uma linha abaixo dos gráficos (no celular, logo após "dias do mês") -->
+  <!-- Entregas sem cobrança: faixa de uma linha abaixo dos gráficos (no celular, logo após "dias do mês") -->
   <div id="dash-brinde-row" style="display:none">
     <div class="stat-card brinde-faixa">
-      <div class="stat-label" id="dash-brinde-lbl">🎁 Brindes entregues</div>
-      <div class="stat-val" id="dash-brinde-qtd">0 un</div>
-      <div class="brinde-valor" id="dash-brinde-val"></div>
-      <div class="stat-sub" id="dash-brinde-sub"></div>
+      <div class="gratis-gr gb">🎁 Brindes <b id="dash-gratis-brinde-val"></b><span id="dash-gratis-brinde-qtd"></span></div>
+      <div class="gratis-gr gp" id="dash-gratis-parceria" onclick="dashAbrirParcerias()" title="Clique para ver os pedidos de parceria no Financeiro (nova aba)">🤝 Parcerias <b id="dash-gratis-parceria-val"></b><span id="dash-gratis-parceria-qtd"></span></div>
+      <div class="gratis-gr gd">📣 Propaganda <b id="dash-gratis-propaganda-val"></b><span id="dash-gratis-propaganda-qtd"></span></div>
+      <div class="gratis-media" id="dash-gratis-media" title="Valor vendido ÷ litros vendidos no período (sem contar o que saiu de graça)"></div>
     </div>
   </div>
 
@@ -1235,7 +1228,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
         <div class="rp-row total"><span>Total a pagar</span><span id="resumo-total-val">R$ 0,00</span></div>
         <div style="margin-top:10px;background:#FFF7ED;border:1px solid #FDBA74;border-radius:10px;padding:10px 12px;cursor:pointer" onclick="document.getElementById('novo-brinde').click()">
           <div style="display:flex;align-items:center;gap:10px">
-            <input type="checkbox" id="novo-brinde" style="width:18px;height:18px;cursor:pointer;accent-color:#EA580C" onclick="event.stopPropagation()">
+            <input type="checkbox" id="novo-brinde" onchange="gratisExclusivo(this)" style="width:18px;height:18px;cursor:pointer;accent-color:#EA580C" onclick="event.stopPropagation()">
             <div>
               <div style="font-size:13px;font-weight:700;color:#C2410C">🎁 Brinde</div>
               <div style="font-size:11px;color:var(--text3)">Suco de brinde para o cliente — valor zerado, aparece como "Brinde" na cobrança e no PDF</div>
@@ -1244,10 +1237,19 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
         </div>
         <div id="parceria-wrap" style="margin-top:10px;background:#EFF6FF;border:1px solid #93C5FD;border-radius:10px;padding:10px 12px;cursor:pointer" onclick="document.getElementById('novo-parceria').click()">
           <div style="display:flex;align-items:center;gap:10px">
-            <input type="checkbox" id="novo-parceria" style="width:18px;height:18px;cursor:pointer;accent-color:#2563EB" onclick="event.stopPropagation()">
+            <input type="checkbox" id="novo-parceria" onchange="gratisExclusivo(this)" style="width:18px;height:18px;cursor:pointer;accent-color:#2563EB" onclick="event.stopPropagation()">
             <div>
               <div style="font-size:13px;font-weight:700;color:#1D4ED8">🤝 É uma entrega em parceria</div>
               <div style="font-size:11px;color:var(--text3)">Investimento em parceria — não conta como venda, aparece separado no painel</div>
+            </div>
+          </div>
+        </div>
+        <div id="propaganda-wrap" style="margin-top:10px;background:#FAF5FF;border:1px solid #D8B4FE;border-radius:10px;padding:10px 12px;cursor:pointer" onclick="document.getElementById('novo-propaganda').click()">
+          <div style="display:flex;align-items:center;gap:10px">
+            <input type="checkbox" id="novo-propaganda" onchange="gratisExclusivo(this)" style="width:18px;height:18px;cursor:pointer;accent-color:#9333EA" onclick="event.stopPropagation()">
+            <div>
+              <div style="font-size:13px;font-weight:700;color:#7E22CE">📣 Propaganda</div>
+              <div style="font-size:11px;color:var(--text3)">Suco para influencer, promotora ou divulgação — valor zerado, aparece separado no painel</div>
             </div>
           </div>
         </div>
@@ -1651,17 +1653,24 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#FFF7ED;border:1px solid #FDBA74;border-radius:var(--radius);margin-bottom:12px;cursor:pointer" onclick="document.getElementById('novo-fin-brinde').click()">
-        <input type="checkbox" id="novo-fin-brinde" style="width:18px;height:18px;cursor:pointer;accent-color:#EA580C" onclick="event.stopPropagation()">
+        <input type="checkbox" id="novo-fin-brinde" onchange="gratisExclusivo(this)" style="width:18px;height:18px;cursor:pointer;accent-color:#EA580C" onclick="event.stopPropagation()">
         <div>
           <div style="font-size:13px;font-weight:700;color:#C2410C">🎁 Brinde</div>
           <div style="font-size:11px;color:var(--text3)">Suco de brinde — valor zerado, aparece como "Brinde"</div>
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#EFF6FF;border:1px solid #93C5FD;border-radius:var(--radius);margin-bottom:12px;cursor:pointer" onclick="document.getElementById('novo-fin-parceria').click()">
-        <input type="checkbox" id="novo-fin-parceria" style="width:18px;height:18px;cursor:pointer;accent-color:#2563EB">
+        <input type="checkbox" id="novo-fin-parceria" onchange="gratisExclusivo(this)" style="width:18px;height:18px;cursor:pointer;accent-color:#2563EB" onclick="event.stopPropagation()">
         <div>
           <div style="font-size:13px;font-weight:700;color:#1D4ED8">🤝 É uma entrega em parceria</div>
           <div style="font-size:11px;color:var(--text3)">Investimento em parceria — não conta como venda, aparece separado no painel</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#FAF5FF;border:1px solid #D8B4FE;border-radius:var(--radius);margin-bottom:12px;cursor:pointer" onclick="document.getElementById('novo-fin-propaganda').click()">
+        <input type="checkbox" id="novo-fin-propaganda" onchange="gratisExclusivo(this)" style="width:18px;height:18px;cursor:pointer;accent-color:#9333EA" onclick="event.stopPropagation()">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#7E22CE">📣 Propaganda</div>
+          <div style="font-size:11px;color:var(--text3)">Suco para influencer, promotora ou divulgação — valor zerado, aparece separado no painel</div>
         </div>
       </div>
       <div style="background:var(--bg);border-radius:var(--radius);padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:600;color:var(--text)" id="novo-fin-resumo"></div>
@@ -2943,12 +2952,13 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <div class="obs-wrap" style="margin-bottom:12px"><label>Data do pedido</label><input type="date" id="modal-data" style="width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:var(--white);color:var(--text)"></div>
     <p class="sec-label">Quantidade por embalagem</p>
     <div class="garrafas-grid" id="modal-garrafas" style="margin-bottom:12px"></div>
-    <div style="margin:0 0 12px;background:#FFF7ED;border:1px solid #FDBA74;border-radius:10px;padding:10px 12px;cursor:pointer" onclick="document.getElementById('modal-brinde').click()">
-      <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0" onclick="event.stopPropagation()">
-        <input type="checkbox" id="modal-brinde" style="width:18px;height:18px;cursor:pointer;accent-color:#EA580C">
-        <div><div style="font-size:13px;font-weight:700;color:#C2410C">🎁 Brinde (não cobrar)</div>
-        <div style="font-size:11px;color:var(--text3)">Valor zerado: não entra em cobrança, boleto nem nota fiscal</div></div>
-      </label>
+    <div class="obs-wrap" style="margin-bottom:12px"><label>Tipo do pedido</label>
+      <select id="modal-tipo" style="width:100%;height:42px">
+        <option value="">Venda (cobrar)</option>
+        <option value="brinde">🎁 Brinde (não cobrar)</option>
+        <option value="parceria">🤝 Parceria (não cobrar)</option>
+        <option value="propaganda">📣 Propaganda (não cobrar)</option>
+      </select>
     </div>
     <div class="obs-wrap"><label>Observações</label><textarea id="modal-obs"></textarea></div>
     <div class="action-row">
@@ -3445,9 +3455,9 @@ async function sincronizar(){
       clientes=[...CLIENTES_PADRAO];
       lsave('slj_cli_bk',clientes);
     }
-    const dbP=await sbGet('pedidos',`?data=eq.${hojeKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,itens_troca`);
-    const dbPOntem=await sbGet('pedidos',`?data=eq.${ontemKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,itens_troca`);
-    const dbPAmanha=await sbGet('pedidos',`?data=eq.${amanhaKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,itens_troca`);
+    const dbP=await sbGet('pedidos',`?data=eq.${hojeKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,itens_troca`);
+    const dbPOntem=await sbGet('pedidos',`?data=eq.${ontemKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,itens_troca`);
+    const dbPAmanha=await sbGet('pedidos',`?data=eq.${amanhaKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,itens_troca`);
     // Capturar estado local ANTES de sobrescrever — timestamp para saber qual é mais recente
     const localState={};
     const agora=Date.now();
@@ -3492,7 +3502,7 @@ async function sincronizar(){
     const noventaDiasAtras=d90.toLocaleDateString('pt-BR',{year:'numeric',month:'2-digit',day:'2-digit'}).split('/').reverse().join('-');
     if(primeiraVez||agora2-ultimaHistSync>600000){
       // Buscar histórico em partes para superar limite de 1000 do Supabase
-      const selectH='id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,itens_troca';
+      const selectH='id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,itens_troca';
       const baseQ=`?data=lt.${ontemKey}&data=gte.${noventaDiasAtras}&order=data.desc,id.desc&limit=500&select=${selectH}`;
       const [dbH1,dbH2,dbH3,dbH4,dbH5]=await Promise.all([
         sbGet('pedidos',baseQ+'&offset=0'),
@@ -3764,7 +3774,7 @@ async function sincronizar(){
   }
 }
 
-function mapPedido(p){return{id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,tel:p.tel||'',hora:p.hora,obs:p.obs,itens:p.itens||[],itensTroca:p.itens_troca||[],total:p.total,precos:p.precos||{},entregue:p.entregue||false,horaEntrega:p.hora_entrega,data:p.data,pago:p.pago||false,pagoAuto:!!p.pago_auto,foto:p.foto||null,numeroPedido:p.numero_pedido||null,troca:p.troca||false,parceria:p.parceria||false,brinde:p.brinde||false,localEntrega:p.local_entrega||''};}
+function mapPedido(p){return{id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,tel:p.tel||'',hora:p.hora,obs:p.obs,itens:p.itens||[],itensTroca:p.itens_troca||[],total:p.total,precos:p.precos||{},entregue:p.entregue||false,horaEntrega:p.hora_entrega,data:p.data,pago:p.pago||false,pagoAuto:!!p.pago_auto,foto:p.foto||null,numeroPedido:p.numero_pedido||null,troca:p.troca||false,parceria:p.parceria||false,brinde:p.brinde||false,propaganda:p.propaganda||false,localEntrega:p.local_entrega||''};}
 
 // ── TABS ───────────────────────────────────────────────────────────────────
 const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
@@ -3842,7 +3852,7 @@ function dashCarregarAntigos(){
   const precisa=dashPeriodo==='ano'||(dashPeriodo==='mes'||dashPeriodo==='mesant')&&getMesDashKey()<=min.slice(0,7);
   if(!precisa||min<=ano+'-01-01')return;
   dashExtraBusy=true;
-  sbGetAll('pedidos','?data=gte.'+ano+'-01-01&data=lt.'+min+'&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,troca,parceria,itens_troca,local_entrega&order=data')
+  sbGetAll('pedidos','?data=gte.'+ano+'-01-01&data=lt.'+min+'&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,brinde,troca,parceria,propaganda,itens_troca,local_entrega&order=data')
     .then(rows=>{dashExtra=(rows||[]).map(r=>{const p=mapPedido(r);p.total=Number(p.total)||0;return p;});dashExtraTs=Date.now();dashExtraBusy=false;try{renderDash();}catch(e){}})
     .catch(()=>{dashExtraTs=Date.now();dashExtraBusy=false;});
 }
@@ -4155,6 +4165,30 @@ async function dashNotasFiscais(){
     dashImpostoRender(totPorMes);
   }catch(e){}
 }
+// Tipo da entrega sem cobrança: 'parceria', 'propaganda', 'brinde' ou '' (venda). Propaganda também grava brinde=true, para valerem as mesmas regras de não cobrar.
+function tipoGratis(p,it){
+  if(p.parceria)return 'parceria';
+  if(p.propaganda)return 'propaganda';
+  if(p.brinde)return 'brinde';
+  if(!it)return '';
+  const pr=it['preço']!=null?it['preço']:it.preco;
+  return (it.brinde||Number(pr)===0)?'brinde':'';
+}
+// Valor médio do litro = valor vendido ÷ litros vendidos (fora brinde, parceria, propaganda e troca)
+function mediaLitro(lista){
+  let v=0,l=0;
+  lista.forEach(p=>{
+    if(p.troca||!(Number(p.total)>0))return;
+    v+=Number(p.total);
+    (p.itens||[]).forEach(it=>{if(!tipoGratis(p,it))l+=(LITROS[it.tam]||0)*it.qtd;});
+  });
+  return l>0?v/l:0;
+}
+function gratisExclusivo(cb){ // brinde, parceria e propaganda: só um marcado por vez
+  if(!cb.checked)return;
+  const pre=cb.id.startsWith('novo-fin-')?'novo-fin-':'novo-';
+  ['brinde','parceria','propaganda'].forEach(t=>{const o=document.getElementById(pre+t);if(o&&o!==cb)o.checked=false;});
+}
 function renderDash(){
   try{dashNotasFiscais();}catch(e){}
   try{renderAlertaBoletos();}catch(e){}
@@ -4177,7 +4211,6 @@ function renderDash(){
   // Parcerias do período
   const listaParceria=lista.filter(p=>p.parceria);
   window._dashParcIds=listaParceria.map(p=>p.id);
-  const qtdParceria=listaParceria.reduce((s,p)=>p.itens.reduce((ss,it)=>ss+it.qtd,s),0);
 
   const el=id=>document.getElementById(id);
   if(el('dash-fat'))     el('dash-fat').textContent=moeda(fat);
@@ -4214,28 +4247,23 @@ function renderDash(){
       el('dash-sab-val-'+i).textContent=moeda(o.v)+' vendidos';
     }
   }
-  // Brindes (pedido inteiro de brinde ou itens com preço zero dentro de um pedido) — lançados no período, entregues ou não
+  // Entregas sem cobrança do período: litros × valor médio do litro vendido, separadas por tipo
   {
-    let tot=0,totL=0,totV=0,entU=0;const nPed=new Set(),nEnt=new Set();
-    lista.filter(p=>!p.parceria&&!p.troca).forEach(p=>(p.itens||[]).forEach(it=>{
-      const pr=it['preço']!=null?it['preço']:it.preco;
-      if(!(p.brinde||it.brinde||Number(pr)===0))return;
-      tot+=it.qtd;totL+=(LITROS[it.tam]||0)*it.qtd;nPed.add(p.id);
-      if(p.entregue){entU+=it.qtd;nEnt.add(p.id);}
-      const cli=clientes.find(c=>String(c.id)===String(p.clienteId));
-      totV+=it.qtd*(cli?colarPreco(cli,it.tam,it.sabor):0);
+    const g={brinde:{u:0,l:0},parceria:{u:0,l:0},propaganda:{u:0,l:0}};
+    lista.filter(p=>!p.troca).forEach(p=>(p.itens||[]).forEach(it=>{
+      const t=tipoGratis(p,it);if(!t)return;
+      g[t].u+=it.qtd;g[t].l+=(LITROS[it.tam]||0)*it.qtd;
     }));
-    const rb=el('dash-brinde-row');if(rb)rb.style.display=tot>0?'':'none';
-    if(el('dash-brinde-lbl'))el('dash-brinde-lbl').textContent='🎁 Brindes '+(window._dashSuf||'');
-    if(el('dash-brinde-qtd'))el('dash-brinde-qtd').textContent=tot+' un · '+totL.toFixed(1)+' L';
-    if(el('dash-brinde-val'))el('dash-brinde-val').textContent=moeda(totV)+' em preço de tabela (não cobrado)';
-    if(el('dash-brinde-sub'))el('dash-brinde-sub').textContent=nPed.size+(nPed.size===1?' pedido':' pedidos')+' · '+nEnt.size+' entregue'+(nEnt.size===1?'':'s')+' · '+(tot-entU)+' un aguardando entrega';
+    // sem venda no período (ex.: hoje cedo): usa a média de tudo que está carregado
+    const media=mediaLitro(lista)||mediaLitro([...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()]);
+    const rb=el('dash-brinde-row');if(rb)rb.style.display=(g.brinde.u||g.parceria.u||g.propaganda.u)?'':'none';
+    Object.entries(g).forEach(([t,o])=>{
+      if(el('dash-gratis-'+t+'-val'))el('dash-gratis-'+t+'-val').textContent=moeda(o.l*media);
+      if(el('dash-gratis-'+t+'-qtd'))el('dash-gratis-'+t+'-qtd').textContent=o.u+' un · '+o.l.toFixed(1).replace('.',',')+' L';
+    });
+    if(el('dash-gratis-parceria'))el('dash-gratis-parceria').style.cursor=listaParceria.length?'pointer':'';
+    if(el('dash-gratis-media'))el('dash-gratis-media').textContent='Litro médio '+moeda(media);
   }
-  // Parcerias
-  const rowParceria=el('dash-parceria-row');
-  if(rowParceria) rowParceria.style.display=qtdParceria>0?'':'none';
-  if(el('dash-parceria-qtd')) el('dash-parceria-qtd').textContent=qtdParceria+' un';
-  if(el('dash-parceria-sub')) el('dash-parceria-sub').textContent=listaParceria.length+(listaParceria.length===1?' entrega grátis':' entregas grátis');
 
   // Custos do mês — separados corretamente
   const mesAtual=dashPeriodo==='ano'?hojeKey.slice(0,4):getMesDashKey();
@@ -5581,7 +5609,7 @@ function atualizarResumo(){
   if(sel.minimo>0&&tval<sel.minimo){av.style.display='block';av.textContent=`Mínimo: ${moeda(sel.minimo)}. Pedido atual: ${moeda(tval)}.`;}
   else av.style.display='none';
 }
-function limpar(){qtds={};qtdsTroca={};saborAtualPedido='laranja';document.getElementById('obs').value='';montarSeletorLocal();const cp=document.getElementById('novo-parceria');if(cp)cp.checked=false;const cb_=document.getElementById('novo-brinde');if(cb_)cb_.checked=false;renderGarrafas();atualizarResumo();}
+function limpar(){qtds={};qtdsTroca={};saborAtualPedido='laranja';document.getElementById('obs').value='';montarSeletorLocal();const cp=document.getElementById('novo-parceria');if(cp)cp.checked=false;const cb_=document.getElementById('novo-brinde');if(cb_)cb_.checked=false;const cg=document.getElementById('novo-propaganda');if(cg)cg.checked=false;renderGarrafas();atualizarResumo();}
 let _confirmando=false; // proteção contra duplo clique
 let _ultimoPedidoHash=''; // proteção extra contra duplicatas
 
@@ -5597,7 +5625,8 @@ async function confirmar(){
     localSel=v==='__principal__'?'':((_Ls.find(l=>String(l.id)===v)||{}).nome||'');
   }
   const ehParceria=!!(document.getElementById('novo-parceria')&&document.getElementById('novo-parceria').checked);
-  const ehBrinde=!!(document.getElementById('novo-brinde')&&document.getElementById('novo-brinde').checked);
+  const ehPropaganda=document.getElementById('novo-propaganda').checked;
+  const ehBrinde=ehPropaganda||!!(document.getElementById('novo-brinde')&&document.getElementById('novo-brinde').checked);
   const itens=Object.keys(qtds).filter(key=>qtds[key]>0).map(key=>{
     const parts=key.split('_');const t=parts[0];const s=parts.slice(1).join('_')||'laranja';
     const p=(ehParceria||ehBrinde)?0:(sel.precos[key]||(s==='laranja'?sel.precos[t]:0));
@@ -5655,12 +5684,12 @@ async function confirmar(){
       toast('↪ Itens somados ao pedido que já existia de '+sel.nome+' nesta data.');
     }else{
     const numeroPedido = await getNextNumeroPedido();
-    const payload={cliente_id:sel.id,cliente_nome:sel.nome,cnpj:sel.cnpj,tel:sel.tel||'',hora,obs:document.getElementById('obs').value.trim(),itens,total,precos:sel.precos,entregue:false,hora_entrega:null,data:getDataEntregaKey(),pago:ehBrinde,brinde:ehBrinde,foto:null,numero_pedido:numeroPedido,local_entrega:localSel||null,troca:false,parceria:ehParceria,itens_troca:itensTroca.length>0?itensTroca:null};
+    const payload={cliente_id:sel.id,cliente_nome:sel.nome,cnpj:sel.cnpj,tel:sel.tel||'',hora,obs:document.getElementById('obs').value.trim(),itens,total,precos:sel.precos,entregue:false,hora_entrega:null,data:getDataEntregaKey(),pago:ehBrinde,brinde:ehBrinde,foto:null,numero_pedido:numeroPedido,local_entrega:localSel||null,troca:false,parceria:ehParceria,propaganda:ehPropaganda,itens_troca:itensTroca.length>0?itensTroca:null};
     let res;
     try{ res=await sbPost('pedidos',[payload]); }
     catch(e1){
       // Coluna parceria pode não existir no banco — tenta sem ela
-      const {parceria:_p,brinde:_b,...payloadSem}=payload;
+      const {parceria:_p,brinde:_b,propaganda:_g,...payloadSem}=payload;
       try{ res=await sbPost('pedidos',[payloadSem]); }
       catch(e2){ throw e1; }
     }
@@ -5681,7 +5710,7 @@ async function confirmar(){
     pedidoSalvo=true;
     registrarAtividadePedido();
     setSyncStatus('ok','Sincronizado — nuvem ativa');
-    toast('✓ '+(ehParceria?'Parceria':'Pedido')+' de '+sel.nome+' confirmado.'+(itensTroca.length?' (+troca incluída)':'')+(ehParceria?' 🤝':''));
+    toast('✓ '+(ehParceria?'Parceria':ehPropaganda?'Propaganda':'Pedido')+' de '+sel.nome+' confirmado.'+(itensTroca.length?' (+troca incluída)':'')+(ehParceria?' 🤝':''));
     atualizarBadges();verificarAlertasEstoque();
     renderRota();
     renderDia();
@@ -5761,7 +5790,7 @@ function renderDia(_semBusca){
       if(!lista.find(x=>x.id===p.id)) lista.push(p);
     });
     // Buscar do banco para garantir foto atualizada (uma vez por renderização)
-    if(_semBusca!==true) sbGet('pedidos',`?data=eq.${dataSel}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,itens_troca`).then(dbP=>{
+    if(_semBusca!==true) sbGet('pedidos',`?data=eq.${dataSel}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,itens_troca`).then(dbP=>{
       if(dbP&&dbP.length){
         if(!historico[dataSel]) historico[dataSel]=[];
         historico[dataSel]=(dbP||[]).map(mapPedido);
@@ -6525,7 +6554,7 @@ function renderRota(){
     listaRota=[...(historico[dataSel]||[])];
     // Se não tem, buscar do banco
     if(!listaRota.length){
-      sbGet('pedidos',`?data=eq.${dataSel}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,itens_troca`).then(dbP=>{
+      sbGet('pedidos',`?data=eq.${dataSel}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,itens_troca`).then(dbP=>{
         if(dbP&&dbP.length){
           if(!historico[dataSel]) historico[dataSel]=[];
           historico[dataSel]=(dbP||[]).map(mapPedido);
@@ -6592,7 +6621,7 @@ function renderRota(){
         ${num}
       </div>`}
       <div style="flex:1;min-width:0">
-        <div style="font-size:14px;font-weight:700;color:${p.entregue?(p.parceria?'#2563EB':'var(--green)'):(p.parceria?'#1D4ED8':'var(--text)')};text-decoration:${p.entregue?'line-through':'none'}">${p.clienteNome}${p.localEntrega?`<span style="margin-left:6px;font-size:10px;background:#FFF3E0;color:#C2410C;border-radius:3px;padding:1px 6px;font-weight:700;vertical-align:middle">📍 ${escLoc(p.localEntrega)}</span>`:''}${p.parceria?'<span style="margin-left:6px;font-size:10px;background:#DBEAFE;color:#1D4ED8;border-radius:3px;padding:1px 6px;font-weight:700;vertical-align:middle">🤝 PARCERIA</span>':''}</div>
+        <div style="font-size:14px;font-weight:700;color:${p.entregue?(p.parceria?'#2563EB':'var(--green)'):(p.parceria?'#1D4ED8':'var(--text)')};text-decoration:${p.entregue?'line-through':'none'}">${p.clienteNome}${p.localEntrega?`<span style="margin-left:6px;font-size:10px;background:#FFF3E0;color:#C2410C;border-radius:3px;padding:1px 6px;font-weight:700;vertical-align:middle">📍 ${escLoc(p.localEntrega)}</span>`:''}${p.parceria?'<span style="margin-left:6px;font-size:10px;background:#DBEAFE;color:#1D4ED8;border-radius:3px;padding:1px 6px;font-weight:700;vertical-align:middle">🤝 PARCERIA</span>':''}${p.propaganda?'<span style="margin-left:6px;font-size:10px;background:#F3E8FF;color:#7E22CE;border-radius:3px;padding:1px 6px;font-weight:700;vertical-align:middle">📣 PROPAGANDA</span>':''}</div>
         <div style="font-size:11px;color:var(--text3);margin-top:2px">📍 ${end}${dist!==null?` · ${dist.toFixed(1)} km`:''}</div>
         <div style="display:flex;gap:8px;margin-top:4px;align-items:center;flex-wrap:wrap">
           <div style="font-size:11px;font-weight:600;color:${p.entregue?'var(--green)':'var(--orange-dark)'}">
@@ -8797,7 +8826,7 @@ function renderFinanceiro(){
   if(filtroFin==='debito-total'){
     const el=document.getElementById('fin-list');
     el.innerHTML='<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">🔄 Consultando banco...</div>';
-    sbGet('pedidos','?entregue=eq.true&pago=eq.false&select=id,cliente_id,cliente_nome,cnpj,data,hora,total,itens&order=data.desc&limit=500').then(dbDebitos=>{
+    sbGet('pedidos','?entregue=eq.true&pago=eq.false&select=id,cliente_id,cliente_nome,cnpj,data,hora,total,itens,parceria&order=data.desc&limit=500').then(dbDebitos=>{
       if(!dbDebitos||!dbDebitos.length){
         el.innerHTML='<div class="empty"><span class="empty-icon">○</span><p>Nenhum débito em aberto.</p></div>';
         return;
@@ -8884,7 +8913,7 @@ function renderFinanceiro(){
 
 function renderFinItem(p,dataKey){
   const statusPag=p.pago?'pago':(p.entregue?'debito':'pendente');
-  const statusTxt=p.brinde?'🎁 Brinde':p.parceria?'🤝 Parceria':p.pago?'Pago':p.entregue?'A Receber':'Pendente';
+  const statusTxt=p.propaganda?'📣 Propaganda':p.brinde?'🎁 Brinde':p.parceria?'🤝 Parceria':p.pago?'Pago':p.entregue?'A Receber':'Pendente';
   return`<div class="fin-item">
     <div class="fin-nome">${p.clienteId?`<a href="${location.pathname}?cliente=${encodeURIComponent(p.clienteId)}" target="_blank" rel="noopener" title="Ver todos os pedidos deste cliente (nova aba)" style="color:inherit;text-decoration:underline dotted;text-underline-offset:3px">${p.clienteNome} ↗</a>`:p.clienteNome}<span class="status-badge ${statusPag}" style="margin-left:6px">${statusTxt}</span></div>
     <div class="fin-meta"><strong style="color:var(--text);font-size:12px">📅 ${p.data?new Date(p.data+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'}):'—'}</strong> · ${p.hora||'—'} · CNPJ ${p.cnpj||'—'}${p.numeroPedido?' · Pedido #'+p.numeroPedido:''}</div>
@@ -8894,7 +8923,7 @@ function renderFinItem(p,dataKey){
       <div style="display:flex;gap:5px">
         ${p.entregue&&!p.pago&&!p.parceria&&!p.brinde?`<button class="psm psm-pago" onclick="marcarPagoHistorico(${p.id},'${dataKey}')">Marcar Pago</button>`:''}
         ${p.pago&&!p.brinde&&!p.parceria?`<span class="status-badge pago">✓ Pago</span>`:''}
-        ${p.entregue&&p.brinde?`<span style="font-size:11px;color:#C2410C;font-style:italic">brinde · sem cobrança</span>`:''}
+        ${p.entregue&&p.brinde?`<span style="font-size:11px;color:#C2410C;font-style:italic">${p.propaganda?'propaganda':'brinde'} · sem cobrança</span>`:''}
         ${!p.entregue?`<span style="font-size:11px;color:var(--text3)">Não entregue</span>`:''}
         ${p.entregue&&p.parceria&&!p.brinde?`<span style="font-size:11px;color:#1D4ED8;font-style:italic">entregue · grátis</span>`:''}
       </div>
@@ -9119,7 +9148,9 @@ function renderExtratocliente(){
         ${pedsCli.map((p,idx)=>{
           const dataFmt = p.data?new Date(p.data+'T12:00:00').toLocaleDateString('pt-BR'):'—';
           const num = p.numeroPedido||'—';
-          const situacao = p.brinde
+          const situacao = p.propaganda
+            ? `<span style="background:#F3E8FF;color:#7E22CE;font-size:10px;font-weight:700;padding:3px 8px;border-radius:3px;text-transform:uppercase">📣 Propaganda</span>`
+            : p.brinde
             ? `<span style="background:#FFEDD5;color:#C2410C;font-size:10px;font-weight:700;padding:3px 8px;border-radius:3px;text-transform:uppercase">🎁 Brinde</span>`
             : p.parceria
             ? `<span style="background:#DBEAFE;color:#1D4ED8;font-size:10px;font-weight:700;padding:3px 8px;border-radius:3px;text-transform:uppercase">🤝 Parceria</span>`
@@ -9133,7 +9164,7 @@ function renderExtratocliente(){
           const btnAcao = p.brinde && !p.entregue
             ? `<button onclick="toggleEntregueFinItem(${p.id})" style="font-size:11px;color:#C2410C;background:#FFEDD5;border:1px solid #FDBA74;border-radius:3px;padding:3px 8px;cursor:pointer;font-weight:700">🎁 Confirmar entrega</button>`
             : p.brinde
-            ? `<span style="font-size:11px;color:#C2410C;font-style:italic">brinde · sem cobrança</span>`
+            ? `<span style="font-size:11px;color:#C2410C;font-style:italic">${p.propaganda?'propaganda':'brinde'} · sem cobrança</span>`
             : p.parceria && !p.entregue
             ? `<button onclick="toggleEntregueFinItem(${p.id})" style="font-size:11px;color:#1D4ED8;background:#DBEAFE;border:1px solid #93C5FD;border-radius:3px;padding:3px 8px;cursor:pointer;font-weight:700">🤝 Confirmar entrega</button>`
             : p.parceria && p.entregue
@@ -9393,10 +9424,10 @@ function gerarPDFCliente(opts){
       const itensDesc=(p.localEntrega?'Local: '+p.localEntrega+'\n':'')+p.itens.map(it=>{
         const s=it.sabor||'laranja';
         const label=TL[it.tam]+' '+SL[s];
-        return label+' × '+it.qtd+' = R$ '+(p.brinde?0:(it.preco||it.preço||0)*it.qtd).toFixed(2).replace('.',',');
+        return label+' × '+it.qtd+' = R$ '+((p.brinde||p.parceria)?0:(it.preco||it.preço||0)*it.qtd).toFixed(2).replace('.',',');
       }).join('\n');
-      const situacao=p.troca?'Troca':p.brinde?'Brinde':p.pago?'Pago':p.entregue?'Em aberto':'Pendente';
-      const totalP=p.troca?null:p.brinde?0:(p.total||p.itens.reduce((s,i)=>s+((i.preco||i.preço||0)*i.qtd),0));
+      const situacao=p.troca?'Troca':p.propaganda?'Propaganda':p.brinde?'Brinde':p.parceria?'Parceria':p.pago?'Pago':p.entregue?'Em aberto':'Pendente';
+      const totalP=p.troca?null:(p.brinde||p.parceria)?0:(p.total||p.itens.reduce((s,i)=>s+((i.preco||i.preço||0)*i.qtd),0));
       return [p.numeroPedido||'—', dataFmt, itensDesc, totalP!=null?totalP.toFixed(2).replace('.',','):'—', situacao];
     }),
     foot:[
@@ -9488,6 +9519,7 @@ function initNovoFinForm(){
   document.getElementById('novo-fin-troca').checked=false;
   document.getElementById('novo-fin-parceria').checked=false;
   const _nb=document.getElementById('novo-fin-brinde');if(_nb)_nb.checked=false;
+  document.getElementById('novo-fin-propaganda').checked=false;
   renderNovoFinGarrafas();
 }
 
@@ -9570,10 +9602,11 @@ async function salvarPedidoRetroativo(){
   if(!data){toast('Selecione a data do pedido.');return;}
   const ehTroca = document.getElementById('novo-fin-troca').checked;
   const ehParceria = document.getElementById('novo-fin-parceria').checked;
-  const ehBrinde = !!document.getElementById('novo-fin-brinde')?.checked;
+  const ehPropaganda = document.getElementById('novo-fin-propaganda').checked;
+  const ehBrinde = ehPropaganda||!!document.getElementById('novo-fin-brinde')?.checked;
   const itens = Object.keys(novoFinQtds).filter(key=>novoFinQtds[key]>0).map(key=>{
     const parts=key.split('_');const t=parts[0];const s=parts.slice(1).join('_')||'laranja';
-    const p=ehBrinde?0:(novoFinCliSelecionado.precos[key]||(s==='laranja'?novoFinCliSelecionado.precos[t]:0));
+    const p=(ehBrinde||ehParceria)?0:(novoFinCliSelecionado.precos[key]||(s==='laranja'?novoFinCliSelecionado.precos[t]:0));
     return {tam:t,sabor:s,qtd:novoFinQtds[key],preço:p};
   }).filter(it=>it.qtd>0);
   if(!itens.length){toast('Adicione ao menos um item.');return;}
@@ -9599,7 +9632,8 @@ async function salvarPedidoRetroativo(){
       foto:null,
       numero_pedido:numeroPedido,
       troca: ehTroca,
-      parceria: ehParceria
+      parceria: ehParceria,
+      propaganda: ehPropaganda
     }]);
     // Adicionar ao array local correto
     const novo = mapPedido({
@@ -9615,7 +9649,7 @@ async function salvarPedidoRetroativo(){
       if(!historico[data]) historico[data]=[];
       historico[data].push(novo);
     }
-    toast(ehBrinde ? '🎁 Brinde #'+numeroPedido+' registrado!' : ehParceria ? '🤝 Parceria #'+numeroPedido+' registrada!' : ehTroca ? '🔄 Troca #'+numeroPedido+' registrada!' : '✓ Pedido #'+numeroPedido+' salvo!');
+    toast(ehPropaganda ? '📣 Propaganda #'+numeroPedido+' registrada!' : ehBrinde ? '🎁 Brinde #'+numeroPedido+' registrado!' : ehParceria ? '🤝 Parceria #'+numeroPedido+' registrada!' : ehTroca ? '🔄 Troca #'+numeroPedido+' registrada!' : '✓ Pedido #'+numeroPedido+' salvo!');
     initNovoFinForm();
     renderFinanceiro();
     atualizarBadges();
@@ -9971,7 +10005,7 @@ function _abrirModalEditComum(p,idx,isHist,dataKey){
   editPedQtds={};
   p.itens.forEach(it=>{const s=it.sabor||'laranja';const key=precoKey(it.tam,s);editPedQtds[key]=(editPedQtds[key]||0)+it.qtd;});
   document.getElementById('modal-ped-nome').textContent=p.clienteNome;
-  {const cb=document.getElementById('modal-brinde');if(cb)cb.checked=!!p.brinde;}
+  document.getElementById('modal-tipo').value=tipoGratis(p);
   document.getElementById('modal-obs').value=p.obs||'';{const di=document.getElementById('modal-data');if(di)di.value=/^\d{4}-\d{2}-\d{2}$/.test(p.data||'')?p.data:'';}
   const c=clientes.find(x=>x.id===p.clienteId)||{precos:p.precos||{}};
   const precos=c.precos||p.precos||{};
@@ -10006,23 +10040,27 @@ async function salvarEdicaoPedido(){
   const c=clientes.find(x=>x.id===editClienteId)||{precos:p.precos||{}};
   const precos=c.precos||p.precos||{};
   const itensAntigos=p.itens||[];
-  const ehBrinde=!!(document.getElementById('modal-brinde')&&document.getElementById('modal-brinde').checked);
+  const tipo=document.getElementById('modal-tipo').value;
+  const ehGratis=!!tipo;
+  const marcas={brinde:tipo==='brinde'||tipo==='propaganda',parceria:tipo==='parceria',propaganda:tipo==='propaganda'};
+  // ao mudar o tipo: brinde/propaganda ficam quitados; parceria e pedido que voltou a ser venda, não
+  if(tipo!==tipoGratis(p))marcas.pago=marcas.brinde;
   // Monta itens a partir de editPedQtds keyed por tam_sabor
   const itens=Object.keys(editPedQtds).filter(key=>editPedQtds[key]>0).map(key=>{
     const parts=key.split('_');const t=parts[0];const s=parts.slice(1).join('_')||'laranja';
     const pr=precos[key]||(s==='laranja'?precos[t]:0)||0;
-    if(!pr&&!ehBrinde)return null;
-    return{tam:t,sabor:s,qtd:editPedQtds[key],preco:ehBrinde?0:pr};
+    if(!pr&&!ehGratis)return null;
+    return{tam:t,sabor:s,qtd:editPedQtds[key],preco:ehGratis?0:pr};
   }).filter(Boolean);
   if(!itens.length){toast('Adicione ao menos um item.');return;}
-  const total=ehBrinde?0:itens.reduce((s,i)=>s+i.preco*i.qtd,0);
+  const total=ehGratis?0:itens.reduce((s,i)=>s+i.preco*i.qtd,0);
   const obs=document.getElementById('modal-obs').value.trim();
   const novaData=(document.getElementById('modal-data')||{}).value||p.data;
   const mudouData=!!novaData&&novaData!==p.data;
   const dataAntiga=p.data;
 
   try{
-    await sbPatch('pedidos',`?id=eq.${p.id}`,mudouData?{itens,total,obs,brinde:ehBrinde,...(ehBrinde?{pago:true}:{}),data:novaData}:{itens,total,obs,brinde:ehBrinde,...(ehBrinde?{pago:true}:{})});
+    await sbPatch('pedidos',`?id=eq.${p.id}`,{itens,total,obs,...marcas,...(mudouData?{data:novaData}:{})});
     // Ajustar estoque: repor antigos, descontar novos (só pedidos de hoje)
     if(!isHist&&!mudouData){
       for(const it of itensAntigos){
@@ -10034,7 +10072,7 @@ async function salvarEdicaoPedido(){
       await Promise.all(TAMS.filter(t=>itensAntigos.some(i=>i.tam===t)||itens.some(i=>i.tam===t))
         .map(t=>sbUps('estoque',[{tam:t,qty:estoque[t]}]).catch(()=>{})));
     }
-    p.itens=itens;p.total=total;p.obs=obs;p.brinde=ehBrinde;if(ehBrinde)p.pago=true;
+    p.itens=itens;p.total=total;p.obs=obs;Object.assign(p,marcas);
     if(mudouData){
       p.data=novaData;
       const tira=a=>{const i=a.findIndex(x=>String(x.id)===String(p.id));if(i>=0)a.splice(i,1);};
@@ -10924,9 +10962,9 @@ async function sincronizarRapido(){
   if(!perfilAtual)return;
   try{
     const [dbP,dbPOntem,dbPAmanha]=await Promise.all([
-      sbGet('pedidos',`?data=eq.${hojeKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,itens_troca`),
-      sbGet('pedidos',`?data=eq.${ontemKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,itens_troca`),
-      sbGet('pedidos',`?data=eq.${amanhaKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,itens_troca`)
+      sbGet('pedidos',`?data=eq.${hojeKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,itens_troca`),
+      sbGet('pedidos',`?data=eq.${ontemKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,itens_troca`),
+      sbGet('pedidos',`?data=eq.${amanhaKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,itens_troca`)
     ]);
     let atualizado=false;
     if(dbP&&dbP.length>=0){
@@ -13564,7 +13602,7 @@ async function abrirCobrancaLote(){
   // pedidos em aberto: banco (inclui os mais antigos) + memória local
   let doBanco=[];
   try{
-    const db=await sbGet('pedidos','?entregue=eq.true&pago=eq.false&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,troca,parceria,itens_troca,local_entrega&order=data&limit=2000');
+    const db=await sbGet('pedidos','?entregue=eq.true&pago=eq.false&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,brinde,troca,parceria,propaganda,itens_troca,local_entrega&order=data&limit=2000');
     doBanco=(db||[]).map(mapPedido);
   }catch(e){}
   const locais=loteTodosLocais();
@@ -14667,7 +14705,7 @@ async function bbDocs(nosso){
   const peds=pids.map(id=>locais.find(p=>String(p.id)===id)).filter(Boolean);
   const faltam=pids.filter(id=>!peds.some(p=>String(p.id)===id));
   if(faltam.length){
-    try{const rows=await sbGet('pedidos','?id=in.('+faltam.map(i=>encodeURIComponent(i)).join(',')+')&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,troca,parceria,itens_troca,local_entrega')||[];
+    try{const rows=await sbGet('pedidos','?id=in.('+faltam.map(i=>encodeURIComponent(i)).join(',')+')&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,troca,parceria,propaganda,itens_troca,local_entrega')||[];
       rows.forEach(rw=>{const p=mapPedido(rw);p.total=Number(p.total)||0;peds.push(p);});}catch(e){console.warn('[bbDocs pedidos]',e);}
   }
   peds.sort((a,b)=>String(a.data).localeCompare(String(b.data)));
