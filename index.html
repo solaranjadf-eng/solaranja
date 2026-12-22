@@ -619,7 +619,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-a</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-b</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -8867,7 +8867,34 @@ let cobradosMap={}, cobradosTs=0;
 function cobradoBadge(p){
   const c=cobradosMap[String(p.id)];if(!c)return '';
   const dt=c.data?new Date(c.data).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'';
-  return `<div title="Este pedido já entrou numa cobrança anterior" style="margin-top:4px;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px;white-space:nowrap">🧾 JÁ COBRADO${c.nfe&&c.nfe!=='manual'?' · NF '+c.nfe:''}${c.manual?'':(c.boleto?' · <span style="background:#DCFCE7;color:#166534;padding:0 4px;border-radius:3px">💲 BOLETO GERADO</span>':' · <span style="background:#92400E;color:#fff;padding:0 4px;border-radius:3px">⚠ SEM BOLETO</span>')}${dt?' · '+dt:''}${c.manual?' · manual <a onclick="finDesmarcarCobrado(\''+p.id+'\')" title="Remover a marcação" style="cursor:pointer;margin-left:4px">✕</a>':''}</div>`;
+  return `<div title="Este pedido já entrou numa cobrança anterior" style="margin-top:4px;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px;white-space:nowrap">🧾 JÁ COBRADO${cobradoNfLinks(c.nfe,p.id)}${c.manual?'':(c.boleto?' · <span style="background:#DCFCE7;color:#166534;padding:0 4px;border-radius:3px">💲 BOLETO GERADO</span>':' · <span style="background:#92400E;color:#fff;padding:0 4px;border-radius:3px">⚠ SEM BOLETO</span>')}${dt?' · '+dt:''}${c.manual?' · manual <a onclick="finDesmarcarCobrado(\''+p.id+'\')" title="Remover a marcação" style="cursor:pointer;margin-left:4px">✕</a>':''}</div>`;
+}
+// Número(s) da NF na etiqueta "JÁ COBRADO": clicar baixa o PDF da nota (boleto agrupado traz vários números, cada um com seu link)
+const nfNumeroValido=n=>!!n&&!/^(manual|s\/?n)$/i.test(n);
+function cobradoNfLinks(nfe,pedId){
+  const nums=String(nfe||'').split(',').map(n=>n.trim()).filter(n=>n&&n!=='manual');
+  if(!nums.length)return '';
+  return ' · NF '+nums.map(n=>nfNumeroValido(n)
+    ?`<a role="button" tabindex="0" data-nf="${escLoc(n)}" data-ped="${escLoc(pedId)}" onclick="event.stopPropagation();nfBaixarNumero(this)" onkeydown="if(event.key==='Enter')this.click()" title="Baixar a NF-e nº ${escLoc(n)}" style="cursor:pointer;color:inherit;text-decoration:underline;text-underline-offset:2px">${escLoc(n)}</a>`
+    :escLoc(n)).join(', ');
+}
+const _nfBaixando=new Set();
+async function nfBaixarNumero(a){
+  const num=a.dataset.nf,ped=a.dataset.ped;
+  if(_nfBaixando.has(num))return;
+  _nfBaixando.add(num);a.style.opacity='.5';
+  toast('Baixando a NF-e nº '+num+'...');
+  try{
+    const rows=await sbGet('cobranca_envios','?nfe_numero=eq.'+encodeURIComponent(num)+'&order=created_at.desc&limit=50&select=id,cliente_id,cliente_nome,pedidos_ids,nfe_id,nfe_numero,nfe_link')||[];
+    // o mesmo número pode estar em mais de um registro: prefere o deste pedido e o que tem a nota do Bling
+    const pontos=e=>((e.pedidos_ids||[]).some(i=>String(i)===ped)?2:0)+(e.nfe_id||nfLinkOk(e.nfe_link)?1:0);
+    const nf=rows.sort((x,y)=>pontos(y)-pontos(x))[0];
+    if(!nf||(!nf.nfe_id&&!nfLinkOk(nf.nfe_link)))throw new Error('ela foi marcada à mão, sem ligação com o Bling. Baixe pelo Bling');
+    const link=await cobLinkNF(nf);
+    const cli=clientes.find(c=>String(c.id)===String(nf.cliente_id));
+    await baixarArquivoNomeado(link,'NF-e '+num+' - '+(cli?(cli.apelido||cli.nome):(nf.cliente_nome||'cliente')));
+  }catch(e){toast('Não consegui baixar a NF-e nº '+num+': '+String((e&&e.message)||e)+'.');}
+  finally{_nfBaixando.delete(num);a.style.opacity='';}
 }
 async function cobCarregarCobrados(forcar){
   if(!forcar&&Date.now()-cobradosTs<60000)return;
@@ -12894,7 +12921,7 @@ async function baixarArquivoNomeado(url,nomeBase){
     const blob=new Blob([arr],{type:ehPdf?'application/pdf':(ct||'application/pdf')});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nomeArquivoSeguro(nomeBase)+'.'+ext;document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  }catch(e){window.open(url,'_blank');toast('Não foi possível dar o nome ao arquivo; abrindo o boleto.');}
+  }catch(e){window.open(url,'_blank');toast('Não foi possível baixar direto; abrindo o arquivo em outra aba.');}
 }
 function cobBaixarBoleto(){if(cobFx&&cobFx.boleto){const c=clientes.find(x=>String(x.id)===String(cobFx.cliId))||{};const ps=(cobFx.pedIds||[]).map(id=>acharPedidoPorId(id)).filter(Boolean);boletoBaixarPDF(c,cobFx.boleto,cobFx.valor,cobFx.vencStr,ps.map(p=>cobFmtData(p.data)).join(', '));}}
 async function cobChamarFn(nome,corpo){
