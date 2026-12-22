@@ -619,7 +619,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-c</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-d</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -9674,6 +9674,12 @@ function blingNcm(sabor){
   if(!sabor||sabor==='laranja')return BLING_PRODUTO.ncm;
   return (BLING_PRODUTO.ncmPorSabor&&BLING_PRODUTO.ncmPorSabor[sabor])||BLING_PRODUTO.ncmOutrosSabores;
 }
+// Campo do NCM no item da NF-e. Na API v3 do Bling ele se chama classificacaoFiscal ("ncm" é ignorado sem erro).
+// A laranja não envia: o Bling já preenche pelo cadastro do produto (mesmo código de barras).
+function blingItemNcm(sabor){
+  if(!sabor||sabor==='laranja')return {};
+  return {classificacaoFiscal:String(blingNcm(sabor)).replace(/\D/g,'').replace(/^(\d{4})(\d{2})(\d{2})$/,'$1.$2.$3')};
+}
 function getBlingCodigoNome(sabor,tam){
   const s=sabor||'laranja';
   // Laranja: usa sempre os dados padrão do BLING_PRODUTO, sem precisar configurar
@@ -12663,7 +12669,7 @@ function cobMontarPayloadNF(cli,peds){
   const itens=Object.entries(qtd).map(([key,q])=>{
     const [sabor,tam]=key.split('__');
     const {codigo,nome}=getBlingCodigoNome(sabor,tam);
-    return {descricao:nome,unidade:BLING_PRODUTO.unidade,codigo,ncm:blingNcm(sabor),origem:0,quantidade:q,valor:preco[key]||0,valorUnitario:preco[key]||0,tipo:'P',cfop:BLING_PRODUTO.cfop,impostos:[{tipo:'S',csosn:BLING_PRODUTO.csosn}]};
+    return {descricao:nome,unidade:BLING_PRODUTO.unidade,codigo,...blingItemNcm(sabor),origem:0,quantidade:q,valor:preco[key]||0,valorUnitario:preco[key]||0,tipo:'P',cfop:BLING_PRODUTO.cfop,impostos:[{tipo:'S',csosn:BLING_PRODUTO.csosn}]};
   });
   const soma=Math.round(itens.reduce((t,i)=>t+i.quantidade*i.valor,0)*100)/100;
   const payload={tipo:1,finalidade:1,dataOperacao:new Date().toISOString().slice(0,10),naturezaOperacao:'Venda de mercadoria a não contribuinte',
@@ -15840,7 +15846,7 @@ async function emitirNFeCliente(){
       descricao: nome,
       unidade: BLING_PRODUTO.unidade,
       codigo: codigo,
-      ncm: blingNcm(sabor),
+      ...blingItemNcm(sabor),
       origem: 0,
       quantidade: qtd,
       valor: precoPorSaborTam[key]||0,
