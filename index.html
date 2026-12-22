@@ -619,7 +619,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-i</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-j</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -4103,20 +4103,34 @@ function dashImpostoRender(totPorMes){
   t.textContent='Alíquota '+c.aliq.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%'+(c.provisoria?' (provisória)':'');
   t.title=c.provisoria?'O sistema ainda vai somar no Bling as notas de novembro/2026':'Imposto '+moeda(c.imposto)+' ÷ '+moeda(c.notas)+' em '+c.qtd+' notas de novembro/2026';
 }
-// ── Início: % de lucro = (vendas − custo de produção do que saiu) ÷ vendas ──
-function dashLucroPctRender(lista,fat){
+// ── Início: % de lucro líquido (o mesmo "Lucro Líquido" do Resultado do mês, sem descontar o imposto) ──
+// mês: lucro líquido do mês. Dia: lucro de produção do dia menos a parte dele nos custos operacionais do mês.
+// ano, ou mês ainda não carregado: só dá para mostrar o bruto (após custo de produção).
+function dashLucroPctRender(lista,fat,mes,fatMes,lucroMes,opMes){
   const el=id=>document.getElementById(id);
   if(!el('dash-lucro-pct'))return;
-  let custo=0,semCusto=0;
+  const suf=window._dashSuf||'',pc=v=>v.toFixed(1).replace('.',',')+'%';
+  let custo=0;const semCusto={};
   lista.forEach(p=>(p.itens||[]).forEach(it=>{
     const s=it.sabor||'laranja',c=custos[s==='laranja'?it.tam:precoKey(it.tam,s)]||{};
     custo+=getCustoTotal(it.tam,s)*it.qtd;
-    if(!(parseFloat(s==='laranja'?c.laranja:c.materia)>0))semCusto+=it.qtd;
+    if(!(parseFloat(s==='laranja'?c.laranja:c.materia)>0)){const n=(SL[s]||s)+' '+(TL[it.tam]||it.tam);semCusto[n]=(semCusto[n]||0)+it.qtd;}
   }));
-  const lucro=fat-custo,pct=fat>0?lucro/fat*100:0;
-  el('dash-lucro-pct').textContent=fat>0?pct.toFixed(1).replace('.',',')+'%':'—';
-  el('dash-lucro-pct').style.color=fat>0&&lucro<0?'var(--red)':'';
-  el('dash-lucro-pct-sub').innerHTML=fat>0||custo>0?moeda(lucro)+' após custo de produção'+(semCusto?'<br><span style="color:#B45309">⚠ '+semCusto+' un sem custo do suco cadastrado</span>':''):'Sem vendas no período';
+  const bruto=fat-custo;
+  let liq=null,est=false;
+  if(fat>0&&fatMes>0){
+    if(dashPeriodo==='mes'||dashPeriodo==='mesant'){if(Math.abs(fatMes-fat)<1)liq=lucroMes;}
+    else if(dashPeriodo!=='ano'&&dashMinLocal()<=mes+'-01'){liq=bruto-opMes*fat/fatMes;est=true;}
+  }
+  const v=liq===null?bruto:liq;
+  el('dash-lbl-lucro-pct').textContent=(liq===null&&fat>0?'Lucro bruto ':'Lucro líquido ')+suf;
+  el('dash-lucro-pct').textContent=fat>0?pc(v/fat*100):'—';
+  el('dash-lucro-pct').style.color=fat>0&&v<0?'var(--red)':'';
+  const sem=Object.entries(semCusto).map(([n,q])=>q+' un de '+escLoc(n)).join(', ');
+  el('dash-lucro-pct-sub').innerHTML=!(fat>0||custo>0)?'Sem vendas no período':
+    '<b>'+moeda(v)+'</b> '+(liq===null?'após custo de produção':est?'(estimado), antes do imposto':'antes do imposto')
+    +(liq===null?'':'<br>Só com custo de produção: '+pc(bruto/fat*100))
+    +(sem?'<br><span style="color:#B45309">⚠ Sem custo do suco: '+sem+'</span>':'');
 }
 let _nfeCache={t:0,rows:null};
 async function dashNotasFiscais(){
@@ -4176,7 +4190,6 @@ function renderDash(){
   const el=id=>document.getElementById(id);
   if(el('dash-fat'))     el('dash-fat').textContent=moeda(fat);
   if(el('dash-fat-meta'))el('dash-fat-meta').textContent=litros.toFixed(1)+' L';
-  dashLucroPctRender(lista,fat);
   if(el('dash-ped'))     el('dash-ped').textContent=qtdPed;
   if(el('dash-ped-sub')) el('dash-ped-sub').textContent=entregues+' entregues';
   if(el('dash-lit'))     el('dash-lit').textContent=litros.toFixed(1)+' L';
@@ -4335,9 +4348,7 @@ function renderDash(){
     el('dash-lucro-mes').style.color=lucroLiquido>=0?'var(--green)':'var(--red)';
     el('dash-lucro-mes').dataset.valor=lucroLiquido;
   }
-  // No mês, mostra também o líquido do cartão "Resultado do mês" (só se todos os pedidos do mês estiverem carregados)
-  if((dashPeriodo==='mes'||dashPeriodo==='mesant')&&fatMes>0&&Math.abs(fatMes-fat)<1&&el('dash-lucro-pct-sub'))
-    el('dash-lucro-pct-sub').innerHTML+='<br><b>Líquido: '+(lucroLiquido/fatMes*100).toFixed(1).replace('.',',')+'%</b> com os custos operacionais';
+  dashLucroPctRender(lista,fat,mesAtual,fatMes,lucroLiquido,custoOpMes+gastoFabio+gastoDiaristasCalc+gastoMensalistasCalc);
   if(el('dash-lucro-sub'))     el('dash-lucro-sub').textContent=lucroLiquido>=0?'✓ Lucro':'⚠ Prejuízo';
   if(el('dash-lucro-badge')){
     el('dash-lucro-badge').textContent=moeda(lucroLiquido);
