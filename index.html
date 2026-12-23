@@ -634,7 +634,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-f</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-g</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -705,6 +705,10 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <button class="sidebar-item" onclick="setTab('clientes')">
       <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
       <span>Clientes</span>
+    </button>
+    <button class="sidebar-item" onclick="setTab('mensagens')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>Mensagens</span>
     </button>
     <button class="sidebar-item" onclick="setTab('orcamento')">
       <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
@@ -812,6 +816,10 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <button class="mobile-tab" onclick="setTab('clientes')">
       <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
       Clientes
+    </button>
+    <button class="mobile-tab" onclick="setTab('mensagens')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Mensagens
     </button>
   </div>
 </div>
@@ -2338,6 +2346,11 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
   </div>
 </main>
 
+<!-- MENSAGENS: dia e hora em que a Kélita pergunta ao cliente se vai querer suco -->
+<main class="page" id="page-mensagens">
+  <div id="msg-suco"></div>
+</main>
+
 <!-- CLIENTES -->
 <main class="page" id="page-clientes">
   <div id="cli-alerta-parou"></div>
@@ -3805,7 +3818,7 @@ async function sincronizar(){
 function mapPedido(p){return{id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,tel:p.tel||'',hora:p.hora,obs:p.obs,itens:p.itens||[],itensTroca:p.itens_troca||[],total:p.total,precos:p.precos||{},entregue:p.entregue||false,horaEntrega:p.hora_entrega,data:p.data,pago:p.pago||false,pagoAuto:!!p.pago_auto,foto:p.foto||null,numeroPedido:p.numero_pedido||null,troca:p.troca||false,parceria:p.parceria||false,brinde:p.brinde||false,propaganda:p.propaganda||false,perda:p.perda||false,localEntrega:p.local_entrega||''};}
 
 // ── TABS ───────────────────────────────────────────────────────────────────
-const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
+const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','mensagens':'Mensagens','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
 
 function setTab(t){
   if(perfilAtual==='entregador')t='rota';
@@ -3847,6 +3860,7 @@ function setTab(t){
   if(t==='historico')renderHistorico();
   if(t==='ranking'){renderRanking();renderSaboresLista();renderBlingConfigTabela();}
   if(t==='clientes') renderClientes();
+  if(t==='mensagens') renderMsgSuco();
 }
 
 // ── DASHBOARD ──────────────────────────────────────────────────────────────
@@ -10720,7 +10734,9 @@ const FUNCOES_SO_ADMIN=[
   'grupoEnviar','salvarBlingConfig','lembMudarModo','lembEnviarExemplo','baixaConsultarBB','residualSalvar','residualLimpar','taxaSalvar',
   'taxaLimpar','nfeVincularBling',
   // aviso de cliente que parou de pedir
-  'parouDispensar'];
+  'parouDispensar',
+  // dia e hora da mensagem da Kélita
+  'msgSucoEditar','msgSucoDia','msgSucoSalvar','msgSucoLigar','msgSucoRemover'];
 function podeAlterar(){return perfilAtual!=='gerente';}
 (function(){
   FUNCOES_SO_ADMIN.forEach(n=>{
@@ -12301,6 +12317,7 @@ async function parouCarregar(){
   }catch(e){console.warn('[cliente parou]',e);}
   parouTs=Date.now();parouBusy=false;
   renderAlertaParou();
+  renderMsgSuco();
 }
 function parouCalcular(linhas,hojeIso){
   const por={};
@@ -12346,6 +12363,131 @@ async function parouDispensar(id,ult){
     renderAlertaParou();
     toast('Aviso dispensado.');
   }catch(e){toast('Não consegui dispensar. Tente de novo.');}
+}
+
+// ── Aba Mensagens: dia e hora em que a Kélita pergunta ao cliente se vai querer suco ──
+// Guarda só a agenda. O envio pelo WhatsApp é feito pelo servidor e ainda não está ligado.
+// app_kv: {clienteId: {dias:[0-6, 0=domingo], hora:'HH:MM', ligado:true|false}}
+const MSG_SUCO_CHAVE='msg_suco_agenda';
+const MSG_SUCO_DIAS=['dom','seg','ter','qua','qui','sex','sáb'];
+const MSG_SUCO_SEMANAS=8,MSG_SUCO_MIN=5; // costuma receber no dia = 5 ou mais das últimas 8 semanas
+let msgSucoAgenda=null,msgSucoErro=false,msgSucoTs=0,msgSucoBusy=false,msgSucoFaltaAberto=false;
+let msgSucoEd={id:'',dias:[],hora:''}; // o que está no formulário
+async function msgSucoLer(){
+  const r=await sbGet('app_kv','?chave=eq.'+MSG_SUCO_CHAVE+'&select=valor');
+  if(!r)throw new Error('sem resposta do banco');
+  const v=r[0]&&r[0].valor;
+  return v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+}
+async function msgSucoCarregar(){
+  if(msgSucoBusy||Date.now()-msgSucoTs<60000)return;
+  msgSucoBusy=true;
+  try{msgSucoAgenda=await msgSucoLer();msgSucoErro=false;}catch(e){msgSucoErro=true;console.warn('[mensagens]',e);}
+  msgSucoTs=Date.now();msgSucoBusy=false;
+  renderMsgSuco();
+}
+// Dias em que cada cliente costuma receber, pelo histórico: {clienteId:[0-6]}
+function msgSucoCostuma(linhas,hojeIso){
+  const h=parouDia(hojeIso),por={};
+  linhas.forEach(p=>{
+    if(!p.clienteId||!p.data||p.brinde||p.parceria||p.propaganda||p.perda||p.troca)return;
+    const faz=h-parouDia(p.data);
+    if(faz<1||faz>MSG_SUCO_SEMANAS*7)return;
+    const c=por[p.clienteId]||(por[p.clienteId]={}),d=new Date(p.data+'T12:00:00Z').getUTCDay();
+    (c[d]||(c[d]=new Set())).add(p.data);
+  });
+  const res={};
+  Object.keys(por).forEach(id=>{
+    const dias=Object.keys(por[id]).filter(d=>por[id][d].size>=MSG_SUCO_MIN).map(Number);
+    if(dias.length)res[id]=dias.sort();
+  });
+  return res;
+}
+const msgSucoVespera=dias=>dias.map(d=>(d+6)%7).sort();
+const msgSucoTxtDias=dias=>dias.length===7?'todos os dias':dias.map(d=>MSG_SUCO_DIAS[d]).join(', ');
+const msgSucoSemTel=c=>String(c.tel||'').replace(/\D/g,'').length<10;
+function renderMsgSuco(){
+  const el=document.getElementById('msg-suco');if(!el)return;
+  parouCarregar();msgSucoCarregar();
+  if(!msgSucoAgenda){
+    el.innerHTML='<div class="card"><p style="font-size:13px;color:var(--text3);margin:0">'+(msgSucoErro?'Não consegui carregar. Verifique a internet e abra a aba de novo.':'Carregando...')+'</p></div>';
+    return;
+  }
+  const costuma=msgSucoCostuma(parouLinhas||[],parouHoje());
+  const nome=c=>c.apelido||c.nome||'';
+  const ordem=(a,b)=>nome(a).localeCompare(nome(b));
+  const ed=msgSucoEd,edC=clientes.find(c=>String(c.id)===ed.id),jaTem=!!(edC&&msgSucoAgenda[ed.id]),rec=costuma[ed.id];
+  const com=clientes.filter(c=>msgSucoAgenda[c.id]).sort(ordem);
+  const falta=clientes.filter(c=>!msgSucoAgenda[c.id]&&costuma[c.id]).sort(ordem);
+  const opcoes=clientes.filter(c=>c.ativo!==false||String(c.id)===ed.id).sort(ordem);
+  const aviso='<div style="background:#FFF7ED;border:1px solid #FDBA74;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:#9A3412">O envio ainda <b>não está ligado</b>. Por enquanto esta aba só guarda o dia e a hora de cada cliente.</div>';
+  const form='<div class="card" id="msg-suco-form"><div class="card-title">'+(jaTem?'Corrigir dia e hora':'Colocar cliente')+'</div>'
+    +'<div class="form-group"><label for="msg-suco-cli">Cliente</label><select id="msg-suco-cli" onchange="msgSucoEditar(this.value)"><option value="">Escolha o cliente</option>'
+    +opcoes.map(c=>'<option value="'+Number(c.id)+'"'+(String(c.id)===ed.id?' selected':'')+'>'+escLoc(nome(c))+'</option>').join('')+'</select>'
+    +(edC&&rec?'<p style="font-size:12px;color:var(--text3);margin:6px 0 0">Costuma receber: <b>'+msgSucoTxtDias(rec)+'</b>.'+(jaTem?'':' Já marquei o dia anterior, confira.')+'</p>':'')
+    +(edC&&msgSucoSemTel(edC)?'<p style="font-size:12px;color:var(--red);font-weight:700;margin:6px 0 0">Este cliente está sem telefone no cadastro.</p>':'')+'</div>'
+    +'<div class="form-group"><label>Dia de mandar a mensagem</label><div style="display:flex;flex-wrap:wrap;gap:6px">'+MSG_SUCO_DIAS.map((n,d)=>{
+      const on=ed.dias.includes(d);
+      return '<button type="button" aria-pressed="'+on+'" onclick="msgSucoDia('+d+')" style="padding:9px 13px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid '+(on?'var(--orange)':'var(--border)')+';background:'+(on?'var(--orange)':'transparent')+';color:'+(on?'#fff':'var(--text2)')+'">'+n+'</button>';}).join('')+'</div></div>'
+    +'<div class="form-group"><label for="msg-suco-hora">Hora</label><input type="time" id="msg-suco-hora" value="'+escLoc(ed.hora)+'" oninput="msgSucoEd.hora=this.value" style="max-width:160px"></div>'
+    +'<div style="display:flex;gap:8px"><button class="btn btn-primary" style="flex:1" onclick="msgSucoSalvar()">Salvar</button>'
+    +(ed.id||ed.dias.length||ed.hora?'<button class="btn btn-outline" onclick="msgSucoLimpar()">Cancelar</button>':'')+'</div></div>';
+  const linha=c=>{
+    const id=Number(c.id),a=msgSucoAgenda[c.id],on=a.ligado!==false;
+    return '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--border);padding:10px 0">'
+      +'<div style="flex:1 1 180px;min-width:0'+(on?'':';opacity:.55')+'"><div style="font-size:14px;font-weight:700">'+escLoc(nome(c))+'</div>'
+      +'<div style="font-size:12px;color:var(--text2)">'+msgSucoTxtDias(a.dias)+' às '+escLoc(a.hora)+(on?'':' · desligado')+'</div>'
+      +(msgSucoSemTel(c)?'<div style="font-size:12px;color:var(--red);font-weight:700">Sem telefone no cadastro</div>':'')+'</div>'
+      +'<div style="display:flex;gap:6px;align-items:center">'
+      +'<button type="button" role="switch" aria-checked="'+on+'" aria-label="Mensagem ligada para '+escLoc(nome(c))+'" onclick="msgSucoLigar('+id+')" style="width:46px;height:26px;border-radius:999px;border:none;cursor:pointer;padding:3px;display:flex;justify-content:'+(on?'flex-end':'flex-start')+';background:'+(on?'#1a7f3c':'#B8BDC5')+'"><span style="width:20px;height:20px;border-radius:50%;background:#fff;display:block"></span></button>'
+      +'<button class="psm psm-edit" onclick="msgSucoEditar('+id+')">Editar</button>'
+      +'<button class="psm psm-del" onclick="msgSucoRemover('+id+')">Remover</button></div></div>';
+  };
+  const lista='<div class="card"><div class="card-title">Clientes com dia e hora ('+com.length+')</div>'
+    +(com.length?com.map(linha).join(''):'<p style="font-size:13px;color:var(--text3);margin:0">Nenhum cliente ainda. Coloque o primeiro ali em cima.</p>')+'</div>';
+  const faltam=falta.length?'<div class="card"><div role="button" tabindex="0" aria-expanded="'+msgSucoFaltaAberto+'" style="display:flex;justify-content:space-between;gap:8px;cursor:pointer;font-size:13px;font-weight:700" onclick="msgSucoVerFalta()" onkeydown="if(event.key===\'Enter\')msgSucoVerFalta()"><span>Têm dia fixo e falta colocar ('+falta.length+')</span><span style="color:var(--orange)">'+(msgSucoFaltaAberto?'Fechar':'Ver')+'</span></div>'
+    +(msgSucoFaltaAberto?falta.map(c=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--border);padding:8px 0;margin-top:8px;font-size:12px"><span style="min-width:0"><b>'+escLoc(nome(c))+'</b><br><span style="color:var(--text3)">Costuma receber: '+msgSucoTxtDias(costuma[c.id])+'</span></span><button class="psm psm-edit" style="flex-shrink:0" onclick="msgSucoEditar('+Number(c.id)+')">Colocar</button></div>').join(''):'')+'</div>':'';
+  el.innerHTML=aviso+form+lista+faltam;
+}
+function msgSucoVerFalta(){msgSucoFaltaAberto=!msgSucoFaltaAberto;renderMsgSuco();}
+function msgSucoLimpar(){msgSucoEd={id:'',dias:[],hora:''};renderMsgSuco();}
+function msgSucoEditar(id){
+  id=String(id||'');
+  const a=msgSucoAgenda&&msgSucoAgenda[id];
+  msgSucoEd=a?{id,dias:[...a.dias],hora:a.hora}
+    :{id,dias:msgSucoVespera(msgSucoCostuma(parouLinhas||[],parouHoje())[id]||[]),hora:''};
+  renderMsgSuco();
+  document.getElementById('msg-suco-form')?.scrollIntoView({block:'nearest'});
+}
+function msgSucoDia(d){
+  const l=msgSucoEd.dias;
+  msgSucoEd.dias=l.includes(d)?l.filter(x=>x!==d):[...l,d].sort();
+  renderMsgSuco();
+}
+// Lê de novo antes de gravar, para não apagar o que outro aparelho mudou. mudar(agenda) altera só um cliente.
+async function msgSucoGravar(mudar,ok){
+  try{
+    const atual=await msgSucoLer();
+    mudar(atual);
+    await sbUps('app_kv',[{chave:MSG_SUCO_CHAVE,valor:atual,atualizado_em:new Date().toISOString()}]);
+    msgSucoAgenda=atual;toast(ok);return true;
+  }catch(e){toast('Não consegui salvar. Tente de novo.');return false;}
+  finally{renderMsgSuco();}
+}
+async function msgSucoSalvar(){
+  const ed=msgSucoEd;
+  if(!ed.id){toast('Escolha o cliente.');return;}
+  if(!ed.dias.length){toast('Escolha pelo menos um dia.');return;}
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(ed.hora)){toast('Escolha a hora da mensagem.');return;}
+  const ok=await msgSucoGravar(a=>{a[ed.id]={dias:[...ed.dias],hora:ed.hora,ligado:a[ed.id]?a[ed.id].ligado!==false:true};},'✓ Dia e hora salvos.');
+  if(ok&&msgSucoEd===ed)msgSucoLimpar();
+}
+async function msgSucoLigar(id){
+  const on=msgSucoAgenda[id].ligado!==false;
+  await msgSucoGravar(a=>{if(a[id])a[id].ligado=!on;},on?'Mensagem desligada para este cliente.':'✓ Mensagem ligada para este cliente.');
+}
+async function msgSucoRemover(id){
+  if(await msgSucoGravar(a=>{delete a[id];},'Cliente tirado da lista.')&&msgSucoEd.id===String(id))msgSucoLimpar();
 }
 
 function renderAlertaBoletos(){
