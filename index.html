@@ -10203,6 +10203,7 @@ function verHistoricoCliente(id){
       </div>
     </div>`).join(''):'<p style="font-size:13px;color:var(--text3)">Nenhum pedido ainda.</p>';
   document.getElementById('modal-cli-hist').classList.add('open');
+  document.querySelector('#modal-cli-hist .modal-box').scrollTop=0; // começa sempre no nome do cliente
 }
 
 // ── MODAL EDITAR CLIENTE ───────────────────────────────────────────────────
