@@ -634,7 +634,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-i</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-j</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -12541,7 +12541,7 @@ const nfseManualFeita=id=>nfseServ&&nfseServ.ambiente===2?'':nfseMarca(id);
 const nfseFeita=id=>{const e=nfseEmissao(id);return e&&e.situacao==='emitida'?nfseDia(e.criado_em):nfseManualFeita(id);};
 const nfseDia=d=>new Date(new Date(d).getTime()-3*3600000).toISOString().slice(0,10); // dia em Brasília
 async function nfseFn(acao,dados){
-  const r=await sbFetch(SUPABASE_FUNCTIONS_URL+'/nfse',{method:'POST',headers:HDR,body:JSON.stringify({acao,...dados})});
+  const r=await sbFetch(SUPABASE_FUNCTIONS_URL+'/nfse',{method:'POST',headers:cobHdr(),body:JSON.stringify({acao,...dados})});
   const d=await r.json().catch(()=>({}));
   if(!r.ok||(acao==='situacao'&&!d.ok))throw new Error(d.erro||'O servidor respondeu HTTP '+r.status);
   return d;
@@ -12585,7 +12585,7 @@ function renderNfse(){
 }
 // Um botão por nota. Com as duas do mês atual emitidas, mostra as do mês que vem, que abrem no dia 1º.
 function nfseHtmlBotoes(){
-  const sv=nfseServ;if(!sv)return '';
+  const sv=nfseServ;if(!sv)return '<div class="card"><div class="card-title">Emitir pelo sistema</div><p style="font-size:13px;color:#991B1B;margin:0 0 10px">Não consegui falar com o servidor das notas.</p><button class="btn btn-primary" style="width:100%" onclick="nfseAbrir()">Tentar de novo</button></div>';
   const tms=nfseModelo.tomadores,hoje=parouHoje(),atual=hoje.slice(0,7);
   const proximo=nfseData.slice(0,7)===atual&&tms.every(t=>nfseFeita(t.id));
   const [a,m]=atual.split('-').map(Number),abre=proximo?(m===12?(a+1)+'-01':a+'-'+String(m+1).padStart(2,'0'))+'-01':nfseData;
