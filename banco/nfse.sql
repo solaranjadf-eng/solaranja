@@ -26,8 +26,12 @@ create table if not exists public.nfse_emissoes (
   atualizado_em timestamptz not null default now(),
   unique (ambiente, serie, numero)
 );
--- Uma nota por cliente por mês: só a recusada libera nova tentativa
-create unique index if not exists nfse_uma_por_mes on public.nfse_emissoes (ambiente, mes, tomador) where situacao <> 'recusada';
+-- Uma nota por cliente por mês: só a recusada ou a cancelada libera outra
+alter table public.nfse_emissoes add column if not exists cancelada_em timestamptz, add column if not exists cancelamento_motivo text, add column if not exists cancelamento_xml text;
+alter table public.nfse_emissoes drop constraint if exists nfse_emissoes_situacao_check;
+alter table public.nfse_emissoes add constraint nfse_emissoes_situacao_check check (situacao in ('enviando', 'incerta', 'recusada', 'emitida', 'cancelada'));
+drop index if exists public.nfse_uma_por_mes;
+create unique index nfse_uma_por_mes on public.nfse_emissoes (ambiente, mes, tomador) where situacao not in ('recusada', 'cancelada');
 
 alter table public.nfse_config enable row level security;
 alter table public.nfse_emissoes enable row level security;

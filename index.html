@@ -634,7 +634,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-j</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-k</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -10752,7 +10752,7 @@ const FUNCOES_SO_ADMIN=[
   // dia e hora da mensagem da Kélita
   'msgSucoEditar','msgSucoDia','msgSucoSalvar','msgSucoLigar','msgSucoRemover',
   // notas mensais da higienização de caixas
-  'nfseAbrir','nfseMarcar','nfsePrevia','nfseEmitir','nfseConferir','nfseGuardarCertificado','nfseBaixarXml'];
+  'nfseAbrir','nfseMarcar','nfsePrevia','nfseEmitir','nfseConferir','nfseGuardarCertificado','nfseBaixarXml','nfseBaixarPdf','nfseCancelar','nfsePedirCancelar'];
 function podeAlterar(){return perfilAtual!=='gerente';}
 (function(){
   FUNCOES_SO_ADMIN.forEach(n=>{
@@ -12515,7 +12515,7 @@ async function msgSucoRemover(id){
 // app_kv nfse_emitidas: {'AAAA-MM':{tomadorId:'data em que marcou'}}
 const NFSE_PORTAL='https://www.nfse.gov.br/EmissorNacional';
 let nfseModelo=null,nfseEmitidas={},nfseErro='',nfseSel='',nfseData='',nfseCopiados=new Set(),nfseCampos=[],nfseGravando=false;
-let nfseServ=null,nfseManual=null,nfseTrocaCert=false,nfseResumo=null,nfseOcupado=false; // nfseServ: {ativo,ambiente,certificado,emissoes}
+let nfseServ=null,nfseManual=null,nfseTrocaCert=false,nfseResumo=null,nfseOcupado=false,nfseFalha={}; // nfseFalha: {id da nota:por que não cancelou}; nfseServ: {ativo,ambiente,certificado,emissoes}
 async function nfseLer(chave){
   const r=await sbGet('app_kv','?chave=eq.'+chave+'&select=valor');
   if(!r)throw new Error('sem resposta do banco');
@@ -12612,9 +12612,12 @@ function nfseHtmlServidor(tom,mes){
   const dias=Math.floor((new Date(cert.validade)-Date.now())/86400000);
   const rodape='<p style="font-size:12px;margin:12px 0 0;color:'+(dias<30?'var(--red)':'var(--text3)')+'">'+(dias<0?'O certificado venceu em ':'Certificado guardado, vale até ')+nfseBr(cert.validade)+'. <a href="#" onclick="nfseTrocar(true);return false" style="color:#C2410C;font-weight:700">Trocar</a></p>';
   const e=nfseEmissao(tom.id);let c;
-  if(e&&e.situacao==='emitida')c=txt('<b>Nota '+(sv.ambiente===2?'de TESTE ':'')+escLoc(e.numero_nfse||'')+' emitida</b> em '+nfseBr(nfseDia(e.criado_em))+'.','#1a7f3c')
-    +'<div style="display:flex;flex-wrap:wrap;gap:8px">'+(sv.ambiente===2?'':'<a class="btn btn-primary" style="flex:1 1 150px;display:flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.nfse.gov.br/ConsultaPublica/?tpc=1&amp;chave='+encodeURIComponent(e.chave)+'">Ver a nota</a>')
-    +'<button class="btn btn-outline" style="flex:1 1 150px" onclick="nfseBaixarXml('+Number(e.id)+')">Baixar XML</button></div>';
+  const baixar=()=>'<button class="btn btn-primary" style="flex:1 1 150px" onclick="nfseBaixarPdf('+Number(e.id)+')">Baixar PDF</button><button class="btn btn-outline" style="flex:1 1 150px" onclick="nfseBaixarXml('+Number(e.id)+')">Baixar XML</button>';
+  const qual='Nota '+(sv.ambiente===2?'de TESTE ':'')+escLoc(e&&e.numero_nfse||'');
+  if(e&&e.situacao==='emitida')c=txt('<b>'+qual+' emitida</b> em '+nfseBr(nfseDia(e.criado_em))+'.','#1a7f3c')+(nfseFalha[e.id]?txt('<b>A nota não foi cancelada.</b> '+escLoc(nfseFalha[e.id]),'#991B1B'):'')
+    +'<div style="display:flex;flex-wrap:wrap;gap:8px">'+baixar()+(sv.ambiente===2?'':'<a class="btn btn-outline" style="flex:1 1 150px;display:flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="'+nfseLinkConsulta(e.chave)+'">Ver no portal</a>')
+    +'<button class="btn btn-outline" style="flex:1 1 150px;background:#fff;color:#B91C1C;border-color:#B91C1C" onclick="nfsePedirCancelar('+Number(e.id)+')">Cancelar nota</button></div>';
+  else if(e&&e.situacao==='cancelada')c=txt('<b>'+qual+' cancelada</b> em '+nfseBr(nfseDia(e.cancelada_em))+'.','#991B1B')+'<div style="display:flex;flex-wrap:wrap;gap:8px">'+baixar()+'</div>';
   else if(e&&(e.situacao==='incerta'||e.situacao==='enviando'))c=txt('<b>Ainda não sei se a nota de '+nome+' saiu.</b> O governo não confirmou. Confira antes de qualquer outra coisa e não emita pelo portal.','#991B1B')
     +'<button class="btn btn-primary" style="width:100%" onclick="nfseConferir('+Number(e.id)+')">Conferir no governo</button>';
   else if(nfseManualFeita(tom.id))c=txt('Esta nota já está marcada como emitida pelo portal em '+mes+'.');
@@ -12682,14 +12685,134 @@ async function nfseConferir(id){
   catch(e){toast('Não consegui conferir. Tente de novo.');}
   finally{nfseOcupado=false;}
 }
+function nfseSalvar(blob,id,ext){
+  const a=document.createElement('a'),e=nfseServ.emissoes.find(x=>x.id===id);
+  a.href=URL.createObjectURL(blob);a.download='NFSe-'+(e&&e.numero_nfse||id)+'-'+(e?e.tomador:'')+'.'+ext;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
 async function nfseBaixarXml(id){
   try{
     const d=await nfseFn('xml',{id});if(!d.ok){toast(d.erro);return;}
-    const a=document.createElement('a'),e=nfseServ.emissoes.find(x=>x.id===id);
-    a.href=URL.createObjectURL(new Blob([d.xml],{type:'application/xml'}));a.download='NFSe-'+(e&&e.numero_nfse||id)+'-'+(e?e.tomador:'')+'.xml';a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    nfseSalvar(new Blob([d.xml],{type:'application/xml'}),id,'xml');
   }catch(e){toast('Não consegui baixar.');}
 }
+async function nfseBaixarPdf(id){
+  try{
+    const d=await nfseFn('xml',{id});if(!d.ok){toast(d.erro);return;}
+    nfseSalvar(nfsePdf(d.xml,nfseServ.emissoes.find(x=>x.id===id)?.situacao==='cancelada').output('blob'),id,'pdf');
+  }catch(e){console.warn('[nota caixas] pdf',e);toast('Não consegui gerar o PDF. Tente de novo.');}
+}
+const nfseLinkConsulta=chave=>'https://www.nfse.gov.br/ConsultaPublica?tpc=1&chave='+encodeURIComponent(chave);
+// O governo desligou a API do PDF. Este é montado do XML, no mesmo desenho do DANFSe v2.0 do portal (posições em pt).
+function nfsePdf(xml,cancelada){
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'pt',format:'a4'}),dom=new DOMParser().parseFromString(xml,'text/xml');
+  const no=(p,de)=>p.split('/').reduce((n,t)=>n&&[...n.children].find(c=>c.localName===t),de||dom.documentElement);
+  const v=(p,de)=>{const n=no(p,de);return n?n.textContent.trim():'';};
+  const inf=no('infNFSe'),dps=no('DPS/infDPS',inf),emi=no('emit',inf),tom=no('toma',dps),val=no('valores',dps),ibs=no('IBSCBS',inf);
+  if(!inf||!dps||!emi||!tom||!val)throw new Error('XML da nota incompleto');
+  const chave=inf.getAttribute('Id').replace('NFS',''),uf=v('enderNac/UF',emi),emitiu=v('cLocEmi',dps),cidade=v('xLocEmi',inf)+' / '+uf;
+  const rs=x=>x===''?'-':'R$ '+Number(x).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}),pc=x=>x===''?'-':x.replace('.',',')+' %';
+  const dh=x=>x.slice(0,10).split('-').reverse().join('/')+(x.length>10?' '+x.slice(11,19):'');
+  const fone=x=>x?x.replace(/^(\d{2})(\d{4,5})(\d{4})$/,'($1) $2-$3'):'-',cep=x=>x.replace(/^(\d{2})(\d{3})(\d{3})$/,'$1.$2-$3');
+  const soma=(...n)=>n.some(x=>x!=='')?String(n.reduce((a,x)=>a+Number(x||0),0)):'';
+  const C=[12,156,301,446],opc=(o,k)=>o[k]||k||'-';
+  const t=(x,y,s,o={})=>{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||7);doc.setTextColor(...(o.cor||[0,0,0]));
+    const l=doc.splitTextToSize(String(s||'-'),o.w||138).slice(0,o.n||1);doc.text(l,x,y+(o.s||7)*.93,{align:o.al,lineHeightFactor:1.15});};
+  const cp=(c,y,rot,vl,o={})=>{t(C[c],y,rot,{b:1,s:o.g?7:6,w:300});t(C[c],y+(o.g?8:6.8),vl,o);};
+  const li=(y,e=.5)=>{doc.setDrawColor(0);doc.setLineWidth(e);doc.line(8,y,586.5,y);},cz=(x,y,w,h)=>{doc.setFillColor(242,242,242);doc.rect(x,y,w,h,'F');};
+  const secao=(y,s)=>{cz(8,y-1,145,19.5);li(y-1);t(C[0],y,s,{b:1,w:200});};
+  // cabeçalho
+  cz(8,6,578.5,34);doc.addImage('data:image/png;base64,'+NFSE_LOGO_B64,'PNG',11.5,10,116,23);
+  t(297.6,13,'DANFSe v2.0',{b:1,s:9,al:'center'});t(297.6,23.5,'Documento Auxiliar da NFS-e',{b:1,s:9,al:'center',w:200});
+  t(C[3],11,'Município: '+v('xLocEmi',inf)+' - '+uf,{s:8});t(C[3],20,'Ambiente Gerador: '+v('ambGer',inf),{s:6});t(C[3],27,'Tipo de Ambiente: '+v('tpAmb',dps),{s:6});li(40);
+  cp(0,45,'CHAVE DE ACESSO DA NFS-e',chave,{g:1,w:280});
+  cp(0,65,'NÚMERO DA NFS-e',v('nNFSe',inf),{g:1});cp(1,65,'COMPETÊNCIA DA NFS-e',dh(v('dCompet',dps)),{g:1});cp(2,65,'DATA E HORA DA EMISSÃO DA NFS-e',dh(v('dhProc',inf)),{g:1});
+  cp(0,85,'NÚMERO DA DPS',v('nDPS',dps),{g:1});cp(1,85,'SÉRIE DA DPS',v('serie',dps),{g:1});cp(2,85,'DATA E HORA DA EMISSÃO DA DPS',dh(v('dhEmi',dps)),{g:1});
+  cz(8,105,145,20);cp(0,105,'EMITENTE DA NFS-e',opc({1:'Prestador',2:'Tomador',3:'Intermediário'},v('tpEmit',dps)),{g:1});
+  cp(1,105,'SITUAÇÃO DA NFS-e',cancelada?'NFS-e Cancelada':'NFS-e Gerada',{g:1});cp(2,105,'FINALIDADE',opc({0:'NFS-e regular'},v('finNFSe',dps)),{g:1});
+  const qr=qrcode(0,'M');qr.addData(nfseLinkConsulta(chave));qr.make();
+  const n=qr.getModuleCount(),m=42/n;doc.setFillColor(0,0,0);for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(qr.isDark(i,j))doc.rect(494+j*m,46+i*m,m+.05,m+.05,'F');
+  t(C[3],92,'A autenticidade desta NFS-e pode ser verificada pela leitura deste código QR ou pela consulta da chave de acesso no portal nacional da NFS-e',{s:6,w:132,n:3});
+  // prestador
+  const pe=no('enderNac',emi),te=no('end',tom),jt=(...p)=>p.filter(Boolean).join(', ').replace(/\s+/g,' ');
+  secao(126,'PRESTADOR / FORNECEDOR');cp(1,126,'CNPJ / CPF / NIF',fmtCNPJ(v('CNPJ',emi)));cp(2,126,'Indicador Municipal (Inscrição)',v('IM',emi));cp(3,126,'Telefone',fone(v('fone',emi)));
+  cp(0,145,'Nome / Nome Empresarial',v('xNome',emi),{w:280});cp(2,145,'Município / Sigla UF',cidade);cp(3,145,'Código IBGE / CEP',v('cMun',pe)+' / '+cep(v('CEP',pe)));
+  cp(0,164,'Endereço',jt(v('xLgr',pe),v('nro',pe),v('xCpl',pe),v('xBairro',pe)),{w:280,n:2});cp(2,164,'E-mail',v('email',emi),{w:280});
+  cp(0,191,'Simples Nacional na Data de Competência',opc({1:'Não Optante',2:'Optante - MEI',3:'Optante - ME ou EPP'},v('prest/regTrib/opSimpNac',dps)));
+  cp(1,191,'Regime de Apuração Tributária pelo SN',opc({1:'Regime de apuração dos tributos federais e municipal pelo Simples Nacional'},v('prest/regTrib/regApTribSN',dps)),{w:420});
+  // tomador
+  const tm=v('endNac/cMun',te);
+  secao(211,'TOMADOR / ADQUIRENTE');cp(1,211,'CNPJ / CPF / NIF',fmtCNPJ(v('CNPJ',tom)||v('CPF',tom)));cp(2,211,'Indicador Municipal (Inscrição)',v('IM',tom));cp(3,211,'Telefone',fone(v('fone',tom)));
+  cp(0,230,'Nome / Nome Empresarial',v('xNome',tom),{w:285});cp(2,230,'Município / Sigla UF',tm===emitiu?cidade:'-');cp(3,230,'Código IBGE / CEP',tm+' / '+cep(v('endNac/CEP',te)));
+  cp(0,249,'Endereço',jt(v('xLgr',te),v('nro',te),v('xCpl',te),v('xBairro',te)),{w:285});cp(2,249,'E-mail',v('email',tom),{w:280});
+  li(267.5);t(297.6,268,v('indDest',dps)==='0'?'O DESTINATÁRIO É O PRÓPRIO TOMADOR/ADQUIRENTE DA OPERAÇÃO':'DESTINATÁRIO DA OPERAÇÃO DIFERENTE DO TOMADOR',{al:'center',w:500});
+  li(276);t(297.6,276.6,'INTERMEDIÁRIO DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e',{al:'center',w:500});
+  // serviço e tributos
+  const sv=no('serv',dps),lp=v('xLocPrestacao',inf)+' / '+(v('locPrest/cLocPrestacao',sv)===emitiu?uf:'-')+' / -',tr=no('trib',val);
+  secao(285.5,'SERVIÇO PRESTADO');cp(1,285.5,'Código de Tributação Nacional/Municipal',v('cServ/cTribNac',sv).replace(/^(..)(..)(..)$/,'$1.$2.$3')+' / '+(v('cServ/cTribMun',sv)||'-'));
+  cp(2,285.5,'Código da NBS',v('cServ/cNBS',sv).replace(/^(.)(.{4})(..)(..)$/,'$1.$2.$3.$4'));cp(3,285.5,'Local da Prestação / Sigla UF / País',lp);
+  t(C[0],304,v('xTribNac',inf),{w:560});cp(0,317,'Descrição do Serviço',v('cServ/xDescServ',sv),{w:560});
+  secao(336.5,'TRIBUTAÇÃO MUNICIPAL (ISSQN)');cp(1,336.5,'Tipo de Tributação do ISSQN',opc({1:'Operação Tributável',2:'Imunidade',3:'Exportação de Serviço',4:'Não Incidência'},v('tribMun/tribISSQN',tr)));
+  cp(2,336.5,'Município / Sigla UF / País de Incidência do ISSQN',v('xLocIncid',inf)+' / '+(v('cLocIncid',inf)===emitiu?uf:'-')+' / -');
+  cp(0,355,'BC ISSQN',rs(v('valores/vBC',inf)));cp(1,355,'Alíquota Aplicada',pc(v('valores/pAliqAplic',inf)));
+  cp(2,355,'Retenção do ISSQN',opc({1:'Não Retido',2:'Retido pelo Tomador',3:'Retido pelo Intermediário'},v('tribMun/tpRetISSQN',tr)));cp(3,355,'ISSQN Apurado',rs(v('valores/vISSQN',inf)));
+  secao(375,'TRIBUTAÇÃO FEDERAL (EXCETO CBS)');cp(1,375,'IRRF',rs(v('tribFed/vRetIRRF',tr)));cp(2,375,'Contribuição Previdenciária - Retida',rs(v('tribFed/vRetCP',tr)));cp(3,375,'Contribuições Sociais - Retidas',rs(v('tribFed/vRetCSLL',tr)));
+  cp(0,394,'PIS - Débito Apuração Própria',rs(v('tribFed/piscofins/vPis',tr)));cp(1,394,'COFINS - Débito Apuração Própria',rs(v('tribFed/piscofins/vCofins',tr)));cp(2,394,'Descrição Contrib. Sociais - Retidas','-');
+  const di=no('IBSCBS',dps),b=no('valores',ibs),tt=no('totCIBS',ibs),vi=v('gIBS/vIBSTot',tt),vc=v('gCBS/vCBS',tt);
+  secao(413.5,'TRIBUTAÇÃO IBS / CBS');cp(1,413.5,'CST / cClassTrib',v('valores/trib/CST',di)+' / '+v('valores/trib/cClassTrib',di));
+  cp(2,413.5,'Indicador de Operação / Código IBGE Incidência / Município Incidência / Sigla UF',v('cIndOp',di)+' / '+v('cLocalidadeIncid',ibs)+' / '+v('xLocalidadeIncid',ibs)+' / '+(v('cLocalidadeIncid',ibs)===emitiu?uf:'-'),{w:280});
+  cp(0,433,'Exclusões e Reduções da Base de Cálculo',ibs?rs(String(Number(v('vServPrest/vServ',val))-Number(v('vBC',b)))):'-');cp(1,433,'Base de Cálculo Após Exclusões e Reduções',rs(v('vBC',b)));
+  cp(2,433,'Red. Alíquota IBS / Red. Alíquota CBS',[v('uf/pRedAliqUF',b),v('mun/pRedAliqMun',b),v('fed/pRedAliqCBS',b)].map(pc).join(' / '));cp(3,433,'Alíquota - IBS UF / IBS Mun',pc(v('uf/pIBSUF',b))+' / '+pc(v('mun/pIBSMun',b)));
+  cp(0,452,'Alíq. Efetiva Municipal - IBS',pc(v('mun/pAliqEfetMun',b)));cp(1,452,'Valor Apurado Municipal - IBS',rs(v('gIBS/gIBSMunTot/vIBSMun',tt)));cp(2,452,'Alíq. Efetiva Estadual - IBS',pc(v('uf/pAliqEfetUF',b)));cp(3,452,'Valor Apurado Estadual - IBS',rs(v('gIBS/gIBSUFTot/vIBSUF',tt)));
+  cp(0,471,'Valor Total Apurado - IBS',rs(vi));cp(1,471,'Alíquota - CBS',pc(v('fed/pCBS',b)));cp(2,471,'Alíquota Efetiva - CBS',pc(v('fed/pAliqEfetCBS',b)));cp(3,471,'Valor Total Apurado - CBS',rs(vc));
+  secao(490.5,'VALOR TOTAL DA NFS-e');cp(1,490.5,'VALOR DA OPERAÇÃO / SERVIÇO',rs(v('vServPrest/vServ',val)));cp(2,490.5,'Desconto Incondicionado',rs(v('vDescCondIncond/vDescIncond',val)));cp(3,490.5,'Desconto Condicionado',rs(v('vDescCondIncond/vDescCond',val)));
+  cz(442,508,144.5,20);cp(0,509.5,'Total das Retenções (ISSQN / Federais)',rs(v('valores/vTotalRet',inf)));cp(1,509.5,'VALOR LÍQUIDO DA NFS-e',rs(v('valores/vLiq',inf)));cp(2,509.5,'Total do IBS/CBS',rs(soma(vi,vc)));cp(3,509.5,'VALOR LÍQUIDO DA NFS-e + IBS/CBS',rs(v('vTotNF',tt)));
+  li(528.5);t(C[0],529.5,'INFORMAÇÕES COMPLEMENTARES',{b:1,w:300});
+  const ap=no('totTrib/vTotTrib',tr),ic=v('infoCompl/xInfComp',sv);
+  const obs=(ic?'Inf. Cont.: '+ic+'\n':'')+(ap?'Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012: Federais: '+rs(v('vTotTribFed',ap))+'; Estaduais: '+rs(v('vTotTribEst',ap))+'; Municipais: '+rs(v('vTotTribMun',ap))+';':'');
+  t(C[0],541.5,obs,{w:572,n:28});
+  // rodapé e moldura
+  doc.setLineWidth(1);doc.rect(9,796,577.5,20);doc.line(153,796,153,816);doc.line(298,796,298,816);
+  t(13,797,'DATA CIENTIFICAÇÃO:',{b:1,s:6});t(157,797,'IDENTIFICAÇÃO E ASSINATURA',{b:1,s:6});t(302,797,'N° NFS-e / CHAVE NFS-e',{b:1,s:6});t(302,803.8,v('nNFSe',inf)+' / '+chave,{w:280});
+  doc.rect(5,5,585,832);
+  const aviso=(y,s)=>t(297.6,y,s,{b:1,s:26,al:'center',w:560,cor:[200,30,30]});
+  if(cancelada)aviso(640,'CANCELADA');
+  if(v('tpAmb',dps)==='2')aviso(690,'NFS-e SEM VALIDADE JURÍDICA');
+  return doc;
+}
+// Cancelar também não tem volta: motivo escolhido na hora e confirmação
+function nfsePedirCancelar(id){
+  if(nfseOcupado)return;
+  const e=nfseServ.emissoes.find(x=>x.id===id),nome=nfseModelo.tomadores.find(t=>t.id===e.tomador)?.nome||'',teste=nfseServ.ambiente===2;
+  const op=(v,t,d)=>'<label style="display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font-size:14px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)"><input type="radio" name="nfse-motivo" value="'+v+'" onchange="document.getElementById(\'nfse-ov-sim\').disabled=false" style="width:auto;margin-top:3px"><span><b>'+t+'</b><br><span style="font-size:12px;color:var(--text3)">'+d+'</span></span></label>';
+  const ov=document.createElement('div');ov.id='nfse-ov';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9990;display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="nfse-ov-t" style="background:#fff;border-radius:16px;padding:18px;width:100%;max-width:480px;max-height:90vh;overflow:auto">'
+    +'<div id="nfse-ov-t" style="font-size:17px;font-weight:800;margin-bottom:8px">Cancelar a nota '+(teste?'de TESTE ':'')+escLoc(e.numero_nfse||'')+'?</div>'
+    +'<p style="font-size:13px;margin:0 0 12px;overflow-wrap:anywhere">'+escLoc(nome)+'<br>Emitida em '+nfseBr(nfseDia(e.criado_em))+'. Dá para cancelar por aqui até '+nfseBr(e.cancelar_ate)+'.</p>'
+    +'<div style="font-size:13px;font-weight:700;margin-bottom:6px">Qual é o motivo?</div>'
+    +op('duplicada','Nota em duplicidade','A mesma prestação de serviço já tem outra nota.')+op('nao_prestado','Serviço não prestado','Guarde por 5 anos a declaração do cliente de que o serviço não foi feito.')
+    +'<p style="font-size:12px;color:var(--text3);margin:4px 0 8px">No DF só esses dois motivos permitem cancelar. Se o erro for outro, fale com o contador antes.</p>'
+    +'<p style="font-size:13px;color:#991B1B;margin:0 0 12px">O cancelamento não pode ser desfeito.</p>'
+    +'<div style="display:flex;gap:8px"><button class="btn btn-outline" style="flex:1" id="nfse-ov-nao" onclick="nfseFecharResumo()">Voltar</button><button class="btn btn-primary" style="flex:1;background:#B91C1C;border-color:#B91C1C" id="nfse-ov-sim" disabled onclick="nfseCancelar('+Number(id)+')">Cancelar nota</button></div></div>';
+  document.getElementById('nfse-ov')?.remove();document.body.appendChild(ov);
+}
+async function nfseCancelar(id){
+  const motivo=document.querySelector('input[name="nfse-motivo"]:checked')?.value;
+  if(nfseOcupado||!motivo)return;
+  nfseOcupado=true;
+  const b=document.getElementById('nfse-ov-sim');b.disabled=true;b.textContent='Cancelando...';document.getElementById('nfse-ov-nao').disabled=true;
+  let msg;
+  try{
+    const d=await nfseFn('cancelar',{id,motivo});
+    msg=d.ok?'✓ Nota cancelada.':'A nota não foi cancelada.';nfseFalha[id]=d.ok?'':d.erro;if(d.emissao)nfseTrazer(d.emissao);
+  }catch(e){
+    msg='A internet falhou no meio. Veja a situação da nota antes de tentar de novo.';
+    try{nfseServ=await nfseFn('situacao');}catch(_){nfseServ=null;}
+  }
+  nfseOcupado=false;nfseFecharResumo();renderNfse();toast(msg);
+}
+const NFSE_LOGO_B64='iVBORw0KGgoAAAANSUhEUgAAAhwAAABrCAMAAAALmKseAAAAkFBMVEXy8vLq6+zn7erl5+zi4+bc5+H2wijb3ODP39fC2czT1du81sjLztjDxs+6ys+gyLK7v8q0t8PlvDC1sZXFo0ilqrudo6mVmqySwKeRwKaNmryNk6d6tJVmqoVdn2pGmWtQk3Uyj1yHjJ9+hJt2fZVdh5UyimEyh2Iyh2Exf2dYaJw6UZUwZ3kzS5AoQYwjPaNhIH1TAAATOklEQVR4nO2da3ebuhKGbYccEtksQ1eA2jiXAqtNnXjv///vDrrfRiAw4OyW90trg4XDPB5ppNGwWi1atGjR36LN43Z/ODHt99uHW3+hRZGfdtN+i4f96fnV0vNhez/tdf9W3Z9ef2h6eXr69j9L/zh0uXwIXf7992y0/vhstN6tg+ubPhwAMCQgiwcZXd9BA71YeHzAaHzouhhwHPqSgbUHv+i2hQzGx3Yzww37i+S03pMBxxmE48PUUWt9P4SNHy/A9+xGA+ttv+Axnh7dJjLoqH0chwlH7y6Fyv6aXmgQPLZz3bo/X6cWEz0NgSNTW98MY+PHo/Et975oYC10jKWXFhO9auOOJy84Lt/V1lv8Ug84Nt5ug2oZmI6kVhvpruPiA8fn+HA89GTj1RntLOqndiN96+pXLDh+jw7H/VtPNl5PM9/DP1btRnpR4fjmE8n+GBuOvn1Ko+e5b+Kfqg4rPXW4DhOOz9HhOPVm4/V17pv4p6rDSrrrsEcdF9NxjA3HfgAbCxwjqctMmuuwAxYDjt9jw/EwhI0FjpHUZSbNddgdiw7H54+R4BCraEM6lQWOsdRpJ811fDPn0C8mG6PAIaz7OIiNBY6R1Gko3XWYdFxMNkaBQ8SiTsfxdtg/Nn3P/ePj/mCfNP9t/DPVbamnNjouJhtjwPHKexWX4zjpM+Sb7eFtgWMCdZvKXLyvQTguv3/4wnH63iEx/X2AvQawor/ZKv5jmecYSR4/ZHPtXnUeDI7L509+djcc5qqaW+Dc6Jtj6eRBoLTMkI4kDzherbyfp1qD4/L5S549Ihxwr+L++D3DY1lbGUkecFiuA3uPp/qMp8Qul8/P39rJI8Kxh9hotfzDqR2fRb3kA4ftOqQPsU4eEQ4wVulIJH48neAkw0X95QOHEc7OBgc05FgGmzPKdhOQPZ2uY1I4IMexuIUZZZkO3EngdB1TwgGuqyw5gDPKMt0rmDDuch1TwgEGK8tgc0bZtgOTgl2uY3Y4Fs8xo2zbwQnpQDh7EziWMceMAuB4gCzqcB2zw7FEKzMKgGP1DJkUdh2zw9E1z7FoREFwbCGTwq5jfjiWhZP5ZNvuwbGJEXQdU8KxAeFYhqTzCbQdGM2CruPbhHCAk2ALHTMKtp2/65gSDteOlYWOmQTbDqzZAbqOKeFwJgkeljoLswi23cbbdUwJx94Fx+vzMlE6hxy2A10HtHQ/JRz3TjiaoGUJaaeXw3bermNKOJyDDtq3LHhMLZftfF3HpHC4+xWKx9K5TCuX7Xxdx6RwbLqqL5yWwGVKOW0HFxm0XMekcHhso35eKsRNJ6ftYNdhhbPTwtHpOl7x5jffwcdu+hq6f5bctvNzHdPC4VmBoROPXVrJzTbnY3rX6x79tWqxnZfrmBgO3232bZFteLTr657Tvjfq9qrr2nUor2s0wRVbbAcXmP12NRwdetYGEd4VwVzeI4KL6/5zOcLnU+V5rnRAYZ5H/W+t1poQbijOhvRuXwoOL9cxPhx6Cz2qMEBD09CBBtZHi8EbQ1Rr8QrVdTLw/vLWhJqGouafYFArrkM3gAPM6zDC2QngMDbJb73psIsXp1B5TCm388BmlD1PKxxh3AlO05jqOeLmddj1GbAV16EbwAGnhL1MDccPwwP40/F60j9ataKBhx6ukSn5kYv73QZHcyzvusmGWdd5PWTI88XggG37NDUc5oi1Bx1vymfvWrqULjoav1HXJe9YRoZjoL4YHB6uYw44Vg896tSKrsVi43w+Ho+V8a75eBimhoZUErHAAZkGTETXXMcscKw2PQrH8W34GgWXoxx9xlpvA487Gs8RyJGBAQdSDWHCgdB6ZaoNDmRYNVDfWKsvwFZCcjkNjgD6CoPUYRpwD8vL7HA0cbW/86B0HDU09N4jVPEAYxZs8cZ1FPSVAsc6KfBwpEjo/c9FFIKNg9IK/7c03YxhVslTVNDzuTGjrJYNsBfFDm6lUZDh6xWRCkdSkhauCr25OkxzD1rvaX44Vhu4BpSrZ4nVrsMODWIZxnxAV8PmW1ecCQlHWHEYStKoBkckXhRrozUYjpS3Rd8PCv75TDkowiYLDnG9VMCxLowPXaUu03S5jtngwKU3fOl4XN0pMSw46NzJE6COhZivufkVmY8QcITYcM0veVewQyFq4tICIeLJgypt/llHlWkaBxwRdQsopY0HzefKuGEOJdhZRGXcGDxImg/voFZWO4wAotdjcGA20oB+v6tmZqi6THPfsXQ/Ixz+z2t62yidimPIGclOB4CHmi9nVuRwYF8S0xMy/utXxxzMX2CENNeB576YIuUjhT4XVuhM8RZi3ruZAXHzZWjnsS45HKn61oB5NkOdpunI+pkVjiaq9fMez/+0mp5I8gN4YGo+bGVmTQJHLEHApiH2gKKVzAgelAnSXPmIbu1IDHEMVew0A46E9j7sO5ALBvK7RALjK9Rpmo6snyngaM3Q8OpcfspOw32LxHIc4FvYXU7oLDqHo1CMnrDfOQRHYjh1BxylZsCCdx+m+IDCgEP9MiX9fyKbWHtE2J3q/t22u44J4OiqMXvfPTT99bujU8FKBUC2Uditxd45lXCo5kHsh67DEcRpToYAJhzqS/4RPI2eIcdJWGGS5SIUMk9QXzJ+8D9cDdbuP91T3XC0u44J4Pi+6tKmK7B9f/9sC1Sp5KDV7leUEUVz2xkcOgfMOOqbQSY8hA8cNCBhUaftgZCIPCA4tPMZHGWtyf2ne6obDnjpnrsO6wGCV8Px4pX31/qY2Z/v7787HYey9GKfJe58hh2EJxw4zi3TCKHUE47VjpizCK3GVzRQLZIdQoU3HPX8cLQu3Q+AY//YKt9v3oLHe6OLa6wpJfsV65C48zQmAOBYM7+NtFNj8j9gzKG+VNvBIPFxTW6cVNEuBx5zQHBUo0zTS/nA0Zb1MwCO0TYUOPHAcNB+RQtVwvR8Psby9c496NCG/eUKHnPk6r9kCMFY7AEH9TcxPUmNfzMxuHQMSOExx/XxqyIv27Wsv90SDleK6U8Mx2+rv2Cx61mSIOCwRiaK+Zo7HsloRZyZMjeB1B4IiWP+cGD8cqPxleoF4G6FRyhYazYsMa97rbxsBw8dvt0eDviZswSOd3PyU4wwLoIO9ySpOspsXAe76ZFcxsdTIHz2lE1P5OK3XvaCg72MteQz6UgCR7SSyFYSdgrSm7hafrZzu44bwwEuuRA2yKBDGXLIAYZcTfnwgYPcembs5keck7sfVuqSB127SfmsVOoZrbAffkZ9EA6bC9krFMwzkdUSCI5AfIVIBDSZ0sQIlPjZzp31c2s4oIeyUDg+9e7CzkBX1AoHthNfWyHxCNph82fyaJUmMf2J5zsUl7W5sgHDsW6a2qEo5z93sqiHg52kYImmKcLrvI5uhYYzMYrS5vrK2gppIkqKEVbePG3nXH+7PRw2HRIOedKujY0OOJD0BKFYhhXWD8lLHLnwVdI0NFbeYDh2vKkyNBvHh9mqbBXFrLuygtOILRFXIRKrsnItt+x3FyF52s65dP8F4LCeWQ3BEfWDI89V6ybK1oQoLeoyT5SoIMyquiJ+BKWN10iR+XG8NUF9GbLDCM+mFlmkpLk3jddFnhBLR027eRqIjRFGK42CpoEqj9f4lFB5r6Eri0eIW3xt53IdXwAOK8eUwvFbS9XoCcciLF/buVzHV4DDqOPxU8BxkafcLXD0l7ftHGXCvgQcBwcc6sxnayr6sr0alLftHOtvXwKOvQccSr+Cs9A1jZJw+QfK33aw6/gScBiDDmhAqkx0OHcyLTLkbzvYdVi6vedwwMG2VJuZ6Ivc6mE7eP3tS8Nh9BdhFC09SA/1sZ2X67gFHCdPOP5TSuXcRQ8FaMCHXOpjOy/XcftQVllbuSZExRl/eZYMC2TC6+egBm1xxAs07XQEsT89vWxnjT4nhWP7/OxX7sss4SFXZYenUQZiKntIG2Msjw6CI61zRw47k8ia91Ev2/lk/Y0GB6lf/Obz2C4zH92Rz9FHZBGszPNSLrD1EV9Dv0ZtcIQOf4bqcp235nQo60Td6mc7cOl+IjjYKLO7zLlVoeGnzAQb2gE3UOSkYwgG9StB1f779ZEbjoZceNtB06kgfO22v7pgu/h81M92Hq5jNDiEPzi1fwCoz+CZQ+pWdO2uj/X1FRHccDirPkRkQS/OW//qHlvwe9qu23WMD0c7HlDtjne/7HO3UtcGoxk1AI6x1dN28PrbJHBoIcjz1rFhYW+jQfoVvm9lWL8yUTGUkb7DV4UDXrqfBA7T4iebj40r//z9F58rHxavZNCoDWdr1EXKemySQhGkVU1mJISfQSRXI1QSOtZRhpM0Upa2sY6zsi6z2Hbu6xgnhYnMEQWOAKd5lGxzXJrj3DNcey7EHUmDCcpEvY/mxEomm5DvSJrNxfXUrJAdrt1Q5jTs3uFEkDJTp4b62q7TdUwGB/Yfh6388MP25Nz39os7joELrrj4gulzRI6V2KGGSEyjbWlmCeDKb5una7GQWL40v1jI96sVoi4MMppI2ftMiFyaJKDlWgucbPEdZatKPpk8HZd6EC9yiW1v2x1uCAfV26mR8yjtV5Ql2LZrpHi55Rxb7+O5pEp/G9f5iUhOJx2ONDee7lejyaPsjuJphECFAyNVJAjFGbEs2R4bkcTRWp++JSnLiByhgY6AA5MaI5ybSuiIcLWyEpdzCAgcIc8rRBXJKSUJrtRvNV+j+b5lmuDLsfBJwIGZIkmsKUkorOhevUqN3Xvbrmv9bXo4PPTdL5GncvY9dJ5DSQbkm+rxETK/1dz4rC7EnrSYnhbReyvgiMS+NaKdeBnXekjZUFWJJPaENcprPNBf/bqQ7yibErI6o0G32HCHFIDZezsBI4cjrPQiDUj+4cJn9rcdXDD/S8Fx0iqQOgO7YwtAId3FzEcYje14wm4ianYIVy1La7B9atx85nykUnQh05OQE+FJ+KU4HHIbG7KrPiTCS8idEYS8kp3IexhxlMOROybD1I1R/W3X4TqmiVZ66W2jlX1y0aGcA1V4ocXc2J2KZS8QCOcg7V4xA66lVXiRBfXioZITrvRFtAVxJKW/XQaHmslemttzeQER9TvQEzmj/BqIX5rBEbrS05HSrwywXbvrmGKeo6fwBZQ9TE23AaVw3Kn1BsHl2zAVo8BMsSS9rVoBDL43ku+b5ObL9fkSbQ+tFqqqCDAnwo7HShPMiRjdCv0fMvZhmTu/ucdg/yZASblgl5BQSHxmgO3aXcft4aBlarWc0Q/rRtwdtbLojoEJKbiBTSRLZdR0EKobg/8Oc7lHkhysXJujV8bG1p3efrIScKT6EbQy4WCNaE5qp5cQwjLgyKxpvp22a4ZoiO1al+7HXlsZyMbqTt/i9nFU7sVdaqYbO8clGf1p6hay4MDwhKLHcVX90p2F5kYSJxy5fsQJh9Yc6oTDmmLDEJZZgkOhq+BoXbofd1V2MBtaMUk2sDhXJJ34DOyMdM6GhLT3qJWCSggZFlrx363oAobAkSrtBysVjlg5sl5NAweO1K0CeINsB1e9HhmOQa5DLYxv0eFWy2QIvZm5UTzShIOORAs+DFGKSaomSNXoUTMPsocAuVUEDri0RGKnTlB0jzlSPZANRP2Aq+FomwkbMRPMv2Yx17OWHORNx8U9jcoK+KTmnJW5wIFDjEBYmB9MdZuri71rbTwS2MEDgyOysQHhCNT8olyPqLEMOIzClpH11bEG2s7dsTyop12ZJuhblJa7DTMzqO05TX5s8FmtyDKeAUfzw01jdUaCl/1Rp+HVaY9ETyMqLfpyUVvULNcDwqFOXCCrJJUFB673ovzZiTohci0cGxcdz9pp1z8dssfDNKCcwmMXF+fzGXhWZMRNiLg5C/MHbC6NlnVRiHfEwULuocdKxLxoVOs9zs5azeHdTmqVUl/L6YtEI4KZO6yMiBrLgAM3q1xQOBL8WfEZOyz1s52DjlfdQODgpNdTgjd7T+9xeAA/3+o8nHtYSrLqgMhzC8SseV1GAU7vTq0bj0VCTv7jFwdpzY1diFBK2sELqnFAZ1B0T0FWRMhIN6JLXxwOPGteJSFOIIoz/vXqYofYiCTRWghXQVIpaytOOGgpD7zkFmXUp2UB/qwKhzWj9QLfLkub78B0x6tpIWCF/wA216Jt99ijLRM5cj3My/340LUSO/KT5BomVJyWun8xKyYPyo+Rbmkt85Zj46LKhAZxAPJJCEo0Sx1GJBrUYhTlOQv24NKEQ202lLVFqlD9u5p+Xe0VfBJ6mZoftZYY9gp9+PGkuZiXjpw/x5W2hxb/8XzoeKL9XXq2w9q0LQ2IJFDgW5Uqrp/Np1c05cHKuMmVjkc5uKYPQGlcEX1N55rK1BhHkIvS1XWWMqJEM4gVvxVZGXHFUNTrFobk+SuVqIrcCodotiS3Aj9oofl71/i62tfiJUAneiz8PW/f97niYCPbAzBnejps/Rrdpccz0/EY+eSHhcADj0LzuUpeQnWGVBZCZyNrhGxoiMzHL4WOzUtBv6c0qc2sXdf+j2jz+LgX2k4F89jKb59zuOiLClmDz0WLhKJq3MrCc+j/dW3tIlzIENkAAAAASUVORK5CYII=';
 const nfseEstiloCopiar=ok=>'flex-shrink:0;min-width:92px;min-height:40px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid '+(ok?'#1a7f3c':'var(--orange)')+';background:'+(ok?'#1a7f3c':'transparent')+';color:'+(ok?'#fff':'#C2410C');
 async function nfseCopiar(i){
   try{await navigator.clipboard.writeText(nfseCampos[i]);}
