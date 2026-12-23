@@ -631,7 +631,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-z</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-za</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -3251,7 +3251,7 @@ const sbGet=(t,q)=>sb('GET',t,null,q);
 const sbGetAll=async(t,q)=>{let out=[],off=0;for(let i=0;i<20;i++){const r=await sbGet(t,q+'&limit=1000&offset='+off);if(!r)return out.length?out:r;out=out.concat(r);if(r.length<1000)break;off+=1000;}return out;};
 const sbPost=(t,b)=>sb('POST',t,b);
 const sbPatch=(t,q,b)=>sb('PATCH',t,b,q);
-const sbDel=(t,q)=>sb('DELETE',t,null,q);
+const sbDel=async(t,q)=>{if(!podeAlterar())throw new Error(MSG_SO_ADMIN);return sb('DELETE',t,null,q);};
 const sbUps=async(t,b)=>{const r=await sbFetch(`${SB_URL}/${t}`,{method:'POST',headers:{...HDR,'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(b)});if(!r.ok){const e=await r.text();throw new Error(e);}const tx=await r.text();return tx?JSON.parse(tx):null;};
 
 // ── Sincronização dos dados de diaristas/mensalistas (antes ficavam só no navegador) ──
@@ -5082,9 +5082,7 @@ function registrarCompraLaranja(){
   document.getElementById('lar-obs').value='';
   {const _nf=document.getElementById('lar-nf');if(_nf)_nf.value='';}
   ['lar-qtd-nota','lar-qtd-galpao'].forEach(i=>{const e=document.getElementById(i);if(e)e.value='';});const _cf=document.getElementById('lar-conferido');if(_cf)_cf.checked=false;
-  larPagamentoSel='pago';
-  document.getElementById('lar-btn-pago').classList.add('active');
-  document.getElementById('lar-btn-npago').classList.remove('active');
+  setLarPagamento(podeAlterar()?'pago':'nao_pago');
   const prev=document.getElementById('lar-total-preview');if(prev)prev.style.display='none';
   toast('✓ Compra registrada!');
   renderLaranjas();
@@ -9792,7 +9790,7 @@ function prodSaborAdd(){
   if(!id)return;
   prodSaborFechar();
   if(id===_prodSaborAtual)return;
-  salvarCustos(); // guarda o que já foi digitado no sabor que estava aberto
+  if(podeAlterar())salvarCustos(); // guarda o que já foi digitado no sabor que estava aberto
   setProdSabor(id);
 }
 function _renderProdSaborExcluir(){
@@ -10648,9 +10646,49 @@ function verificarSenhaGerente(){
   }
 }
 
+// ── TRAVA DA GERENTE: só o administrador edita, exclui e mexe em pagamento ──
+// A gerente consulta, cria registros novos e marca a entrega (entregue, não entregue, foto) e a conferência de compra.
+// O banco também segura (gatilhos trava_gerente_*, em banco/trava-gerente.sql).
+// Função nova que apaga, edita ou mexe em pagamento entra nesta lista: o botão some e a função não roda para a gerente.
+const MSG_SO_ADMIN='🔒 Só o administrador pode fazer isso.';
+const FUNCOES_SO_ADMIN=[
+  // excluir
+  'delCompraLaranja','delFornecedor','delPedidoRota','delPedido','delPedidoUniversal','delCusto','delColaborador',
+  'delClienteCobranca','delDataMes','limparDatasMes','delAcompanhamento','emExcluir','custoDelExtra','delPedidoFin','removerSabor','eanSbDel',
+  'delCliente','delEcLocal','deletarRascunhoOrc','deletarNota','limparNotasFeitas','semExcluir','deletarCompraCartao','deletarBoleto',
+  'excluirMensalista','deletarDiarista','deletarAdiantamento','fmDel',
+  // editar
+  'abrirModalEdit','abrirModalEditHist','salvarEdicaoPedido','abrirTrocarLocal','salvarTrocarLocal','abrirModalCliente','salvarEdicaoCliente',
+  'abrirEditarCompraLaranja','salvarEditarCompraLaranja','editarCC','salvarEdicaoCC','editarBoleto','salvarEdicaoBoleto',
+  'semEditarValor','semAlternar','salvarCustos','fmAplicar','fmAdd','fmSet','custoAddExtra','registrarAjuste','salvarMinimos',
+  'editarClienteCobranca','salvarEdicaoCobranca',
+  // pagamento e cobrança (Xavier, 22/12/2026: a gerente não tem autonomia em nada de pagamento)
+  'marcarPago','marcarPagoHistorico','togglePagoFin','quitarDebitoAlerta','togglePagoLaranja','abrirPagamentoParcialLaranja','toggleBoleto',
+  'toggleParcelaCC','semPagar','togglePagoSemana','salvarPagamentoSemana','finMarcarCobrados','finDesmarcarCobrado','toggleCobradoData',
+  'toggleAcompCobrado','abrirCobrancaAuto','abrirCobrancaLote','executarCobranca','loteExecutar','emitirNFe','emitirNFeCliente','gerarBoletoBB',
+  'bbNovoBoletoForm','bbNovoBoletoGerar','bbCancelarPedirConfirmacao','bbCancelar','bbCobrarEmail','juntarAbrir','juntarExecutar','concConfirmar',
+  'divBoletoPago','divCancelarDuplicado','divDesmarcarPedidos','divMarcarPedidos','cobWhatsapp','cobEnviarGerados','cobEnviarSoNotas',
+  'grupoEnviar','salvarBlingConfig','lembMudarModo','lembEnviarExemplo','baixaConsultarBB','residualSalvar','residualLimpar','taxaSalvar',
+  'taxaLimpar','nfeVincularBling'];
+function podeAlterar(){return perfilAtual!=='gerente';}
+(function(){
+  FUNCOES_SO_ADMIN.forEach(n=>{
+    const f=window[n];
+    window[n]=function(){if(!podeAlterar()){toast(MSG_SO_ADMIN);return;}return f.apply(this,arguments);};
+  });
+  const st=document.createElement('style');
+  st.textContent=FUNCOES_SO_ADMIN.map(n=>'body.so-consulta [onclick*="'+n+'("]').join(',')+'{display:none!important}'
+    +'body.so-consulta .custo-card input,body.so-consulta .fm-card input,body.so-consulta .fm-card select{pointer-events:none;background:var(--bg2)}'
+    +'body.so-consulta [onchange*="toggleBoleto("],body.so-consulta [onchange*="toggleParcelaCC("]{pointer-events:none;opacity:.5}'
+    +'body.so-consulta #lar-btn-pago,body.so-consulta #dash-alerta-cobranca{display:none!important}';
+  document.head.appendChild(st);
+})();
+
 const ABAS_GERENTE_TABS=['dash','pedido','dia','rota','entradas','producao','clientes','orcamento','notas','compras'];
 
 function aplicarPerfil(perfil){
+  document.body.classList.toggle('so-consulta',perfil==='gerente');
+  setLarPagamento(perfil==='gerente'?'nao_pago':'pago');
   // Restaurar todas as abas primeiro
   document.querySelectorAll('.sidebar-item,.mobile-tab,.sidebar-section-lbl').forEach(el=>el.style.display='');
   if(perfil==='gerente'){
@@ -14396,6 +14434,7 @@ function colarExistente(cli,dataKey,local){
 }
 // Pedido do mesmo cliente, mesma data e mesmo local, ainda não entregue: novos itens são SOMADOS a ele (mesmo lançados em horários diferentes)
 function pedidoMesclavel(cli,dataKey,local,todoBrinde){
+  if(!podeAlterar())return null; // somar itens é editar pedido salvo: para a gerente vira pedido novo
   if(todoBrinde)return null;
   const ex=colarExistente(cli,dataKey,local);
   if(!ex||ex.entregue||ex.pago||ex.brinde||ex.parceria||ex.troca)return null;
@@ -14433,7 +14472,7 @@ function colarStatus(l,dataKey){
   if(semPreco.length)return {tipo:'erro',txt:'⚠ Sem preço cadastrado para '+semPreco.map(i=>(TL[i.tam]||i.tam)+((i.sabor&&i.sabor!=='laranja')?' '+(SL[i.sabor]||i.sabor):'')).join(', ')};
   const loc=l.local==='__principal__'?'':l.local;
   const ex=colarExistente(l.cli,dataKey,loc);
-  if(ex){const mesc=pedidoMesclavel(l.cli,dataKey,loc,l.itens.length>0&&l.itens.every(x=>x.brinde));return {tipo:'dup',txt:(mesc?'↪ Já existe pedido deste cliente nesta data ('+ex.itens.map(i=>itemLabel(i)+'×'+i.qtd).join(', ')+'). Estes itens serão SOMADOS a ele.':'⚠ Já existe pedido deste cliente nesta data ('+ex.itens.map(i=>itemLabel(i)+'×'+i.qtd).join(', ')+') que já foi entregue/pago. Será criado outro.')};}
+  if(ex){const mesc=pedidoMesclavel(l.cli,dataKey,loc,l.itens.length>0&&l.itens.every(x=>x.brinde));return {tipo:'dup',txt:(mesc?'↪ Já existe pedido deste cliente nesta data ('+ex.itens.map(i=>itemLabel(i)+'×'+i.qtd).join(', ')+'). Estes itens serão SOMADOS a ele.':'⚠ Já existe pedido deste cliente nesta data ('+ex.itens.map(i=>itemLabel(i)+'×'+i.qtd).join(', ')+')'+(podeAlterar()?' que já foi entregue/pago':'')+'. Será criado outro.')};}
   return {tipo:'ok'};
 }
 function colarRender(){
