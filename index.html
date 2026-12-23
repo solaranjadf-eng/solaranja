@@ -634,7 +634,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-g</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-h</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -709,6 +709,10 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <button class="sidebar-item" onclick="setTab('mensagens')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
       <span>Mensagens</span>
+    </button>
+    <button class="sidebar-item" onclick="setTab('nfse')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>
+      <span>Nota Caixas</span>
     </button>
     <button class="sidebar-item" onclick="setTab('orcamento')">
       <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
@@ -820,6 +824,10 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <button class="mobile-tab" onclick="setTab('mensagens')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
       Mensagens
+    </button>
+    <button class="mobile-tab" onclick="setTab('nfse')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>
+      Nota Caixas
     </button>
   </div>
 </div>
@@ -2351,6 +2359,11 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
   <div id="msg-suco"></div>
 </main>
 
+<!-- NOTA CAIXAS: as NFS-e mensais da higienização, para copiar no Emissor Nacional -->
+<main class="page" id="page-nfse">
+  <div id="nfse-caixas"></div>
+</main>
+
 <!-- CLIENTES -->
 <main class="page" id="page-clientes">
   <div id="cli-alerta-parou"></div>
@@ -3818,7 +3831,7 @@ async function sincronizar(){
 function mapPedido(p){return{id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,tel:p.tel||'',hora:p.hora,obs:p.obs,itens:p.itens||[],itensTroca:p.itens_troca||[],total:p.total,precos:p.precos||{},entregue:p.entregue||false,horaEntrega:p.hora_entrega,data:p.data,pago:p.pago||false,pagoAuto:!!p.pago_auto,foto:p.foto||null,numeroPedido:p.numero_pedido||null,troca:p.troca||false,parceria:p.parceria||false,brinde:p.brinde||false,propaganda:p.propaganda||false,perda:p.perda||false,localEntrega:p.local_entrega||''};}
 
 // ── TABS ───────────────────────────────────────────────────────────────────
-const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','mensagens':'Mensagens','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
+const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','mensagens':'Mensagens','nfse':'Nota Caixas','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
 
 function setTab(t){
   if(perfilAtual==='entregador')t='rota';
@@ -3861,6 +3874,7 @@ function setTab(t){
   if(t==='ranking'){renderRanking();renderSaboresLista();renderBlingConfigTabela();}
   if(t==='clientes') renderClientes();
   if(t==='mensagens') renderMsgSuco();
+  if(t==='nfse') nfseAbrir();
 }
 
 // ── DASHBOARD ──────────────────────────────────────────────────────────────
@@ -10736,7 +10750,9 @@ const FUNCOES_SO_ADMIN=[
   // aviso de cliente que parou de pedir
   'parouDispensar',
   // dia e hora da mensagem da Kélita
-  'msgSucoEditar','msgSucoDia','msgSucoSalvar','msgSucoLigar','msgSucoRemover'];
+  'msgSucoEditar','msgSucoDia','msgSucoSalvar','msgSucoLigar','msgSucoRemover',
+  // notas mensais da higienização de caixas
+  'nfseAbrir','nfseMarcar'];
 function podeAlterar(){return perfilAtual!=='gerente';}
 (function(){
   FUNCOES_SO_ADMIN.forEach(n=>{
@@ -12488,6 +12504,94 @@ async function msgSucoLigar(id){
 }
 async function msgSucoRemover(id){
   if(await msgSucoGravar(a=>{delete a[id];},'Cliente tirado da lista.')&&msgSucoEd.id===String(id))msgSucoLimpar();
+}
+
+// ── Aba Nota Caixas: NFS-e mensais da higienização, para copiar no Emissor Nacional ──
+// O portal não aceita formulário preenchido por link. Aqui só mostra e copia: quem emite é a pessoa, no portal.
+// O repositório é público, então os dados das notas ficam no banco, nunca aqui.
+// app_kv nfse_modelo: {tomadores:[{id,apelido,nome,campos}],passos:[{titulo,campos}],conferir:[campo]}
+//   campo = {n:nome, v:valor, c:1 se é para copiar, obs}; {competencia:1} e {tomador:1} são trocados na hora
+// app_kv nfse_emitidas: {'AAAA-MM':{tomadorId:'data em que marcou'}}
+const NFSE_PORTAL='https://www.nfse.gov.br/EmissorNacional';
+let nfseModelo=null,nfseEmitidas={},nfseErro='',nfseSel='',nfseData='',nfseCopiados=new Set(),nfseCampos=[],nfseGravando=false;
+async function nfseLer(chave){
+  const r=await sbGet('app_kv','?chave=eq.'+chave+'&select=valor');
+  if(!r)throw new Error('sem resposta do banco');
+  return r[0]&&r[0].valor||null;
+}
+async function nfseAbrir(){
+  if(!nfseData)nfseData=parouHoje();
+  renderNfse();
+  try{
+    const [m,e]=await Promise.all([nfseLer('nfse_modelo'),nfseLer('nfse_emitidas')]);
+    nfseErro=m?'':'Os dados das notas ainda não foram cadastrados.';
+    nfseModelo=m;nfseEmitidas=e||{};
+    if(m&&!m.tomadores.some(t=>t.id===nfseSel))nfseSel=(m.tomadores.find(t=>!nfseFeita(t.id))||m.tomadores[0]).id;
+  }catch(e){if(!nfseModelo)nfseErro='Não consegui carregar. Verifique a internet e abra a aba de novo.';console.warn('[nota caixas]',e);}
+  renderNfse();
+}
+const nfseFeita=id=>(nfseEmitidas[nfseData.slice(0,7)]||{})[id]||'';
+const nfseBr=d=>String(d).slice(0,10).split('-').reverse().join('/');
+function renderNfse(){
+  const el=document.getElementById('nfse-caixas');if(!el)return;
+  if(!nfseModelo){el.innerHTML='<div class="card"><p style="font-size:13px;color:var(--text3);margin:0">'+(nfseErro||'Carregando...')+'</p></div>';return;}
+  const m=nfseModelo,tom=m.tomadores.find(t=>t.id===nfseSel),feita=nfseFeita(tom.id),mes=nfseBr(nfseData).slice(3);
+  nfseCampos=[];
+  const linha=(c,troca)=>{
+    const i=nfseCampos.push(c.v)-1,ok=nfseCopiados.has(i);
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--border);padding:8px 0">'
+      +'<div style="min-width:0;flex:1"><div style="font-size:12px;color:var(--text3)">'+escLoc(c.n)+'</div>'
+      +'<div style="overflow-wrap:anywhere;line-height:1.45;'+(String(c.v).length>120?'font-size:12.5px':'font-weight:600;font-size:14px')+';color:'+(troca?'#C2410C':'var(--text)')+'">'+escLoc(c.v)+'</div>'
+      +(c.obs?'<div style="font-size:12px;color:#9A3412">'+escLoc(c.obs)+'</div>':'')+'</div>'
+      +(c.c?'<button type="button" id="nfse-cp-'+i+'" aria-label="Copiar '+escLoc(c.n)+'" onclick="nfseCopiar('+i+')" style="'+nfseEstiloCopiar(ok)+'">'+(ok?'✓ Copiado':'Copiar')+'</button>':'')+'</div>';
+  };
+  const passo=p=>'<div class="card"><div class="card-title">'+escLoc(p.titulo)+'</div>'
+    +p.campos.map(c=>c.competencia?linha({n:'Data de competência',v:nfseBr(nfseData),c:1},true)
+      :c.tomador?tom.campos.map(x=>linha(x,true)).join(''):linha(c)).join('')+'</div>';
+  const topo='<div class="card"><div class="card-title">Notas da higienização de caixas</div>'
+    +'<div class="form-group"><label for="nfse-data">Data do serviço (competência)</label><input type="date" id="nfse-data" value="'+escLoc(nfseData)+'" onchange="nfseMudarData(this.value)" style="max-width:180px"></div>'
+    +'<div style="display:flex;flex-wrap:wrap;gap:8px">'+m.tomadores.map((t,k)=>{
+      const on=t.id===tom.id,f=nfseFeita(t.id);
+      return '<button type="button" aria-pressed="'+on+'" onclick="nfseEscolher('+k+')" style="flex:1 1 150px;text-align:left;padding:10px 14px;border-radius:12px;cursor:pointer;border:2px solid '+(on?'var(--orange)':'var(--border)')+';background:'+(on?'#FFF7ED':'transparent')+';color:var(--text)"><span style="display:block;font-size:14px;font-weight:700">'+escLoc(t.apelido)+'</span>'
+        +'<span style="font-size:12px;font-weight:700;color:'+(f?'#1a7f3c':'#9A3412')+'">'+(f?'✓ Emitida em '+nfseBr(f):'Falta emitir em '+mes)+'</span></button>';}).join('')+'</div>'
+    +(feita?'<div style="background:#FEF2F2;border:1px solid #FCA5A5;border-radius:12px;padding:10px 14px;margin-top:12px;font-size:13px;color:#991B1B"><b>Atenção:</b> a nota de '+escLoc(tom.apelido)+' de '+mes+' já está marcada como emitida. Não emita de novo.</div>':'')
+    +'<a class="btn btn-primary" href="'+NFSE_PORTAL+'" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:12px">Abrir o Emissor Nacional</a>'
+    +'<p style="font-size:12px;color:var(--text3);margin:8px 0 0">Entre com o <b>CNPJ da empresa</b>, não com o CPF. No portal, vá em Emissão Completa e copie os campos na ordem. O que está em laranja muda de uma nota para a outra.</p></div>';
+  const fim='<div class="card"><div class="card-title">Confira no resumo antes de emitir</div>'
+    +linha({n:'Tomador',v:tom.nome},true)+m.conferir.map(c=>linha(c)).join('')
+    +'<p style="font-size:12px;color:var(--text3);margin:10px 0">Depois de emitida, a nota não pode ser editada, só cancelada ou substituída.</p>'
+    +(feita?'<button class="btn btn-outline" style="width:100%" onclick="nfseMarcar(false)">Marquei errado, desfazer</button>'
+      :'<button class="btn btn-primary" style="width:100%" onclick="nfseMarcar(true)">Já emiti a nota de '+escLoc(tom.apelido)+'</button>')+'</div>';
+  el.innerHTML=topo+m.passos.map(passo).join('')+fim;
+}
+const nfseEstiloCopiar=ok=>'flex-shrink:0;min-width:92px;min-height:40px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid '+(ok?'#1a7f3c':'var(--orange)')+';background:'+(ok?'#1a7f3c':'transparent')+';color:'+(ok?'#fff':'#C2410C');
+async function nfseCopiar(i){
+  try{await navigator.clipboard.writeText(nfseCampos[i]);}
+  catch(e){toast('Não consegui copiar. Selecione o texto e copie.');return;}
+  nfseCopiados.add(i);
+  const b=document.getElementById('nfse-cp-'+i);
+  if(b){b.style.cssText=nfseEstiloCopiar(true);b.textContent='✓ Copiado';}
+}
+function nfseEscolher(k){nfseSel=nfseModelo.tomadores[k].id;nfseCopiados.clear();renderNfse();}
+function nfseMudarData(v){if(v)nfseData=v;nfseCopiados.clear();renderNfse();}
+// Lê de novo antes de gravar, para não apagar o que outro aparelho marcou
+async function nfseMarcar(sim){
+  if(nfseGravando)return;
+  nfseGravando=true;
+  const mes=nfseData.slice(0,7),id=nfseSel;
+  try{
+    const e=await nfseLer('nfse_emitidas')||{};
+    e[mes]=e[mes]||{};
+    if(sim)e[mes][id]=e[mes][id]||parouHoje();else delete e[mes][id];
+    await sbUps('app_kv',[{chave:'nfse_emitidas',valor:e,atualizado_em:new Date().toISOString()}]);
+    nfseEmitidas=e;
+    const prox=sim&&nfseModelo.tomadores.find(t=>!nfseFeita(t.id));
+    if(prox){nfseSel=prox.id;nfseCopiados.clear();}
+    toast(!sim?'Desfeito.':prox?'✓ Marcada. Agora a nota de '+prox.apelido+'.':'✓ Marcada. As notas do mês estão prontas.');
+    renderNfse();
+    if(sim)document.getElementById('nfse-caixas').scrollIntoView();
+  }catch(e){toast('Não consegui salvar. Tente de novo.');}
+  finally{nfseGravando=false;}
 }
 
 function renderAlertaBoletos(){
