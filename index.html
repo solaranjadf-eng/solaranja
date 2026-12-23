@@ -12536,7 +12536,8 @@ async function nfseAbrir(){
 // Última tentativa pelo sistema neste mês (a lista vem da mais nova para a mais antiga)
 const nfseEmissao=id=>nfseServ&&nfseServ.emissoes.find(e=>e.tomador===id&&e.mes===nfseData.slice(0,7))||null;
 // Nota de teste não depende do que já saiu de verdade no mês
-const nfseManualFeita=id=>nfseServ&&nfseServ.ambiente===2?'':(nfseEmitidas[nfseData.slice(0,7)]||{})[id]||'';
+const nfseMarca=id=>(nfseEmitidas[nfseData.slice(0,7)]||{})[id]||'';
+const nfseManualFeita=id=>nfseServ&&nfseServ.ambiente===2?'':nfseMarca(id);
 const nfseFeita=id=>{const e=nfseEmissao(id);return e&&e.situacao==='emitida'?nfseDia(e.criado_em):nfseManualFeita(id);};
 const nfseDia=d=>new Date(new Date(d).getTime()-3*3600000).toISOString().slice(0,10); // dia em Brasília
 async function nfseFn(acao,dados){
@@ -12563,7 +12564,7 @@ function renderNfse(){
     +p.campos.map(c=>c.competencia?linha({n:'Data de competência',v:nfseBr(nfseData),c:1},true)
       :c.tomador?tom.campos.map(x=>linha(x,true)).join(''):linha(c)).join('')+'</div>';
   const topo='<div class="card"><div class="card-title">Notas da higienização de caixas</div>'
-    +'<div class="form-group"><label for="nfse-data">Data do serviço (competência)</label><input type="date" id="nfse-data" value="'+escLoc(nfseData)+'" onchange="nfseMudarData(this.value)" style="max-width:180px"></div>'
+    +'<div class="form-group"><label for="nfse-data">Data do serviço (competência)</label><input type="date" id="nfse-data" max="'+parouHoje()+'" value="'+escLoc(nfseData)+'" onchange="nfseMudarData(this.value)" style="max-width:180px"></div>'
     +'<div style="display:flex;flex-wrap:wrap;gap:8px">'+m.tomadores.map((t,k)=>{
       const on=t.id===tom.id,f=nfseFeita(t.id);
       return '<button type="button" aria-pressed="'+on+'" onclick="nfseEscolher('+k+')" style="flex:1 1 150px;text-align:left;padding:10px 14px;border-radius:12px;cursor:pointer;border:2px solid '+(on?'var(--orange)':'var(--border)')+';background:'+(on?'#FFF7ED':'transparent')+';color:var(--text)"><span style="display:block;font-size:14px;font-weight:700">'+escLoc(t.apelido)+'</span>'
@@ -12575,7 +12576,7 @@ function renderNfse(){
   const fim='<div class="card"><div class="card-title">Confira no resumo antes de emitir</div>'
     +linha({n:'Tomador',v:tom.nome},true)+m.conferir.map(c=>linha(c)).join('')
     +'<p style="font-size:12px;color:var(--text3);margin:10px 0">Depois de emitida, a nota não pode ser editada, só cancelada ou substituída.</p>'
-    +(nfseServ&&nfseServ.ambiente===2||nfseEmissao(tom.id)?.situacao==='emitida'?'':feita?'<button class="btn btn-outline" style="width:100%" onclick="nfseMarcar(false)">Marquei errado, desfazer</button>'
+    +(nfseFeita(tom.id)&&!nfseMarca(tom.id)&&nfseServ.ambiente!==2?'':nfseMarca(tom.id)?'<p style="font-size:13px;font-weight:700;color:#991B1B;margin:0 0 10px">A nota de '+escLoc(tom.apelido)+' de '+mes+' já foi emitida pelo portal. Não emita de novo.</p><button class="btn btn-outline" style="width:100%" onclick="nfseMarcar(false)">Marquei errado, desfazer</button>'
       :'<button class="btn btn-primary" style="width:100%" onclick="nfseMarcar(true)">Já emiti a nota de '+escLoc(tom.apelido)+'</button>')+'</div>';
   const aberto=nfseManual===null?!(nfseServ&&nfseServ.ativo):nfseManual;
   el.innerHTML=topo+nfseHtmlBotoes()+nfseHtmlServidor(tom,mes)
@@ -12698,7 +12699,9 @@ async function nfseCopiar(i){
   if(b){b.style.cssText=nfseEstiloCopiar(true);b.textContent='✓ Copiado';}
 }
 function nfseEscolher(k){nfseSel=nfseModelo.tomadores[k].id;nfseCopiados.clear();renderNfse();}
-function nfseMudarData(v){if(v)nfseData=v;nfseCopiados.clear();renderNfse();}
+function nfseMudarData(v){
+  if(v>parouHoje())toast('A data do serviço não pode ser depois de hoje.');else if(v)nfseData=v;
+  nfseCopiados.clear();renderNfse();}
 // Lê de novo antes de gravar, para não apagar o que outro aparelho marcou
 async function nfseMarcar(sim){
   if(nfseGravando)return;
@@ -12710,7 +12713,7 @@ async function nfseMarcar(sim){
     if(sim)e[mes][id]=e[mes][id]||parouHoje();else delete e[mes][id];
     await sbUps('app_kv',[{chave:'nfse_emitidas',valor:e,atualizado_em:new Date().toISOString()}]);
     nfseEmitidas=e;
-    const prox=sim&&nfseModelo.tomadores.find(t=>!nfseFeita(t.id));
+    const prox=sim&&nfseModelo.tomadores.find(t=>!e[mes][t.id]&&!nfseFeita(t.id));
     if(prox){nfseSel=prox.id;nfseCopiados.clear();}
     toast(!sim?'Desfeito.':prox?'✓ Marcada. Agora a nota de '+prox.apelido+'.':'✓ Marcada. As notas do mês estão prontas.');
     renderNfse();
