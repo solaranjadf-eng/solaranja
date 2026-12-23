@@ -634,7 +634,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-h</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-i</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -10752,7 +10752,7 @@ const FUNCOES_SO_ADMIN=[
   // dia e hora da mensagem da Kélita
   'msgSucoEditar','msgSucoDia','msgSucoSalvar','msgSucoLigar','msgSucoRemover',
   // notas mensais da higienização de caixas
-  'nfseAbrir','nfseMarcar'];
+  'nfseAbrir','nfseMarcar','nfsePrevia','nfseEmitir','nfseConferir','nfseGuardarCertificado','nfseBaixarXml'];
 function podeAlterar(){return perfilAtual!=='gerente';}
 (function(){
   FUNCOES_SO_ADMIN.forEach(n=>{
@@ -12507,13 +12507,15 @@ async function msgSucoRemover(id){
 }
 
 // ── Aba Nota Caixas: NFS-e mensais da higienização, para copiar no Emissor Nacional ──
-// O portal não aceita formulário preenchido por link. Aqui só mostra e copia: quem emite é a pessoa, no portal.
+// Emite pela função nfse do servidor, que guarda o certificado e fala com o governo. Emitir não tem volta:
+// a tela mostra o resumo e só envia depois da confirmação. Copiar os campos no portal continua como reserva.
 // O repositório é público, então os dados das notas ficam no banco, nunca aqui.
 // app_kv nfse_modelo: {tomadores:[{id,apelido,nome,campos}],passos:[{titulo,campos}],conferir:[campo]}
 //   campo = {n:nome, v:valor, c:1 se é para copiar, obs}; {competencia:1} e {tomador:1} são trocados na hora
 // app_kv nfse_emitidas: {'AAAA-MM':{tomadorId:'data em que marcou'}}
 const NFSE_PORTAL='https://www.nfse.gov.br/EmissorNacional';
 let nfseModelo=null,nfseEmitidas={},nfseErro='',nfseSel='',nfseData='',nfseCopiados=new Set(),nfseCampos=[],nfseGravando=false;
+let nfseServ=null,nfseManual=null,nfseTrocaCert=false,nfseResumo=null,nfseOcupado=false; // nfseServ: {ativo,ambiente,certificado,emissoes}
 async function nfseLer(chave){
   const r=await sbGet('app_kv','?chave=eq.'+chave+'&select=valor');
   if(!r)throw new Error('sem resposta do banco');
@@ -12526,11 +12528,24 @@ async function nfseAbrir(){
     const [m,e]=await Promise.all([nfseLer('nfse_modelo'),nfseLer('nfse_emitidas')]);
     nfseErro=m?'':'Os dados das notas ainda não foram cadastrados.';
     nfseModelo=m;nfseEmitidas=e||{};
+    try{nfseServ=await nfseFn('situacao');}catch(e){nfseServ=null;console.warn('[nota caixas] servidor',e);}
     if(m&&!m.tomadores.some(t=>t.id===nfseSel))nfseSel=(m.tomadores.find(t=>!nfseFeita(t.id))||m.tomadores[0]).id;
   }catch(e){if(!nfseModelo)nfseErro='Não consegui carregar. Verifique a internet e abra a aba de novo.';console.warn('[nota caixas]',e);}
   renderNfse();
 }
-const nfseFeita=id=>(nfseEmitidas[nfseData.slice(0,7)]||{})[id]||'';
+// Última tentativa pelo sistema neste mês (a lista vem da mais nova para a mais antiga)
+const nfseEmissao=id=>nfseServ&&nfseServ.emissoes.find(e=>e.tomador===id&&e.mes===nfseData.slice(0,7))||null;
+// Nota de teste não depende do que já saiu de verdade no mês
+const nfseMarca=id=>(nfseEmitidas[nfseData.slice(0,7)]||{})[id]||'';
+const nfseManualFeita=id=>nfseServ&&nfseServ.ambiente===2?'':nfseMarca(id);
+const nfseFeita=id=>{const e=nfseEmissao(id);return e&&e.situacao==='emitida'?nfseDia(e.criado_em):nfseManualFeita(id);};
+const nfseDia=d=>new Date(new Date(d).getTime()-3*3600000).toISOString().slice(0,10); // dia em Brasília
+async function nfseFn(acao,dados){
+  const r=await sbFetch(SUPABASE_FUNCTIONS_URL+'/nfse',{method:'POST',headers:HDR,body:JSON.stringify({acao,...dados})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||(acao==='situacao'&&!d.ok))throw new Error(d.erro||'O servidor respondeu HTTP '+r.status);
+  return d;
+}
 const nfseBr=d=>String(d).slice(0,10).split('-').reverse().join('/');
 function renderNfse(){
   const el=document.getElementById('nfse-caixas');if(!el)return;
@@ -12549,20 +12564,131 @@ function renderNfse(){
     +p.campos.map(c=>c.competencia?linha({n:'Data de competência',v:nfseBr(nfseData),c:1},true)
       :c.tomador?tom.campos.map(x=>linha(x,true)).join(''):linha(c)).join('')+'</div>';
   const topo='<div class="card"><div class="card-title">Notas da higienização de caixas</div>'
-    +'<div class="form-group"><label for="nfse-data">Data do serviço (competência)</label><input type="date" id="nfse-data" value="'+escLoc(nfseData)+'" onchange="nfseMudarData(this.value)" style="max-width:180px"></div>'
+    +'<div class="form-group"><label for="nfse-data">Data do serviço (competência)</label><input type="date" id="nfse-data" max="'+parouHoje()+'" value="'+escLoc(nfseData)+'" onchange="nfseMudarData(this.value)" style="max-width:180px"></div>'
     +'<div style="display:flex;flex-wrap:wrap;gap:8px">'+m.tomadores.map((t,k)=>{
       const on=t.id===tom.id,f=nfseFeita(t.id);
       return '<button type="button" aria-pressed="'+on+'" onclick="nfseEscolher('+k+')" style="flex:1 1 150px;text-align:left;padding:10px 14px;border-radius:12px;cursor:pointer;border:2px solid '+(on?'var(--orange)':'var(--border)')+';background:'+(on?'#FFF7ED':'transparent')+';color:var(--text)"><span style="display:block;font-size:14px;font-weight:700">'+escLoc(t.apelido)+'</span>'
-        +'<span style="font-size:12px;font-weight:700;color:'+(f?'#1a7f3c':'#9A3412')+'">'+(f?'✓ Emitida em '+nfseBr(f):'Falta emitir em '+mes)+'</span></button>';}).join('')+'</div>'
-    +(feita?'<div style="background:#FEF2F2;border:1px solid #FCA5A5;border-radius:12px;padding:10px 14px;margin-top:12px;font-size:13px;color:#991B1B"><b>Atenção:</b> a nota de '+escLoc(tom.apelido)+' de '+mes+' já está marcada como emitida. Não emita de novo.</div>':'')
-    +'<a class="btn btn-primary" href="'+NFSE_PORTAL+'" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:12px">Abrir o Emissor Nacional</a>'
+        +'<span style="font-size:12px;font-weight:700;color:'+(f?'#1a7f3c':'#9A3412')+'">'+(nfseServ&&nfseServ.ambiente===2?(f?'✓ Teste emitido em '+nfseBr(f):'Modo de teste'):f?'✓ Emitida em '+nfseBr(f):'Falta emitir em '+mes)+'</span></button>';}).join('')+'</div>'
+    +(feita&&!(nfseServ&&nfseServ.ambiente===2)?'<div style="background:#FEF2F2;border:1px solid #FCA5A5;border-radius:12px;padding:10px 14px;margin-top:12px;font-size:13px;color:#991B1B"><b>Atenção:</b> a nota de '+escLoc(tom.apelido)+' de '+mes+' já foi emitida. Não emita de novo.</div>':'')
+    +'</div>';
+  const portal='<div class="card"><a class="btn '+(nfseServ&&nfseServ.ativo?'btn-outline':'btn-primary')+'" href="'+NFSE_PORTAL+'" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Abrir o Emissor Nacional</a>'
     +'<p style="font-size:12px;color:var(--text3);margin:8px 0 0">Entre com o <b>CNPJ da empresa</b>, não com o CPF. No portal, vá em Emissão Completa e copie os campos na ordem. O que está em laranja muda de uma nota para a outra.</p></div>';
   const fim='<div class="card"><div class="card-title">Confira no resumo antes de emitir</div>'
     +linha({n:'Tomador',v:tom.nome},true)+m.conferir.map(c=>linha(c)).join('')
     +'<p style="font-size:12px;color:var(--text3);margin:10px 0">Depois de emitida, a nota não pode ser editada, só cancelada ou substituída.</p>'
-    +(feita?'<button class="btn btn-outline" style="width:100%" onclick="nfseMarcar(false)">Marquei errado, desfazer</button>'
+    +(nfseFeita(tom.id)&&!nfseMarca(tom.id)&&nfseServ.ambiente!==2?'':nfseMarca(tom.id)?'<p style="font-size:13px;font-weight:700;color:#991B1B;margin:0 0 10px">A nota de '+escLoc(tom.apelido)+' de '+mes+' já foi emitida pelo portal. Não emita de novo.</p><button class="btn btn-outline" style="width:100%" onclick="nfseMarcar(false)">Marquei errado, desfazer</button>'
       :'<button class="btn btn-primary" style="width:100%" onclick="nfseMarcar(true)">Já emiti a nota de '+escLoc(tom.apelido)+'</button>')+'</div>';
-  el.innerHTML=topo+m.passos.map(passo).join('')+fim;
+  const aberto=nfseManual===null?!(nfseServ&&nfseServ.ativo):nfseManual;
+  el.innerHTML=topo+nfseHtmlBotoes()+nfseHtmlServidor(tom,mes)
+    +'<div role="button" tabindex="0" aria-expanded="'+aberto+'" onclick="nfseVerManual('+!aberto+')" onkeydown="if(event.key===\'Enter\')this.click()" style="display:flex;justify-content:space-between;cursor:pointer;font-size:13px;font-weight:700;padding:6px 4px 12px"><span>Emitir pelo portal, copiando os campos</span><span style="color:#C2410C">'+(aberto?'Fechar':'Abrir')+'</span></div>'
+    +(aberto?portal+m.passos.map(passo).join('')+fim:'');
+}
+// Um botão por nota. Com as duas do mês atual emitidas, mostra as do mês que vem, que abrem no dia 1º.
+function nfseHtmlBotoes(){
+  const sv=nfseServ;if(!sv)return '';
+  const tms=nfseModelo.tomadores,hoje=parouHoje(),atual=hoje.slice(0,7);
+  const proximo=nfseData.slice(0,7)===atual&&tms.every(t=>nfseFeita(t.id));
+  const [a,m]=atual.split('-').map(Number),abre=proximo?(m===12?(a+1)+'-01':a+'-'+String(m+1).padStart(2,'0'))+'-01':nfseData;
+  const espera=!sv.certificado?'Falta guardar o certificado':!sv.ativo?'Falta liberar a emissão':abre>hoje?'Abre em '+nfseBr(abre):'';
+  return '<div class="card"><div class="card-title">Notas de '+nfseBr(abre).slice(3)+(sv.ambiente===2?' (TESTE, sem valor fiscal)':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:10px">'
+    +tms.map((t,k)=>{
+      const e=proximo?null:nfseEmissao(t.id),f=proximo?'':nfseFeita(t.id),duvida=e&&(e.situacao==='incerta'||e.situacao==='enviando');
+      const nota=f?'✓ Emitida em '+nfseBr(f):duvida?'Confira no governo antes':espera,off=f||duvida||espera;
+      return '<div style="flex:1 1 220px;text-align:center"><button class="btn btn-primary" style="width:100%'+(off?';opacity:.5;cursor:default':'')+'"'+(off?' disabled':'')+' onclick="nfsePrevia('+k+')">Emitir nota de '+escLoc(t.apelido)+'</button>'
+        +'<div style="font-size:12px;font-weight:700;margin-top:6px;color:'+(f?'#1a7f3c':'#9A3412')+'">'+(nota||'Pronta para emitir')+'</div></div>';}).join('')
+    +'</div><p style="font-size:12px;color:var(--text3);margin:12px 0 0">Você confere o resumo antes. Nada é enviado sem a sua confirmação.</p></div>';
+}
+function nfseVerManual(v){nfseManual=v;renderNfse();}
+function nfseHtmlServidor(tom,mes){
+  const sv=nfseServ;if(!sv)return '';
+  const cert=sv.certificado,nome=escLoc(tom.apelido),card=(t,c)=>'<div class="card"><div class="card-title">'+t+'</div>'+c+'</div>';
+  const txt=(c,cor)=>'<p style="font-size:13px;margin:6px 0 10px;overflow-wrap:anywhere;color:'+(cor||'var(--text2)')+'">'+c+'</p>';
+  if(!cert||nfseTrocaCert)return card('Certificado digital da empresa',
+    txt('Escolha o arquivo do certificado A1 (termina em .pfx ou .p12) e digite a senha dele. Os dois vão direto para o cofre do sistema e não aparecem de novo em tela nenhuma.')
+    +'<div class="form-group"><label for="nfse-pfx">Arquivo do certificado</label><input type="file" id="nfse-pfx" accept=".pfx,.p12"></div>'
+    +'<div class="form-group"><label for="nfse-senha">Senha do certificado</label><input type="password" id="nfse-senha" autocomplete="off"></div>'
+    +'<button class="btn btn-primary" style="width:100%" id="nfse-guardar" onclick="nfseGuardarCertificado()">Guardar no cofre</button>'
+    +(cert?'<button class="btn btn-outline" style="width:100%;margin-top:8px" onclick="nfseTrocar(false)">Cancelar</button>':''));
+  const dias=Math.floor((new Date(cert.validade)-Date.now())/86400000);
+  const rodape='<p style="font-size:12px;margin:12px 0 0;color:'+(dias<30?'var(--red)':'var(--text3)')+'">'+(dias<0?'O certificado venceu em ':'Certificado guardado, vale até ')+nfseBr(cert.validade)+'. <a href="#" onclick="nfseTrocar(true);return false" style="color:#C2410C;font-weight:700">Trocar</a></p>';
+  const e=nfseEmissao(tom.id);let c;
+  if(e&&e.situacao==='emitida')c=txt('<b>Nota '+(sv.ambiente===2?'de TESTE ':'')+escLoc(e.numero_nfse||'')+' emitida</b> em '+nfseBr(nfseDia(e.criado_em))+'.','#1a7f3c')
+    +'<div style="display:flex;flex-wrap:wrap;gap:8px">'+(sv.ambiente===2?'':'<a class="btn btn-primary" style="flex:1 1 150px;display:flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.nfse.gov.br/ConsultaPublica/?tpc=1&amp;chave='+encodeURIComponent(e.chave)+'">Ver a nota</a>')
+    +'<button class="btn btn-outline" style="flex:1 1 150px" onclick="nfseBaixarXml('+Number(e.id)+')">Baixar XML</button></div>';
+  else if(e&&(e.situacao==='incerta'||e.situacao==='enviando'))c=txt('<b>Ainda não sei se a nota de '+nome+' saiu.</b> O governo não confirmou. Confira antes de qualquer outra coisa e não emita pelo portal.','#991B1B')
+    +'<button class="btn btn-primary" style="width:100%" onclick="nfseConferir('+Number(e.id)+')">Conferir no governo</button>';
+  else if(nfseManualFeita(tom.id))c=txt('Esta nota já está marcada como emitida pelo portal em '+mes+'.');
+  else c=(e&&e.situacao==='recusada'?txt('<b>A última tentativa não saiu.</b> '+escLoc(e.erro),'#991B1B'):'')
+    +txt(sv.ativo?'Use o botão da nota aqui em cima.':'A emissão pelo sistema ainda não foi liberada.');
+  return card('Situação da nota de '+nome,c+rodape);
+}
+function nfseTrocar(v){nfseTrocaCert=v;renderNfse();}
+async function nfseGuardarCertificado(){
+  const arq=document.getElementById('nfse-pfx').files[0],senha=document.getElementById('nfse-senha'),b=document.getElementById('nfse-guardar');
+  if(!arq){toast('Escolha o arquivo do certificado.');return;}
+  if(arq.size>100000){toast('Este arquivo é grande demais para ser um certificado.');return;}
+  b.disabled=true;b.textContent='Guardando...';
+  try{
+    const pfx=await new Promise((ok,er)=>{const l=new FileReader();l.onload=()=>ok(String(l.result).split(',')[1]||'');l.onerror=er;l.readAsDataURL(arq);});
+    const d=await nfseFn('certificado',{pfx,senha:senha.value});
+    if(!d.ok){toast(d.erro);return;}
+    senha.value='';nfseServ.certificado=d.certificado;nfseTrocaCert=false;
+    toast('✓ Certificado guardado no cofre.');renderNfse();
+  }catch(e){toast('Não consegui guardar. Tente de novo.');}
+  finally{b.disabled=false;b.textContent='Guardar no cofre';}
+}
+function nfseFecharResumo(){if(nfseOcupado)return;nfseResumo=null;document.getElementById('nfse-ov')?.remove();}
+async function nfsePrevia(k){
+  if(nfseOcupado)return;
+  nfseSel=nfseModelo.tomadores[k].id;nfseCopiados.clear();renderNfse();
+  nfseOcupado=true;
+  try{
+    const tomador=nfseSel,competencia=nfseData,d=await nfseFn('previa',{tomador,competencia});
+    if(!d.ok){toast(d.erro);return;}
+    nfseResumo={tomador,competencia,impressao:d.impressao};
+    const x=d.resumo,l=(n,v)=>'<div style="border-top:1px solid var(--border);padding:8px 0"><div style="font-size:12px;color:var(--text3)">'+n+'</div><div style="font-weight:600;font-size:14px;overflow-wrap:anywhere">'+escLoc(v)+'</div></div>';
+    const ov=document.createElement('div');ov.id='nfse-ov';
+    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9990;display:flex;align-items:center;justify-content:center;padding:16px';
+    ov.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="nfse-ov-t" style="background:#fff;border-radius:16px;padding:18px;width:100%;max-width:480px;max-height:90vh;overflow:auto">'
+      +'<div id="nfse-ov-t" style="font-size:17px;font-weight:800;margin-bottom:8px">'+(d.ambiente===2?'Nota de TESTE: confira':'Confira antes de emitir')+'</div>'
+      +l('Cliente',x.nome)+l('CNPJ',x.cnpj)+l('Endereço',x.endereco)+l('Data do serviço',nfseBr(x.competencia))+l('Valor',Number(x.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}))+l('Serviço',x.descricao)
+      +'<details style="border-top:1px solid var(--border);padding:8px 0;font-size:12px"><summary style="cursor:pointer;color:var(--text3)">Informações complementares</summary><div style="margin-top:6px;overflow-wrap:anywhere">'+escLoc(x.infoCompl)+'</div></details>'
+      +'<p style="font-size:13px;color:#991B1B;margin:8px 0 12px">Depois de emitida, a nota não pode ser editada nem apagada, só cancelada ou substituída.</p>'
+      +'<div style="display:flex;gap:8px"><button class="btn btn-outline" style="flex:1" id="nfse-ov-nao" onclick="nfseFecharResumo()">Voltar</button><button class="btn btn-primary" style="flex:1" id="nfse-ov-sim" onclick="nfseEmitir()">Emitir agora</button></div></div>';
+    document.getElementById('nfse-ov')?.remove();document.body.appendChild(ov);
+  }catch(e){toast('Não consegui montar o resumo. '+e.message);}
+  finally{nfseOcupado=false;}
+}
+function nfseTrazer(e){if(e&&nfseServ)nfseServ.emissoes=[e,...nfseServ.emissoes.filter(x=>x.id!==e.id)];}
+async function nfseEmitir(){
+  if(nfseOcupado||!nfseResumo)return;
+  nfseOcupado=true;
+  const b=document.getElementById('nfse-ov-sim');b.disabled=true;b.textContent='Emitindo...';document.getElementById('nfse-ov-nao').disabled=true;
+  let msg;
+  try{
+    const d=await nfseFn('emitir',nfseResumo);
+    msg=d.ok?'✓ Nota emitida.':d.erro;
+    if(d.emissao)nfseTrazer(d.emissao);else nfseServ=await nfseFn('situacao');
+  }catch(e){ // sem resposta: a nota pode ter saído, então pergunta ao servidor
+    msg='A internet falhou no meio. Veja a situação da nota antes de tentar de novo.';
+    try{nfseServ=await nfseFn('situacao');}catch(_){nfseServ=null;}
+  }
+  nfseOcupado=false;nfseFecharResumo();renderNfse();toast(msg);
+}
+async function nfseConferir(id){
+  if(nfseOcupado)return;
+  nfseOcupado=true;toast('Conferindo no governo...');
+  try{const d=await nfseFn('conferir',{id});nfseTrazer(d.emissao);renderNfse();toast(d.ok?(d.emissao.situacao==='emitida'?'✓ A nota saiu.':'A nota não saiu. Pode emitir de novo.'):d.erro);}
+  catch(e){toast('Não consegui conferir. Tente de novo.');}
+  finally{nfseOcupado=false;}
+}
+async function nfseBaixarXml(id){
+  try{
+    const d=await nfseFn('xml',{id});if(!d.ok){toast(d.erro);return;}
+    const a=document.createElement('a'),e=nfseServ.emissoes.find(x=>x.id===id);
+    a.href=URL.createObjectURL(new Blob([d.xml],{type:'application/xml'}));a.download='NFSe-'+(e&&e.numero_nfse||id)+'-'+(e?e.tomador:'')+'.xml';a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  }catch(e){toast('Não consegui baixar.');}
 }
 const nfseEstiloCopiar=ok=>'flex-shrink:0;min-width:92px;min-height:40px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid '+(ok?'#1a7f3c':'var(--orange)')+';background:'+(ok?'#1a7f3c':'transparent')+';color:'+(ok?'#fff':'#C2410C');
 async function nfseCopiar(i){
@@ -12573,7 +12699,9 @@ async function nfseCopiar(i){
   if(b){b.style.cssText=nfseEstiloCopiar(true);b.textContent='✓ Copiado';}
 }
 function nfseEscolher(k){nfseSel=nfseModelo.tomadores[k].id;nfseCopiados.clear();renderNfse();}
-function nfseMudarData(v){if(v)nfseData=v;nfseCopiados.clear();renderNfse();}
+function nfseMudarData(v){
+  if(v>parouHoje())toast('A data do serviço não pode ser depois de hoje.');else if(v)nfseData=v;
+  nfseCopiados.clear();renderNfse();}
 // Lê de novo antes de gravar, para não apagar o que outro aparelho marcou
 async function nfseMarcar(sim){
   if(nfseGravando)return;
@@ -12585,7 +12713,7 @@ async function nfseMarcar(sim){
     if(sim)e[mes][id]=e[mes][id]||parouHoje();else delete e[mes][id];
     await sbUps('app_kv',[{chave:'nfse_emitidas',valor:e,atualizado_em:new Date().toISOString()}]);
     nfseEmitidas=e;
-    const prox=sim&&nfseModelo.tomadores.find(t=>!nfseFeita(t.id));
+    const prox=sim&&nfseModelo.tomadores.find(t=>!e[mes][t.id]&&!nfseFeita(t.id));
     if(prox){nfseSel=prox.id;nfseCopiados.clear();}
     toast(!sim?'Desfeito.':prox?'✓ Marcada. Agora a nota de '+prox.apelido+'.':'✓ Marcada. As notas do mês estão prontas.');
     renderNfse();
