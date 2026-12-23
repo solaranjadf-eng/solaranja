@@ -226,11 +226,14 @@ label{font-size:11px;font-weight:600;color:var(--text3);display:block;margin-bot
 .chart-wrap{position:relative;height:185px;margin:9px 0}
 .chart-wrap-sm{position:relative;height:135px;margin:7px 0}
 /* ESTOQUE */
-.est-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:10px}
-@media(max-width:480px){.est-grid{grid-template-columns:repeat(3,1fr)}}
+.est-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
+@media(max-width:480px){.est-grid{grid-template-columns:repeat(2,1fr)}}
 .rg-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:9px 5px;text-align:center}
 .rg-size{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
 .rg-val{font-size:18px;font-weight:700;color:var(--text)}
+.est-dias{font-size:11px;line-height:1.4;color:var(--text2);margin:3px 0}
+.est-dias strong{font-size:13px;color:var(--green)}
+.est-dias.acabando strong{color:var(--red)}
 .rg-input{width:100%;margin-top:5px;height:29px;font-size:13px;text-align:center}
 .pfw{flex:1}
 .pfw input{height:33px;font-size:13px;text-align:center}
@@ -631,7 +634,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-za</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1853,7 +1856,8 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <main class="page" id="page-estoque">
   <div class="alert-banner" id="est-alerta"><strong>⚠ Atenção — Estoque Baixo</strong><span id="est-alerta-txt"></span></div>
   <p class="sec-label">Saldo atual</p>
-  <div class="estoque-grid" id="estoque-grid"></div>
+  <div class="est-grid" id="estoque-grid"></div>
+  <p style="font-size:11px;color:var(--text3);margin:0 0 12px">Os dias são uma previsão pela média de saída dos últimos 30 dias. O Início avisa quando faltar 10 dias ou menos.</p>
   <div class="card">
     <div class="card-title">Registrar Entrada</div>
     <div class="action-row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
@@ -3891,14 +3895,43 @@ function getDashPedidos(){
   return todos.filter(p=>p.data&&p.data.startsWith(prefixo));
 }
 
+// Para quantos dias o estoque dá: saldo ÷ média de saída por dia nos últimos 30 dias (pedidos + trocas)
+const EST_DIAS_JANELA=30;
+const EST_DIAS_AVISO=10; // avisa quando dá para esta quantidade de dias ou menos
+function estoqueDias(){
+  const ini=new Date(hojeKey+'T12:00:00');ini.setDate(ini.getDate()-(EST_DIAS_JANELA-1));
+  const iniKey=ini.toLocaleDateString('sv-SE');
+  const out={};
+  // sem o histórico carregado a média sairia errada: melhor não mostrar
+  if(!Object.keys(historico).some(d=>d<=iniKey))return out;
+  const vistos=new Set(),saiu={};
+  [...pedidos,...pedidosOntem,...Object.values(historico).flat()].forEach(p=>{
+    if(!p.data||p.data<iniKey||p.data>hojeKey||vistos.has(String(p.id)))return;
+    vistos.add(String(p.id));
+    [...(p.itens||[]),...(p.itensTroca||[])].forEach(it=>{saiu[it.tam]=(saiu[it.tam]||0)+(Number(it.qtd)||0);});
+  });
+  TAMS.forEach(t=>{
+    const media=(saiu[t]||0)/EST_DIAS_JANELA;
+    if(!media){out[t]={media:0,dias:null};return;}
+    const dias=Math.floor(Math.max(0,estoque[t]||0)/media);
+    const ate=new Date(hojeKey+'T12:00:00');ate.setDate(ate.getDate()+dias);
+    out[t]={media,dias,ate:ate.toLocaleDateString('pt-BR',dias>300?{month:'2-digit',year:'numeric'}:{day:'2-digit',month:'2-digit'}),
+      acabando:dias<=EST_DIAS_AVISO};
+  });
+  return out;
+}
+const estDiasTxt=n=>n<1?'menos de 1 dia':n===1?'1 dia':n+' dias';
+
 function verificarAlertasEstoque(){
   const alertasEl=document.getElementById('dash-alertas');
   if(!alertasEl)return;
-  const alertas=TAMS.filter(t=>(estoque[t]||0)<=(estMinimos[t]||0)&&estMinimos[t]>0);
+  const prev=estoqueDias();
+  const noMinimo=t=>(estoque[t]||0)<=(estMinimos[t]||0)&&estMinimos[t]>0;
+  const alertas=TAMS.filter(t=>noMinimo(t)||prev[t]?.acabando);
   if(!alertas.length){alertasEl.innerHTML='';return;}
   alertasEl.innerHTML=alertas.map(t=>
     `<div class="alert-box warn" style="margin-bottom:5px">
-      ⚠ Estoque baixo: <strong>${TL[t]}</strong> — ${estoque[t]||0} un (mínimo: ${estMinimos[t]})
+      <span>⚠ Estoque baixo: <strong>${TL[t]}</strong> — ${estoque[t]||0} un${prev[t]?.media?', dá para '+estDiasTxt(prev[t].dias):''}${noMinimo(t)?` (mínimo: ${estMinimos[t]})`:''}</span>
     </div>`
   ).join('');
 }
@@ -7945,12 +7978,26 @@ function renderEstoque(){
   // Saldo atual
   const grid=document.getElementById('estoque-grid');
   if(grid){
-    grid.innerHTML=TAMS.map(t=>`
-      <div class="rg-card ${(estoque[t]||0)<=(estMinimos[t]||0)&&estMinimos[t]>0?'style="border:2px solid var(--red)"':''}">
+    const prev=estoqueDias();
+    grid.innerHTML=TAMS.map(t=>{
+      const baixo=(estoque[t]||0)<=(estMinimos[t]||0)&&estMinimos[t]>0;
+      const d=prev[t];
+      const linha=!d?'':!d.media?`<div class="est-dias">Sem saída em ${EST_DIAS_JANELA} dias</div>`
+        :`<div class="est-dias ${d.acabando?'acabando':''}"><strong>Dá para ${estDiasTxt(d.dias)}</strong><br>até ${d.ate} · sai ${d.media.toLocaleString('pt-BR',{maximumFractionDigits:d.media<10?1:0})} por dia</div>`;
+      return`<div class="rg-card"${baixo||d?.acabando?' style="border:2px solid var(--red)"':''}>
         <div class="rg-size">${TL[t]}</div>
-        <div class="rg-val ${(estoque[t]||0)<=(estMinimos[t]||0)&&estMinimos[t]>0?'style="color:var(--red)"':''}">${estoque[t]||0}</div>
+        <div class="rg-val"${baixo?' style="color:var(--red)"':''}>${estoque[t]||0}</div>
+        ${linha}
         <div style="font-size:10px;color:var(--text3)">mín: ${estMinimos[t]||0}</div>
-      </div>`).join('');
+      </div>`;}).join('');
+  }
+  // Aviso do topo: só aparece quando tem embalagem acabando
+  const aviso=document.getElementById('est-alerta');
+  if(aviso){
+    const prev=estoqueDias();
+    const baixas=TAMS.filter(t=>((estoque[t]||0)<=(estMinimos[t]||0)&&estMinimos[t]>0)||prev[t]?.acabando);
+    aviso.style.display=baixas.length?'':'none';
+    document.getElementById('est-alerta-txt').textContent=baixas.length?': '+baixas.map(t=>TL[t]+(prev[t]?.media?' (dá para '+estDiasTxt(prev[t].dias)+')':'')).join(', '):'';
   }
   // Mínimos
   TAMS.forEach(t=>{
