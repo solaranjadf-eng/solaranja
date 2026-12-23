@@ -634,7 +634,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-a</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-c</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -3553,7 +3553,6 @@ async function sincronizar(){
     }
     const dbE=await sbGet('estoque','');
     if(dbE&&dbE.length)dbE.forEach(e=>estoque[e.tam]=e.qty||0);
-    else await sbUps('estoque',TAMS.map(t=>({tam:t,qty:0})));
     const dbM=await sbGet('est_minimos','');
     if(dbM&&dbM.length)dbM.forEach(e=>estMinimos[e.tam]=e.qty||0);
     const dbMov=await sbGet('movimentos','?order=id.desc&limit=100');
@@ -3839,7 +3838,7 @@ function setTab(t){
     if(!el.value)el.value=hojeKey;
     renderFinanceiro();
   }
-  if(t==='estoque')  renderEstoque();
+  if(t==='estoque'){ renderEstoque(); atualizarSaldosEstoque(); }
   if(t==='custos')   renderCustos();
   if(t==='cobrancas') {renderCobrancas();renderAcompanhamento();verificarAlertasVencimento();}
   if(t==='colaboradores') {renderColaboradores();renderDiaristasMesLabel();renderDiaristas();renderMensalistas();}
@@ -5803,14 +5802,9 @@ async function confirmar(){
   }
   // Descontar estoque em segundo plano
   const nomeCliente = pedidos[pedidos.length-1]?.clienteNome || '';
-  setTimeout(async ()=>{
-    for(const it of itens){
-      try{
-        estoque[it.tam]=Math.max(0,(estoque[it.tam]||0)-it.qtd);
-        await sbUps('estoque',[{tam:it.tam,qty:estoque[it.tam]}]);
-        await sbPost('movimentos',[{tipo:'saida',tam:it.tam,qtd:it.qtd,obs:'Pedido — '+nomeCliente,data:hojeKey,hora}]);
-      }catch(e){console.warn('Erro ao atualizar estoque:',e);}
-    }
+  if(pedidoSalvo)setTimeout(async ()=>{
+    try{await moverEstoque(estDiferenca(itens,[]),'saida','Pedido — '+nomeCliente,hora);}
+    catch(e){avisarEstoqueFalhou(e);}
     verificarAlertasEstoque();
   }, 100);
 }
@@ -6225,14 +6219,8 @@ async function delPedido(i){
   const id=pedidos[i].id;
   const itensRepor=pedidos[i].itens||[];
   try{
-    await sbDel('pedidos',`?id=eq.${id}`);
-    // Repor estoque
-    for(const it of itensRepor){
-      if(TAMS.includes(it.tam)){
-        estoque[it.tam]=(estoque[it.tam]||0)+it.qtd;
-        await sbUps('estoque',[{tam:it.tam,qty:estoque[it.tam]}]).catch(()=>{});
-      }
-    }
+    const apagado=await sbDel('pedidos',`?id=eq.${id}`);
+    await reporEstoquePedido(apagado,itensRepor);
     pedidos.splice(i,1);
     rotaOrdem=rotaOrdem.filter(rid=>rid!==id);
     lsave('slj_ped_bk',pedidos);
@@ -6250,16 +6238,9 @@ async function delPedidoUniversal(pedidoId, dataKey){
   const itensRepor = p?.itens||[];
   if(!await confirmarSLJ('Excluir pedido de '+nome+' ('+dataKey+')?\n\nEsta ação remove o pedido de todo o sistema e não pode ser desfeita.','Excluir'))return;
   try{
-    await sbDel('pedidos',`?id=eq.${pedidoId}`);
+    const apagado=await sbDel('pedidos',`?id=eq.${pedidoId}`);
     // Repor estoque apenas se pedido for de hoje (histórico já passou)
-    if(dataKey===hojeKey){
-      for(const it of itensRepor){
-        if(TAMS.includes(it.tam)){
-          estoque[it.tam]=(estoque[it.tam]||0)+it.qtd;
-          await sbUps('estoque',[{tam:it.tam,qty:estoque[it.tam]}]).catch(()=>{});
-        }
-      }
-    }
+    if(dataKey===hojeKey)await reporEstoquePedido(apagado,itensRepor);
     // Remover do array local correto
     if(dataKey===hojeKey){
       const i=pedidos.findIndex(x=>x.id===pedidoId);
@@ -7974,6 +7955,35 @@ function renderCustos(){
 }
 
 // ── ESTOQUE ────────────────────────────────────────────────────────────────
+// O aparelho nunca grava o saldo que ele tem na tela: manda só a diferença e o banco faz a conta
+// (funções em banco/estoque-dois-aparelhos.sql). Assim dois aparelhos ao mesmo tempo não apagam a baixa um do outro.
+const sbRpc=(f,b)=>sb('POST','rpc/'+f,b);
+// Diferença por embalagem: tira os itens de "saem" e devolve os de "voltam"
+function estDiferenca(saem,voltam){
+  const d={};
+  (voltam||[]).forEach(i=>{if(TAMS.includes(i.tam))d[i.tam]=(d[i.tam]||0)+(Number(i.qtd)||0);});
+  (saem||[]).forEach(i=>{if(TAMS.includes(i.tam))d[i.tam]=(d[i.tam]||0)-(Number(i.qtd)||0);});
+  Object.keys(d).forEach(t=>{if(!d[t])delete d[t];});
+  return d;
+}
+// Com tipo ('entrada'/'saida') também registra em Movimentações; sem tipo, só mexe no saldo
+async function moverEstoque(dif,tipo,obs,hora){
+  if(!Object.keys(dif).length)return;
+  const saldos=await sbRpc('mover_estoque',{p_itens:dif,p_tipo:tipo||null,p_obs:obs||null,p_data:hojeKey,p_hora:hora||null});
+  Object.assign(estoque,saldos||{});
+}
+function avisarEstoqueFalhou(e){console.warn('Erro ao atualizar estoque:',e);toast('⚠ O pedido foi salvo, mas o estoque não mudou. Confira o saldo na aba Estoque.');}
+// Pedido excluído: devolve ao estoque. Se outro aparelho já tinha excluído, o banco não devolve linha e não repõe de novo.
+async function reporEstoquePedido(apagado,itensTela){
+  if(Array.isArray(apagado)&&!apagado.length)return;
+  const itens=(apagado&&apagado[0]&&Array.isArray(apagado[0].itens))?apagado[0].itens:itensTela;
+  try{await moverEstoque(estDiferenca([],itens));}
+  catch(e){console.warn('Erro ao repor estoque:',e);toast('⚠ O pedido foi excluído, mas o estoque não mudou. Confira o saldo na aba Estoque.');}
+}
+// Ao abrir a aba, busca o saldo do banco (outro aparelho pode ter lançado)
+async function atualizarSaldosEstoque(){
+  try{const r=await sbGet('estoque','');(r||[]).forEach(e=>{estoque[e.tam]=e.qty||0;});renderEstoque();}catch(e){console.warn('saldo estoque',e);}
+}
 function renderEstoque(){
   // Saldo atual
   const grid=document.getElementById('estoque-grid');
@@ -8016,13 +8026,11 @@ async function registrarEntrada(){
   if(!tam){toast('Selecione a embalagem.');return;}
   if(qtd<=0){toast('Informe a quantidade.');return;}
   const hora=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-  estoque[tam]=(estoque[tam]||0)+qtd;
   try{
-    await sbUps('estoque',[{tam,qty:estoque[tam]}]);
-    await sbPost('movimentos',[{tipo:'entrada',tam,qtd,obs:obs||'Entrada manual',data:hojeKey,hora}]);
+    await moverEstoque({[tam]:qtd},'entrada',obs||'Entrada manual',hora);
     movimentos.unshift({tipo:'entrada',tam,qtd,obs:obs||'Entrada manual',data:hojeKey,hora});
     setSyncStatus('ok','✓ Conectado');
-  }catch(e){setSyncStatus('err','Erro ao sincronizar');}
+  }catch(e){console.warn('entrada estoque',e);setSyncStatus('err','Erro ao sincronizar');toast('Não consegui registrar a entrada. Confira o saldo e tente de novo.');atualizarSaldosEstoque();return;}
   document.getElementById('ent-qtd').value='';
   document.getElementById('ent-obs').value='';
   toast('✓ Entrada de '+qtd+' un. de '+TL[tam]+' registrada.');
@@ -8036,14 +8044,12 @@ async function registrarAjuste(){
   if(!tam){toast('Selecione a embalagem.');return;}
   if(isNaN(novoSaldo)||novoSaldo<0){toast('Informe o novo saldo.');return;}
   const hora=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-  const diff=novoSaldo-(estoque[tam]||0);
-  estoque[tam]=novoSaldo;
   try{
-    await sbUps('estoque',[{tam,qty:novoSaldo}]);
-    await sbPost('movimentos',[{tipo:'ajuste',tam,qtd:diff,obs,data:hojeKey,hora}]);
+    const diff=await sbRpc('ajustar_estoque',{p_tam:tam,p_saldo:novoSaldo,p_obs:obs,p_data:hojeKey,p_hora:hora});
+    estoque[tam]=novoSaldo;
     movimentos.unshift({tipo:'ajuste',tam,qtd:diff,obs,data:hojeKey,hora});
     setSyncStatus('ok','✓ Conectado');
-  }catch(e){setSyncStatus('err','Erro ao sincronizar');}
+  }catch(e){console.warn('ajuste estoque',e);setSyncStatus('err','Erro ao sincronizar');toast('Não consegui ajustar o estoque. Tente de novo.');atualizarSaldosEstoque();return;}
   document.getElementById('aj-qtd').value='';
   document.getElementById('aj-obs').value='';
   toast('✓ Estoque de '+TL[tam]+' ajustado para '+novoSaldo+' un.');
@@ -8291,22 +8297,20 @@ async function emLancar(){
 }
 async function emAplicarEstoque(e,tam){
   const q=Math.round(Number(e.qtd));
-  const atual=await sbGet('estoque','?tam=eq.'+encodeURIComponent(tam)).catch(()=>null);
-  if(atual&&atual[0])estoque[tam]=Number(atual[0].qty)||0;
-  estoque[tam]=(estoque[tam]||0)+q;
-  await sbUps('estoque',[{tam,qty:estoque[tam]}]);
-  const obs='Entrada de material'+(e.fornecedor?' — '+e.fornecedor:'');
-  await sbPost('movimentos',[{tipo:'entrada',tam,qtd:q,obs,data:e.data,hora:e.hora}]);
-  movimentos.unshift({tipo:'entrada',tam,qtd:q,obs,data:e.data,hora:e.hora});
-  await sbPatch('entradas_materiais','?id=eq.'+e.id,{no_estoque:true});
+  // soma, registra o movimento e marca a entrada de uma vez; se outro aparelho já somou, volta vazio e não soma de novo
+  const saldos=await sbRpc('somar_entrada_estoque',{p_id:e.id,p_tam:tam});
   e.no_estoque=true;
+  if(!saldos||saldos[tam]===undefined)return false;
+  Object.assign(estoque,saldos);
+  movimentos.unshift({tipo:'entrada',tam,qtd:q,obs:'Entrada de material'+(e.fornecedor?' — '+e.fornecedor:''),data:e.data,hora:e.hora});
   try{verificarAlertasEstoque();}catch(_){}
+  return true;
 }
 async function emSomarEstoque(id){
   const e=emLista.find(x=>x.id===id);if(!e||e.no_estoque)return;
   const tam=emTamDe(e.material);if(!tam)return;
   if(e.unidade&&e.unidade!=='un'){toast('Essa entrada não está em unidades. Ajuste o estoque na aba Estoque.');return;}
-  try{await emAplicarEstoque(e,tam);toast('✓ '+Math.round(Number(e.qtd))+' un. de '+TL[tam]+' somadas no estoque.');}
+  try{const somou=await emAplicarEstoque(e,tam);toast(somou?'✓ '+Math.round(Number(e.qtd))+' un. de '+TL[tam]+' somadas no estoque.':'Essa entrada já estava no estoque. Nada foi somado de novo.');}
   catch(err){toast('Não consegui somar no estoque. Tente de novo.');}
   emRenderLista();
 }
@@ -10116,7 +10120,7 @@ async function salvarEdicaoPedido(){
 
   const c=clientes.find(x=>x.id===editClienteId)||{precos:p.precos||{}};
   const precos=c.precos||p.precos||{};
-  const itensAntigos=p.itens||[];
+  let itensAntigos=p.itens||[],estFalhou=false;
   const tipo=document.getElementById('modal-tipo').value;
   const ehGratis=!!tipo;
   const marcas={brinde:['brinde','propaganda','perda'].includes(tipo),parceria:tipo==='parceria',propaganda:tipo==='propaganda',perda:tipo==='perda'};
@@ -10137,17 +10141,12 @@ async function salvarEdicaoPedido(){
   const dataAntiga=p.data;
 
   try{
+    // itens que estão no banco agora: outro aparelho pode ter editado este pedido depois que a tela carregou
+    if(!isHist&&!mudouData){const at=await sbGet('pedidos',`?id=eq.${p.id}&select=itens`).catch(()=>null);if(at&&at[0]&&Array.isArray(at[0].itens))itensAntigos=at[0].itens;}
     await sbPatch('pedidos',`?id=eq.${p.id}`,{itens,total,obs,...marcas,...(mudouData?{data:novaData}:{})});
     // Ajustar estoque: repor antigos, descontar novos (só pedidos de hoje)
     if(!isHist&&!mudouData){
-      for(const it of itensAntigos){
-        if(TAMS.includes(it.tam)){estoque[it.tam]=(estoque[it.tam]||0)+it.qtd;}
-      }
-      for(const it of itens){
-        if(TAMS.includes(it.tam)){estoque[it.tam]=Math.max(0,(estoque[it.tam]||0)-it.qtd);}
-      }
-      await Promise.all(TAMS.filter(t=>itensAntigos.some(i=>i.tam===t)||itens.some(i=>i.tam===t))
-        .map(t=>sbUps('estoque',[{tam:t,qty:estoque[t]}]).catch(()=>{})));
+      await moverEstoque(estDiferenca(itens,itensAntigos)).catch(e=>{estFalhou=true;avisarEstoqueFalhou(e);});
     }
     p.itens=itens;p.total=total;p.obs=obs;Object.assign(p,marcas);
     if(mudouData){
@@ -10166,7 +10165,7 @@ async function salvarEdicaoPedido(){
 
   fecharModal('edit');
   renderDia();
-  toast(mudouData?'✓ Pedido atualizado e movido para '+novaData.split('-').reverse().join('/')+'.':'✓ Pedido atualizado.');
+  if(!estFalhou)toast(mudouData?'✓ Pedido atualizado e movido para '+novaData.split('-').reverse().join('/')+'.':'✓ Pedido atualizado.');
   window._editHistPedido=null;
   window._editHistDataKey=null;
 }
@@ -14609,7 +14608,8 @@ async function colarLancar(){
   // estoque (em segundo plano, igual ao lançamento normal)
   setTimeout(async()=>{
     const hora=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-    for(const t of Object.keys(gastos)){try{estoque[t]=Math.max(0,(estoque[t]||0)-gastos[t]);await sbUps('estoque',[{tam:t,qty:estoque[t]}]);await sbPost('movimentos',[{tipo:'saida',tam:t,qtd:gastos[t],obs:'Pedidos colados em lote',data:hojeKey,hora}]);}catch(e){console.warn('estoque',e);}}
+    try{await moverEstoque(estDiferenca(Object.keys(gastos).map(t=>({tam:t,qtd:gastos[t]})),[]),'saida','Pedidos colados em lote',hora);}
+    catch(e){avisarEstoqueFalhou(e);}
     verificarAlertasEstoque();
   },100);
   colarLancando=false;
