@@ -634,7 +634,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-k</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-l</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -12533,12 +12533,13 @@ async function nfseAbrir(){
   }catch(e){if(!nfseModelo)nfseErro='Não consegui carregar. Verifique a internet e abra a aba de novo.';console.warn('[nota caixas]',e);}
   renderNfse();
 }
-// Última tentativa pelo sistema neste mês (a lista vem da mais nova para a mais antiga)
-const nfseEmissao=id=>nfseServ&&nfseServ.emissoes.find(e=>e.tomador===id&&e.mes===nfseData.slice(0,7))||null;
+// Notas do cliente no mês feitas pelo sistema, da mais nova para a mais antiga
+const nfseNotas=id=>nfseServ?nfseServ.emissoes.filter(e=>e.tomador===id&&e.mes===nfseData.slice(0,7)):[];
+const nfseDuvida=e=>e.situacao==='incerta'||e.situacao==='enviando';
 // Nota de teste não depende do que já saiu de verdade no mês
 const nfseMarca=id=>(nfseEmitidas[nfseData.slice(0,7)]||{})[id]||'';
 const nfseManualFeita=id=>nfseServ&&nfseServ.ambiente===2?'':nfseMarca(id);
-const nfseFeita=id=>{const e=nfseEmissao(id);return e&&e.situacao==='emitida'?nfseDia(e.criado_em):nfseManualFeita(id);};
+const nfseFeita=id=>{const e=nfseNotas(id).find(e=>e.situacao==='emitida');return e?nfseDia(e.criado_em):nfseManualFeita(id);};
 const nfseDia=d=>new Date(new Date(d).getTime()-3*3600000).toISOString().slice(0,10); // dia em Brasília
 async function nfseFn(acao,dados){
   const r=await sbFetch(SUPABASE_FUNCTIONS_URL+'/nfse',{method:'POST',headers:cobHdr(),body:JSON.stringify({acao,...dados})});
@@ -12569,7 +12570,7 @@ function renderNfse(){
       const on=t.id===tom.id,f=nfseFeita(t.id);
       return '<button type="button" aria-pressed="'+on+'" onclick="nfseEscolher('+k+')" style="flex:1 1 150px;text-align:left;padding:10px 14px;border-radius:12px;cursor:pointer;border:2px solid '+(on?'var(--orange)':'var(--border)')+';background:'+(on?'#FFF7ED':'transparent')+';color:var(--text)"><span style="display:block;font-size:14px;font-weight:700">'+escLoc(t.apelido)+'</span>'
         +'<span style="font-size:12px;font-weight:700;color:'+(f?'#1a7f3c':'#9A3412')+'">'+(nfseServ&&nfseServ.ambiente===2?(f?'✓ Teste emitido em '+nfseBr(f):'Modo de teste'):f?'✓ Emitida em '+nfseBr(f):'Falta emitir em '+mes)+'</span></button>';}).join('')+'</div>'
-    +(feita&&!(nfseServ&&nfseServ.ambiente===2)?'<div style="background:#FEF2F2;border:1px solid #FCA5A5;border-radius:12px;padding:10px 14px;margin-top:12px;font-size:13px;color:#991B1B"><b>Atenção:</b> a nota de '+escLoc(tom.apelido)+' de '+mes+' já foi emitida. Não emita de novo.</div>':'')
+    +(feita&&!(nfseServ&&nfseServ.ambiente===2)?'<div style="background:#FEF2F2;border:1px solid #FCA5A5;border-radius:12px;padding:10px 14px;margin-top:12px;font-size:13px;color:#991B1B"><b>Atenção:</b> a nota de '+escLoc(tom.apelido)+' de '+mes+' já foi emitida. Se emitir de novo, sai mais uma nota.</div>':'')
     +'</div>';
   const portal='<div class="card"><a class="btn '+(nfseServ&&nfseServ.ativo?'btn-outline':'btn-primary')+'" href="'+NFSE_PORTAL+'" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Abrir o Emissor Nacional</a>'
     +'<p style="font-size:12px;color:var(--text3);margin:8px 0 0">Entre com o <b>CNPJ da empresa</b>, não com o CPF. No portal, vá em Emissão Completa e copie os campos na ordem. O que está em laranja muda de uma nota para a outra.</p></div>';
@@ -12583,19 +12584,15 @@ function renderNfse(){
     +'<div role="button" tabindex="0" aria-expanded="'+aberto+'" onclick="nfseVerManual('+!aberto+')" onkeydown="if(event.key===\'Enter\')this.click()" style="display:flex;justify-content:space-between;cursor:pointer;font-size:13px;font-weight:700;padding:6px 4px 12px"><span>Emitir pelo portal, copiando os campos</span><span style="color:#C2410C">'+(aberto?'Fechar':'Abrir')+'</span></div>'
     +(aberto?portal+m.passos.map(passo).join('')+fim:'');
 }
-// Um botão por nota. Com as duas do mês atual emitidas, mostra as do mês que vem, que abrem no dia 1º.
+// Um botão por nota. Já tendo uma no mês, dá para emitir outra (escolha do Xavier), com aviso no resumo.
 function nfseHtmlBotoes(){
   const sv=nfseServ;if(!sv)return '<div class="card"><div class="card-title">Emitir pelo sistema</div><p style="font-size:13px;color:#991B1B;margin:0 0 10px">Não consegui falar com o servidor das notas.</p><button class="btn btn-primary" style="width:100%" onclick="nfseAbrir()">Tentar de novo</button></div>';
-  const tms=nfseModelo.tomadores,hoje=parouHoje(),atual=hoje.slice(0,7);
-  const proximo=nfseData.slice(0,7)===atual&&tms.every(t=>nfseFeita(t.id));
-  const [a,m]=atual.split('-').map(Number),abre=proximo?(m===12?(a+1)+'-01':a+'-'+String(m+1).padStart(2,'0'))+'-01':nfseData;
-  const espera=!sv.certificado?'Falta guardar o certificado':!sv.ativo?'Falta liberar a emissão':abre>hoje?'Abre em '+nfseBr(abre):'';
-  return '<div class="card"><div class="card-title">Notas de '+nfseBr(abre).slice(3)+(sv.ambiente===2?' (TESTE, sem valor fiscal)':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:10px">'
-    +tms.map((t,k)=>{
-      const e=proximo?null:nfseEmissao(t.id),f=proximo?'':nfseFeita(t.id),duvida=e&&(e.situacao==='incerta'||e.situacao==='enviando');
-      const nota=f?'✓ Emitida em '+nfseBr(f):duvida?'Confira no governo antes':espera,off=f||duvida||espera;
+  const trava=!sv.certificado?'Falta guardar o certificado':!sv.ativo?'Falta liberar a emissão':'',teste=sv.ambiente===2;
+  return '<div class="card"><div class="card-title">Notas de '+nfseBr(nfseData).slice(3)+(teste?' (TESTE, sem valor fiscal)':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:10px">'
+    +nfseModelo.tomadores.map((t,k)=>{
+      const f=nfseFeita(t.id),off=trava||(nfseNotas(t.id).some(nfseDuvida)?'Confira no governo antes':'');
       return '<div style="flex:1 1 220px;text-align:center"><button class="btn btn-primary" style="width:100%'+(off?';opacity:.5;cursor:default':'')+'"'+(off?' disabled':'')+' onclick="nfsePrevia('+k+')">Emitir nota de '+escLoc(t.apelido)+'</button>'
-        +'<div style="font-size:12px;font-weight:700;margin-top:6px;color:'+(f?'#1a7f3c':'#9A3412')+'">'+(nota||'Pronta para emitir')+'</div></div>';}).join('')
+        +'<div style="font-size:12px;font-weight:700;margin-top:6px;color:'+(f&&!off?'#1a7f3c':'#9A3412')+'">'+(off||(f?'✓ '+(teste?'Teste emitido':'Emitida')+' em '+nfseBr(f)+'. Pode emitir outra.':'Pronta para emitir'))+'</div></div>';}).join('')
     +'</div><p style="font-size:12px;color:var(--text3);margin:12px 0 0">Você confere o resumo antes. Nada é enviado sem a sua confirmação.</p></div>';
 }
 function nfseVerManual(v){nfseManual=v;renderNfse();}
@@ -12611,19 +12608,18 @@ function nfseHtmlServidor(tom,mes){
     +(cert?'<button class="btn btn-outline" style="width:100%;margin-top:8px" onclick="nfseTrocar(false)">Cancelar</button>':''));
   const dias=Math.floor((new Date(cert.validade)-Date.now())/86400000);
   const rodape='<p style="font-size:12px;margin:12px 0 0;color:'+(dias<30?'var(--red)':'var(--text3)')+'">'+(dias<0?'O certificado venceu em ':'Certificado guardado, vale até ')+nfseBr(cert.validade)+'. <a href="#" onclick="nfseTrocar(true);return false" style="color:#C2410C;font-weight:700">Trocar</a></p>';
-  const e=nfseEmissao(tom.id);let c;
-  const baixar=()=>'<button class="btn btn-primary" style="flex:1 1 150px" onclick="nfseBaixarPdf('+Number(e.id)+')">Baixar PDF</button><button class="btn btn-outline" style="flex:1 1 150px" onclick="nfseBaixarXml('+Number(e.id)+')">Baixar XML</button>';
-  const qual='Nota '+(sv.ambiente===2?'de TESTE ':'')+escLoc(e&&e.numero_nfse||'');
-  if(e&&e.situacao==='emitida')c=txt('<b>'+qual+' emitida</b> em '+nfseBr(nfseDia(e.criado_em))+'.','#1a7f3c')+(nfseFalha[e.id]?txt('<b>A nota não foi cancelada.</b> '+escLoc(nfseFalha[e.id]),'#991B1B'):'')
-    +'<div style="display:flex;flex-wrap:wrap;gap:8px">'+baixar()+(sv.ambiente===2?'':'<a class="btn btn-outline" style="flex:1 1 150px;display:flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="'+nfseLinkConsulta(e.chave)+'">Ver no portal</a>')
-    +'<button class="btn btn-outline" style="flex:1 1 150px;background:#fff;color:#B91C1C;border-color:#B91C1C" onclick="nfsePedirCancelar('+Number(e.id)+')">Cancelar nota</button></div>';
-  else if(e&&e.situacao==='cancelada')c=txt('<b>'+qual+' cancelada</b> em '+nfseBr(nfseDia(e.cancelada_em))+'.','#991B1B')+'<div style="display:flex;flex-wrap:wrap;gap:8px">'+baixar()+'</div>';
-  else if(e&&(e.situacao==='incerta'||e.situacao==='enviando'))c=txt('<b>Ainda não sei se a nota de '+nome+' saiu.</b> O governo não confirmou. Confira antes de qualquer outra coisa e não emita pelo portal.','#991B1B')
-    +'<button class="btn btn-primary" style="width:100%" onclick="nfseConferir('+Number(e.id)+')">Conferir no governo</button>';
-  else if(nfseManualFeita(tom.id))c=txt('Esta nota já está marcada como emitida pelo portal em '+mes+'.');
-  else c=(e&&e.situacao==='recusada'?txt('<b>A última tentativa não saiu.</b> '+escLoc(e.erro),'#991B1B'):'')
-    +txt(sv.ativo?'Use o botão da nota aqui em cima.':'A emissão pelo sistema ainda não foi liberada.');
-  return card('Situação da nota de '+nome,c+rodape);
+  const notas=nfseNotas(tom.id),bt=(n,f,e,x)=>'<button class="btn '+(x===1?'btn-primary':'btn-outline')+'" style="flex:1 1 150px'+(x===2?';background:#fff;color:#B91C1C;border-color:#B91C1C':'')+'" onclick="'+f+'('+Number(e.id)+')">'+n+'</button>';
+  const c=notas.map((e,k)=>{
+    const qual='Nota '+(sv.ambiente===2?'de TESTE ':'')+escLoc(e.numero_nfse||''),baixar=bt('Baixar PDF','nfseBaixarPdf',e,1)+bt('Baixar XML','nfseBaixarXml',e);
+    if(e.situacao==='emitida')return txt('<b>'+qual+' emitida</b> em '+nfseBr(nfseDia(e.criado_em))+'.','#1a7f3c')+(nfseFalha[e.id]?txt('<b>A nota não foi cancelada.</b> '+escLoc(nfseFalha[e.id]),'#991B1B'):'')
+      +'<div style="display:flex;flex-wrap:wrap;gap:8px">'+baixar+(sv.ambiente===2?'':'<a class="btn btn-outline" style="flex:1 1 150px;display:flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="'+nfseLinkConsulta(e.chave)+'">Ver no portal</a>')+bt('Cancelar nota','nfsePedirCancelar',e,2)+'</div>';
+    if(e.situacao==='cancelada')return txt('<b>'+qual+' cancelada</b> em '+nfseBr(nfseDia(e.cancelada_em))+'.','#991B1B')+'<div style="display:flex;flex-wrap:wrap;gap:8px">'+baixar+'</div>';
+    if(nfseDuvida(e))return txt('<b>Ainda não sei se a nota de '+nome+' saiu.</b> O governo não confirmou. Confira antes de qualquer outra coisa e não emita pelo portal.','#991B1B')
+      +'<button class="btn btn-primary" style="width:100%" onclick="nfseConferir('+Number(e.id)+')">Conferir no governo</button>';
+    return k?'':txt('<b>A última tentativa não saiu.</b> '+escLoc(e.erro),'#991B1B');
+  }).filter(Boolean).concat(nfseManualFeita(tom.id)?[txt('Uma nota deste mês foi emitida pelo portal em '+nfseBr(nfseManualFeita(tom.id))+'.')]:[]).join('<hr style="border:0;border-top:1px solid var(--border);margin:14px 0">')
+    ||txt(sv.ativo?'Use o botão da nota aqui em cima.':'A emissão pelo sistema ainda não foi liberada.');
+  return card('Notas de '+nome+' em '+mes,c+rodape);
 }
 function nfseTrocar(v){nfseTrocaCert=v;renderNfse();}
 async function nfseGuardarCertificado(){
@@ -12649,15 +12645,16 @@ async function nfsePrevia(k){
     const tomador=nfseSel,competencia=nfseData,d=await nfseFn('previa',{tomador,competencia});
     if(!d.ok){toast(d.erro);return;}
     nfseResumo={tomador,competencia,impressao:d.impressao};
-    const x=d.resumo,l=(n,v)=>'<div style="border-top:1px solid var(--border);padding:8px 0"><div style="font-size:12px;color:var(--text3)">'+n+'</div><div style="font-weight:600;font-size:14px;overflow-wrap:anywhere">'+escLoc(v)+'</div></div>';
+    const ja=d.existentes||[],x=d.resumo,l=(n,v)=>'<div style="border-top:1px solid var(--border);padding:8px 0"><div style="font-size:12px;color:var(--text3)">'+n+'</div><div style="font-weight:600;font-size:14px;overflow-wrap:anywhere">'+escLoc(v)+'</div></div>';
     const ov=document.createElement('div');ov.id='nfse-ov';
     ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9990;display:flex;align-items:center;justify-content:center;padding:16px';
     ov.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="nfse-ov-t" style="background:#fff;border-radius:16px;padding:18px;width:100%;max-width:480px;max-height:90vh;overflow:auto">'
       +'<div id="nfse-ov-t" style="font-size:17px;font-weight:800;margin-bottom:8px">'+(d.ambiente===2?'Nota de TESTE: confira':'Confira antes de emitir')+'</div>'
+      +(ja.length?'<div style="background:#FEF2F2;border:1px solid #FCA5A5;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:13px;color:#991B1B"><b>Atenção:</b> este cliente já tem nota em '+nfseBr(x.competencia).slice(3)+': '+ja.map(n=>(n.numero?'nº '+escLoc(n.numero)+' de ':'pelo portal em ')+nfseBr(n.data)).join(', ')+'. Se continuar, sai <b>mais uma</b>.</div>':'')
       +l('Cliente',x.nome)+l('CNPJ',x.cnpj)+l('Endereço',x.endereco)+l('Data do serviço',nfseBr(x.competencia))+l('Valor',Number(x.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}))+l('Serviço',x.descricao)
       +'<details style="border-top:1px solid var(--border);padding:8px 0;font-size:12px"><summary style="cursor:pointer;color:var(--text3)">Informações complementares</summary><div style="margin-top:6px;overflow-wrap:anywhere">'+escLoc(x.infoCompl)+'</div></details>'
       +'<p style="font-size:13px;color:#991B1B;margin:8px 0 12px">Depois de emitida, a nota não pode ser editada nem apagada, só cancelada ou substituída.</p>'
-      +'<div style="display:flex;gap:8px"><button class="btn btn-outline" style="flex:1" id="nfse-ov-nao" onclick="nfseFecharResumo()">Voltar</button><button class="btn btn-primary" style="flex:1" id="nfse-ov-sim" onclick="nfseEmitir()">Emitir agora</button></div></div>';
+      +'<div style="display:flex;gap:8px"><button class="btn btn-outline" style="flex:1" id="nfse-ov-nao" onclick="nfseFecharResumo()">Voltar</button><button class="btn btn-primary" style="flex:1" id="nfse-ov-sim" onclick="nfseEmitir()">'+(ja.length?'Emitir mais uma':'Emitir agora')+'</button></div></div>';
     document.getElementById('nfse-ov')?.remove();document.body.appendChild(ov);
   }catch(e){toast('Não consegui montar o resumo. '+e.message);}
   finally{nfseOcupado=false;}

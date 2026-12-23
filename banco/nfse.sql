@@ -26,22 +26,28 @@ create table if not exists public.nfse_emissoes (
   atualizado_em timestamptz not null default now(),
   unique (ambiente, serie, numero)
 );
--- Uma nota por cliente por mês: só a recusada ou a cancelada libera outra
+-- Enquanto uma nota está sem confirmação, não sai outra do mesmo cliente e mês
 alter table public.nfse_emissoes add column if not exists cancelada_em timestamptz, add column if not exists cancelamento_motivo text, add column if not exists cancelamento_xml text;
 alter table public.nfse_emissoes drop constraint if exists nfse_emissoes_situacao_check;
 alter table public.nfse_emissoes add constraint nfse_emissoes_situacao_check check (situacao in ('enviando', 'incerta', 'recusada', 'emitida', 'cancelada'));
 drop index if exists public.nfse_uma_por_mes;
-create unique index nfse_uma_por_mes on public.nfse_emissoes (ambiente, mes, tomador) where situacao not in ('recusada', 'cancelada');
+drop index if exists public.nfse_uma_pendente;
+create unique index nfse_uma_pendente on public.nfse_emissoes (ambiente, mes, tomador) where situacao in ('enviando', 'incerta');
 
 alter table public.nfse_config enable row level security;
 alter table public.nfse_emissoes enable row level security;
 revoke all on public.nfse_config, public.nfse_emissoes from anon, authenticated;
 
-create or replace function public.nfse_reservar(p_ambiente int, p_mes text, p_tomador text, p_competencia date, p_serie text)
+drop function if exists public.nfse_reservar(int, text, text, date, text);
+create or replace function public.nfse_reservar(p_ambiente int, p_mes text, p_tomador text, p_competencia date, p_serie text, p_existentes int)
 returns public.nfse_emissoes language plpgsql set search_path = '' as $$
 declare r public.nfse_emissoes;
 begin
   perform pg_advisory_xact_lock(hashtext('nfse_reservar'));
+  -- p_existentes: quantas notas o resumo mostrou. Se mudou, é clique repetido ou outra tela
+  if (select count(*) from public.nfse_emissoes where ambiente = p_ambiente and mes = p_mes and tomador = p_tomador and situacao <> 'recusada') <> p_existentes then
+    raise unique_violation using message = 'as notas do mes mudaram';
+  end if;
   insert into public.nfse_emissoes (ambiente, mes, tomador, competencia, serie, numero)
   select p_ambiente, p_mes, p_tomador, p_competencia, p_serie, coalesce(max(numero), 0) + 1
     from public.nfse_emissoes where ambiente = p_ambiente and serie = p_serie
@@ -64,8 +70,8 @@ returns text language sql security definer set search_path = '' as $$
   select decrypted_secret from vault.decrypted_secrets where name = p_nome and p_nome in ('nfse_certificado', 'nfse_ponte')
 $$;
 
-revoke all on function public.nfse_reservar(int, text, text, date, text), public.nfse_cert_gravar(text, jsonb), public.nfse_segredo(text) from public, anon, authenticated;
-grant execute on function public.nfse_reservar(int, text, text, date, text), public.nfse_cert_gravar(text, jsonb), public.nfse_segredo(text) to service_role;
+revoke all on function public.nfse_reservar(int, text, text, date, text, int), public.nfse_cert_gravar(text, jsonb), public.nfse_segredo(text) from public, anon, authenticated;
+grant execute on function public.nfse_reservar(int, text, text, date, text, int), public.nfse_cert_gravar(text, jsonb), public.nfse_segredo(text) to service_role;
 
 -- Senha da ponte: nasce no cofre e não aparece. A VPS guarda só o resumo dela (sha256), tirado com:
 --   select encode(extensions.digest(decrypted_secret, 'sha256'), 'hex') from vault.decrypted_secrets where name = 'nfse_ponte';
