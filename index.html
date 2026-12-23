@@ -634,7 +634,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-e</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-f</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -10203,6 +10203,7 @@ function verHistoricoCliente(id){
       </div>
     </div>`).join(''):'<p style="font-size:13px;color:var(--text3)">Nenhum pedido ainda.</p>';
   document.getElementById('modal-cli-hist').classList.add('open');
+  document.querySelector('#modal-cli-hist .modal-box').scrollTop=0; // começa sempre no nome do cliente
 }
 
 // ── MODAL EDITAR CLIENTE ───────────────────────────────────────────────────
@@ -10341,7 +10342,7 @@ async function salvarTrocarLocal(){
     setSyncStatus('err','Erro ao sincronizar');toast('⚠ Não foi possível salvar o local no banco: '+String((e&&e.message)||e).slice(0,100));
   }
 }
-function fecharModal(m){const el=document.getElementById('modal-'+m);if(el){el.classList.remove('open');el.style.display='none';}}
+function fecharModal(m){const el=document.getElementById('modal-'+m);if(el){el.classList.remove('open');/* em .modal-bg o CSS já esconde; um display:none aqui impediria de abrir de novo */el.style.display=el.classList.contains('modal-bg')?'':'none';}}
 
 // ── CLIENTES ───────────────────────────────────────────────────────────────
 function renderClientes(){
@@ -12330,7 +12331,7 @@ function renderAlertaParou(){
   el.innerHTML='<div style="background:#FFF7ED;border:1px solid #FDBA74;border-radius:12px;padding:12px 14px;margin-bottom:12px">'
     +'<div style="font-size:13px;font-weight:700;color:#9A3412;margin-bottom:4px">📉 '+(lista.length>1?lista.length+' clientes frequentes pararam':'1 cliente frequente parou')+' de pedir</div>'
     +vis.map(x=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;padding:5px 0;border-top:1px solid #FED7AA">'
-      +'<span style="cursor:pointer;min-width:0" title="Ver histórico" onclick="verHistoricoCliente('+Number(x.id)+')"><b>'+escLoc(x.c.apelido||x.c.nome)+'</b><br><span style="color:var(--text3)">Sem comprar há <b>'+x.faz+' dias</b> (última em '+x.ult.slice(8)+'/'+x.ult.slice(5,7)+') · '+(x.cada>1?'comprava a cada '+x.cada+' dias':'comprava todo dia')+'</span></span>'
+      +'<span style="cursor:pointer;flex:1;min-width:0" title="Ver pedidos do cliente" onclick="verHistoricoCliente('+Number(x.id)+')"><b>'+escLoc(x.c.apelido||x.c.nome)+'</b><br><span style="color:var(--text3)">Sem comprar há <b>'+x.faz+' dias</b> (última em '+x.ult.slice(8)+'/'+x.ult.slice(5,7)+') · '+(x.cada>1?'comprava a cada '+x.cada+' dias':'comprava todo dia')+'</span></span>'
       +'<button class="btn btn-outline" style="font-size:11px;padding:4px 8px;flex-shrink:0" title="Não avisar mais, até ele voltar a comprar e parar de novo" onclick="parouDispensar('+Number(x.id)+',\''+x.ult+'\')">Dispensar</button></div>').join('')
     +(lista.length>PAROU_VISIVEIS?'<div style="font-size:12px;font-weight:700;color:#9A3412;cursor:pointer;padding-top:6px;border-top:1px solid #FED7AA" onclick="parouAberto=!parouAberto;renderAlertaParou()">'+(parouAberto?'Mostrar menos':'Ver mais '+(lista.length-PAROU_VISIVEIS))+'</div>':'')
     +'</div>';
