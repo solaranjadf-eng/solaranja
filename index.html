@@ -634,7 +634,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-d</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-e</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1857,7 +1857,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
   <div class="alert-banner" id="est-alerta"><strong>⚠ Atenção — Estoque Baixo</strong><span id="est-alerta-txt"></span></div>
   <p class="sec-label">Saldo atual</p>
   <div class="est-grid" id="estoque-grid"></div>
-  <p style="font-size:11px;color:var(--text3);margin:0 0 12px">Os dias são uma previsão pela média de saída dos últimos 30 dias. O Início avisa quando faltar 10 dias ou menos.</p>
+  <p style="font-size:11px;color:var(--text3);margin:0 0 12px">Os dias são uma previsão pela média de saída dos últimos 60 dias. O Início avisa quando faltar 10 dias ou menos.</p>
   <div class="card">
     <div class="card-title">Registrar Entrada</div>
     <div class="action-row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
@@ -3895,8 +3895,8 @@ function getDashPedidos(){
   return todos.filter(p=>p.data&&p.data.startsWith(prefixo));
 }
 
-// Para quantos dias o estoque dá: saldo ÷ média de saída por dia nos últimos 30 dias (pedidos + trocas)
-const EST_DIAS_JANELA=30;
+// Para quantos dias o estoque dá: saldo ÷ média de saída por dia nos últimos 60 dias (pedidos + trocas)
+const EST_DIAS_JANELA=60;
 const EST_DIAS_AVISO=10; // avisa quando dá para esta quantidade de dias ou menos
 function estoqueDias(){
   const ini=new Date(hojeKey+'T12:00:00');ini.setDate(ini.getDate()-(EST_DIAS_JANELA-1));
@@ -3920,7 +3920,7 @@ function estoqueDias(){
   });
   return out;
 }
-const estDiasTxt=n=>n<1?'menos de 1 dia':n===1?'1 dia':n+' dias';
+const estDiasTxt=n=>n>365?'mais de 1 ano':n<1?'menos de 1 dia':n===1?'1 dia':n+' dias';
 
 function verificarAlertasEstoque(){
   const alertasEl=document.getElementById('dash-alertas');
@@ -7994,7 +7994,7 @@ function renderEstoque(){
       const baixo=(estoque[t]||0)<=(estMinimos[t]||0)&&estMinimos[t]>0;
       const d=prev[t];
       const linha=!d?'':!d.media?`<div class="est-dias">Sem saída em ${EST_DIAS_JANELA} dias</div>`
-        :`<div class="est-dias ${d.acabando?'acabando':''}"><strong>Dá para ${estDiasTxt(d.dias)}</strong><br>até ${d.ate} · sai ${d.media.toLocaleString('pt-BR',{maximumFractionDigits:d.media<10?1:0})} por dia</div>`;
+        :`<div class="est-dias ${d.acabando?'acabando':''}"><strong>Dá para ${estDiasTxt(d.dias)}</strong><br>${d.dias>365?'':'até '+d.ate+' · '}sai ${d.media.toLocaleString('pt-BR',{maximumFractionDigits:d.media<10?1:0})} por dia</div>`;
       return`<div class="rg-card"${baixo||d?.acabando?' style="border:2px solid var(--red)"':''}>
         <div class="rg-size">${TL[t]}</div>
         <div class="rg-val"${baixo?' style="color:var(--red)"':''}>${estoque[t]||0}</div>
