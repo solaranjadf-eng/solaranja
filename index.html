@@ -631,7 +631,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/22-za</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-b</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -863,6 +863,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
   <!-- Alertas -->
   <div id="dash-alerta-cobranca"></div>
   <div id="dash-alertas"></div>
+  <div id="dash-alerta-parou"></div>
 
   <!-- KPIs principais -->
   <div class="stats-row kpi-grid" style="margin-bottom:12px">
@@ -4218,6 +4219,7 @@ function renderDash(){
   try{dashNotasFiscais();}catch(e){}
   try{renderAlertaBoletos();}catch(e){}
   try{renderAlertaCobranca();}catch(e){}
+  try{renderAlertaParou();}catch(e){}
   try{dashCarregarAntigos();}catch(e){}
   try{dashReceberInit();}catch(e){}
   try{dashAtualizarRotulos();}catch(e){}
@@ -10669,7 +10671,9 @@ const FUNCOES_SO_ADMIN=[
   'bbNovoBoletoForm','bbNovoBoletoGerar','bbCancelarPedirConfirmacao','bbCancelar','bbCobrarEmail','juntarAbrir','juntarExecutar','concConfirmar',
   'divBoletoPago','divCancelarDuplicado','divDesmarcarPedidos','divMarcarPedidos','cobWhatsapp','cobEnviarGerados','cobEnviarSoNotas',
   'grupoEnviar','salvarBlingConfig','lembMudarModo','lembEnviarExemplo','baixaConsultarBB','residualSalvar','residualLimpar','taxaSalvar',
-  'taxaLimpar','nfeVincularBling'];
+  'taxaLimpar','nfeVincularBling',
+  // aviso de cliente que parou de pedir
+  'parouDispensar'];
 function podeAlterar(){return perfilAtual!=='gerente';}
 (function(){
   FUNCOES_SO_ADMIN.forEach(n=>{
@@ -12223,6 +12227,78 @@ async function renderAlertaCobranca(){
       return '<div onclick="setTab(\'cobrancas\')" style="cursor:pointer;background:'+bg+';border:1px solid '+border+';border-radius:var(--radius);padding:10px 14px;margin-bottom:6px;font-size:13px;color:'+cor+'">'+msg+'</div>';
     }).join('');
   }catch(e){console.warn('[alerta cobranca]',e);}
+}
+
+// ── Aviso no Início: cliente que comprava com frequência e parou de pedir ──
+// Frequente = comprou em 4 dias ou mais nos 60 dias que terminam na última compra dele.
+// Avisa quando a última compra faz de 30 a 90 dias. Brinde, parceria, propaganda, perda e troca não contam como compra.
+const PAROU_DIAS=30,PAROU_LIMITE=90,PAROU_JANELA=60,PAROU_MIN_COMPRAS=4,PAROU_VISIVEIS=4;
+const PAROU_CHAVE='parou_dispensados'; // app_kv: {clienteId: data da última compra quando foi dispensado}
+let parouLinhas=null,parouDispensados={},parouTs=0,parouBusy=false,parouAberto=false;
+const parouDia=d=>Math.round(Date.parse(d+'T12:00:00Z')/86400000);
+function parouHoje(){return new Date(Date.now()-3*3600000).toISOString().slice(0,10);}
+async function parouLerDispensados(){
+  const r=await sbGet('app_kv','?chave=eq.'+PAROU_CHAVE+'&select=valor');
+  const v=r&&r[0]&&r[0].valor;
+  return v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+}
+async function parouCarregar(){
+  if(parouBusy||Date.now()-parouTs<600000)return;
+  parouBusy=true;
+  try{
+    const desde=new Date((parouDia(parouHoje())-PAROU_LIMITE-PAROU_JANELA)*86400000).toISOString().slice(0,10);
+    const [linhas,disp]=await Promise.all([
+      sbGetAll('pedidos','?data=gte.'+desde+'&select=id,cliente_id,data,brinde,parceria,propaganda,perda,troca&order=id'),
+      parouLerDispensados()]);
+    parouLinhas=(linhas||[]).map(p=>({...p,clienteId:p.cliente_id}));parouDispensados=disp;
+  }catch(e){console.warn('[cliente parou]',e);}
+  parouTs=Date.now();parouBusy=false;
+  renderAlertaParou();
+}
+function parouCalcular(linhas,hojeIso){
+  const por={};
+  linhas.forEach(p=>{
+    if(!p.clienteId||!p.data||p.brinde||p.parceria||p.propaganda||p.perda||p.troca)return;
+    (por[p.clienteId]||(por[p.clienteId]=new Set())).add(p.data);
+  });
+  const h=parouDia(hojeIso),res=[];
+  Object.keys(por).forEach(id=>{
+    const datas=[...por[id]].sort(),ult=datas[datas.length-1],faz=h-parouDia(ult);
+    if(faz<PAROU_DIAS||faz>PAROU_LIMITE)return;
+    const freq=datas.filter(d=>parouDia(ult)-parouDia(d)<PAROU_JANELA);
+    if(freq.length<PAROU_MIN_COMPRAS)return;
+    res.push({id,ult,faz,cada:Math.max(1,Math.round((parouDia(ult)-parouDia(freq[0]))/(freq.length-1)))});
+  });
+  return res.sort((a,b)=>a.faz-b.faz);
+}
+function renderAlertaParou(){
+  const el=document.getElementById('dash-alerta-parou');if(!el)return;
+  parouCarregar();
+  if(!parouLinhas)return;
+  // junta os pedidos já na tela, para o aviso sumir na hora em que o cliente volta a pedir
+  const lista=parouCalcular([...parouLinhas,...pedidos,...pedidosOntem,...pedidosAmanha],parouHoje())
+    .filter(x=>parouDispensados[x.id]!==x.ult)
+    .map(x=>({...x,c:clientes.find(c=>String(c.id)===x.id)})).filter(x=>x.c);
+  if(!lista.length){el.innerHTML='';return;}
+  const vis=parouAberto?lista:lista.slice(0,PAROU_VISIVEIS);
+  el.innerHTML='<div style="background:#FFF7ED;border:1px solid #FDBA74;border-radius:12px;padding:12px 14px;margin-bottom:12px">'
+    +'<div style="font-size:13px;font-weight:700;color:#9A3412;margin-bottom:4px">📉 '+(lista.length>1?lista.length+' clientes frequentes pararam':'1 cliente frequente parou')+' de pedir</div>'
+    +vis.map(x=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;padding:5px 0;border-top:1px solid #FED7AA">'
+      +'<span style="cursor:pointer;min-width:0" title="Ver histórico" onclick="verHistoricoCliente('+Number(x.id)+')"><b>'+escLoc(x.c.apelido||x.c.nome)+'</b><br><span style="color:var(--text3)">Sem comprar há <b>'+x.faz+' dias</b> (última em '+x.ult.slice(8)+'/'+x.ult.slice(5,7)+') · '+(x.cada>1?'comprava a cada '+x.cada+' dias':'comprava todo dia')+'</span></span>'
+      +'<button class="btn btn-outline" style="font-size:11px;padding:4px 8px;flex-shrink:0" title="Não avisar mais, até ele voltar a comprar e parar de novo" onclick="parouDispensar('+Number(x.id)+',\''+x.ult+'\')">Dispensar</button></div>').join('')
+    +(lista.length>PAROU_VISIVEIS?'<div style="font-size:12px;font-weight:700;color:#9A3412;cursor:pointer;padding-top:6px;border-top:1px solid #FED7AA" onclick="parouAberto=!parouAberto;renderAlertaParou()">'+(parouAberto?'Mostrar menos':'Ver mais '+(lista.length-PAROU_VISIVEIS))+'</div>':'')
+    +'</div>';
+}
+async function parouDispensar(id,ult){
+  try{
+    // lê de novo antes de gravar, para não apagar o que outro aparelho dispensou
+    const atual=await parouLerDispensados();
+    atual[id]=ult;
+    await sbUps('app_kv',[{chave:PAROU_CHAVE,valor:atual,atualizado_em:new Date().toISOString()}]);
+    parouDispensados=atual;
+    renderAlertaParou();
+    toast('Aviso dispensado.');
+  }catch(e){toast('Não consegui dispensar. Tente de novo.');}
 }
 
 function renderAlertaBoletos(){
