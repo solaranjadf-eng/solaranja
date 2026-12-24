@@ -642,7 +642,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-k</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-l</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1085,7 +1085,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
       <div style="text-align:center;background:var(--red-bg);border-radius:var(--radius);padding:10px">
         <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Custo Produção</div>
         <div style="font-size:15px;font-weight:700;color:var(--red)" id="dash-custo-prod">R$ 0</div>
-        <div style="font-size:10px;color:var(--text3);margin-top:2px">emb+laranja+ades</div>
+        <div style="font-size:10px;color:var(--text3);margin-top:2px">emb+laranja+frutas+ades</div>
       </div>
       <div style="text-align:center;background:var(--green-bg);border-radius:var(--radius);padding:10px">
         <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Faturamento</div>
@@ -1127,6 +1127,11 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
             <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🍊 Laranjas</div>
             <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-laranja">R$ 0</div>
             <div style="font-size:10px;color:var(--text3)" id="dash-custo-laranja-sub"></div>
+          </div>
+          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+            <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🍓 Frutas e polpas</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-frutas">R$ 0</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:3px;line-height:1.5" id="dash-custo-frutas-sub"></div>
           </div>
           <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
             <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🫙 Garrafas</div>
@@ -4492,12 +4497,11 @@ function renderDash(){
   const gastoFabio=fabio?pagamentosColab.filter(p=>p.colabId===fabio.id&&p.dataSemana&&p.dataSemana.startsWith(mesAtual)&&p.pago).reduce((s,p)=>s+(p.total||0),0):0;
   const totalEntregador=gastoEntregador+gastoFabio;
 
-  // Custo de produção (custo unitário × qtd vendida)
+  // Custo de produção (custo unitário do sabor × qtd vendida)
   const todosM=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
   const pedidosMes=todosM.filter(p=>p.data&&p.data.startsWith(mesAtual));
-  const qtdMes={};TAMS.forEach(t=>qtdMes[t]=0);
-  pedidosMes.forEach(p=>p.itens.forEach(it=>{qtdMes[it.tam]=(qtdMes[it.tam]||0)+it.qtd;}));
-  const custoProdMes=TAMS.reduce((s,t)=>s+getCustoTotal(t)*qtdMes[t],0);
+  const prodMes=custoProducao(pedidosMes);
+  const custoProdMes=prodMes.total;
 
   // Diaristas (Valdeci, Késia) — calculados por dias trabalhados × diária no período do dashboard
   const _diaristasCalc=JSON.parse(localStorage.getItem('slj_diaristas')||'[]');
@@ -4578,17 +4582,13 @@ function renderDash(){
   // Detalhamento
   if(el('dash-custo-laranja'))     el('dash-custo-laranja').textContent=moeda(gastoLar);
   if(el('dash-custo-laranja-sub')) el('dash-custo-laranja-sub').textContent=fmtSacos(sacosMes)+' saco(s)';
+  // Frutas e polpas — matéria-prima dos outros sabores × qtd vendida no mês
+  if(el('dash-custo-frutas'))      el('dash-custo-frutas').textContent=moeda(prodMes.frutas);
+  if(el('dash-custo-frutas-sub'))  el('dash-custo-frutas-sub').innerHTML=Object.entries(prodMes.porSabor).sort((a,b)=>b[1].valor-a[1].valor)
+    .map(([k,o])=>escLoc(SL[k]||k)+': '+o.litros.toLocaleString('pt-BR',{maximumFractionDigits:1})+' L · '+moeda(o.valor)+(o.semCusto?' <span style="color:#B45309">⚠ '+o.semCusto+' un sem custo do suco</span>':'')).join('<br>');
   // Garrafas e Adesivos — custo unitário de produção × qtd vendida no mês
-  const gastoGarrafas=TAMS.reduce((s,t)=>{
-    const c=custos[t]||{embalagem:0};
-    return s+(parseFloat(c.embalagem)||0)*(qtdMes[t]||0);
-  },0);
-  const gastoAdesivos=TAMS.reduce((s,t)=>{
-    const c=custos[t]||{adesivo:0};
-    return s+(parseFloat(c.adesivo)||0)*(qtdMes[t]||0);
-  },0);
-  if(el('dash-custo-garrafas'))    el('dash-custo-garrafas').textContent=moeda(gastoGarrafas);
-  if(el('dash-custo-adesivos'))    el('dash-custo-adesivos').textContent=moeda(gastoAdesivos);
+  if(el('dash-custo-garrafas'))    el('dash-custo-garrafas').textContent=moeda(prodMes.garrafas);
+  if(el('dash-custo-adesivos'))    el('dash-custo-adesivos').textContent=moeda(prodMes.adesivos);
   if(el('dash-custo-gas'))         el('dash-custo-gas').textContent=moeda(gastoGas);
   // Colaboradores = diaristas (Valdeci, Késia): dias trabalhados × diária (já calculado acima)
   if(el('dash-custo-colab'))       el('dash-custo-colab').textContent=moeda(gastoDiaristasCalc+gastoMensalistasCalc);
@@ -4633,9 +4633,10 @@ function renderDash(){
     const periodoLbl=el('dash-margem-periodo');
     const labelsM={'hoje':'Hoje','mes':'Este mês','ano':'Ano todo'};
     if(periodoLbl) periodoLbl.textContent=labelsM[dashPeriodo]||'Período selecionado';
+    const custoPorTam=custoProducao(lista).porTam;
     const ativosMargem=TAMS.filter(t=>qtdPorTam[t]>0);
     el('dash-margem-lista').innerHTML=ativosMargem.length?ativosMargem.map(t=>{
-      const custoUnit=getCustoTotal(t);
+      const custoUnit=(custoPorTam[t]||0)/qtdPorTam[t]; // média dos sabores vendidos
       const preçoMedio=receitaPorTam[t]/qtdPorTam[t];
       const margemUnit=preçoMedio-custoUnit;
       const margemPct=preçoMedio>0?(margemUnit/preçoMedio*100):0;
@@ -7199,6 +7200,25 @@ function getCustoTotal(t,s){
   // Para laranja usa custos[tam] legado; para outros sabores usa custos[tam_sabor] com fallback embalagem/adesivo de laranja
   if(s==='laranja') return (parseFloat(base.embalagem)||0)+(parseFloat(base.laranja)||0)+(parseFloat(base.adesivo)||0);
   return (parseFloat(c.embalagem!==undefined?c.embalagem:base.embalagem)||0)+(parseFloat(c.materia)||0)+(parseFloat(c.adesivo!==undefined?c.adesivo:base.adesivo)||0);
+}
+
+// Custo de produção de uma lista de pedidos, cada item pelo custo do próprio sabor (aba Produção → Custo de Produção).
+// frutas = matéria-prima dos sabores que não são laranja; a laranja aparece no Detalhamento pelas compras.
+function custoProducao(lista){
+  const r={total:0,garrafas:0,adesivos:0,frutas:0,porSabor:{},porTam:{}};
+  lista.forEach(p=>(p.itens||[]).forEach(it=>{
+    const s=it.sabor||'laranja',q=Number(it.qtd)||0,base=custos[it.tam]||{},c=s==='laranja'?base:(custos[precoKey(it.tam,s)]||{});
+    const tot=getCustoTotal(it.tam,s)*q;
+    r.total+=tot;
+    r.porTam[it.tam]=(r.porTam[it.tam]||0)+tot;
+    r.garrafas+=(parseFloat(c.embalagem!==undefined?c.embalagem:base.embalagem)||0)*q;
+    r.adesivos+=(parseFloat(c.adesivo!==undefined?c.adesivo:base.adesivo)||0)*q;
+    if(s==='laranja')return;
+    const m=parseFloat(c.materia)||0,o=r.porSabor[s]||(r.porSabor[s]={litros:0,valor:0,semCusto:0});
+    r.frutas+=m*q;o.valor+=m*q;o.litros+=(LITROS[it.tam]||0)*q;
+    if(!(m>0))o.semCusto+=q;
+  }));
+  return r;
 }
 
 // ── CUSTOS OPERACIONAIS ────────────────────────────────────────────────────
@@ -12119,10 +12139,7 @@ function gerarRelatorioMensal(){
   const larMes=comprasLaranja.filter(c=>c.data&&c.data.startsWith(prefixo)).reduce((s,c)=>s+(c.total||0),0);
   const imposto=load('slj_valor_imposto_'+prefixo,0);
   // Custo produção = mesmo cálculo do dashboard
-  const pedMes=lista;
-  const qtdMesPDF={};TAMS.forEach(t=>qtdMesPDF[t]=0);
-  pedMes.forEach(p=>p.itens.forEach(it=>{qtdMesPDF[it.tam]=(qtdMesPDF[it.tam]||0)+it.qtd;}));
-  const custoProd=TAMS.reduce((s,t)=>s+getCustoTotal(t)*qtdMesPDF[t],0);
+  const custoProd=custoProducao(lista).total;
   // Fábio
   const fabio=colaboradores.find(c=>c.nome.toLowerCase().includes('fabio')||c.nome.toLowerCase().includes('fábio'));
   const gastoFabio=fabio?pagamentosColab.filter(p=>p.colabId===fabio.id&&p.dataSemana&&p.dataSemana.startsWith(prefixo)&&p.pago).reduce((s,p)=>s+(p.total||0),0):0;
