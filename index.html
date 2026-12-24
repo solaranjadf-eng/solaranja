@@ -539,8 +539,6 @@ label{color:var(--text3);font-weight:800}
 .btn-outline:hover,.btn:not(.btn-primary):not(.btn-green):not(.btn-red):not(.btn-danger):hover{background:var(--verde);color:var(--creme)}
 .btn-green{background:var(--verde);border-color:var(--verde)}
 .psm{border-radius:999px;font-weight:800}
-.odo-topo{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:800;color:var(--text);margin-bottom:10px}
-.odo-topo #odo-dia{font-size:12px;font-weight:600;color:var(--text3)}
 .odo-campos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .odo-campos label{display:block;font-size:12px;font-weight:700;color:var(--text2);margin-bottom:4px}
 .odo-campos input{width:100%;box-sizing:border-box;height:52px;font-size:22px;font-weight:800;text-align:center;border:1.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);color:var(--text)}
@@ -1405,24 +1403,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <label style="font-size:12px;font-weight:600;color:var(--text3);white-space:nowrap;text-transform:uppercase;letter-spacing:.04em">Data:</label>
     <input type="date" id="rota-data" onchange="renderRota()" style="flex:1;height:32px;font-size:13px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 8px;background:var(--bg)">
     <button class="fbtn" onclick="document.getElementById('rota-data').value=hojeKey;renderRota()" style="font-size:11px;white-space:nowrap">Hoje</button>
-  </div>
-  <!-- Odômetro do carro: um número ao sair, outro ao voltar -->
-  <div class="card" id="odo-card" style="margin-bottom:12px;display:none">
-    <div class="odo-topo"><span>🚗 Odômetro do carro</span><span id="odo-dia"></span></div>
-    <div class="odo-campos">
-      <div>
-        <label for="odo-saida">Ao sair</label>
-        <input type="text" id="odo-saida" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" enterkeyhint="done" placeholder="Só números" onfocus="odoFoco('saida')" oninput="odoDigitou('saida')" onblur="odoSaiu('saida')" onkeydown="if(event.key==='Enter')odoSalvar('saida')">
-        <button type="button" class="btn btn-primary" id="odo-bt-saida" onclick="odoSalvar('saida')">Salvar saída</button>
-      </div>
-      <div>
-        <label for="odo-chegada">Ao voltar</label>
-        <input type="text" id="odo-chegada" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" enterkeyhint="done" placeholder="Só números" onfocus="odoFoco('chegada')" oninput="odoDigitou('chegada')" onblur="odoSaiu('chegada')" onkeydown="if(event.key==='Enter')odoSalvar('chegada')">
-        <button type="button" class="btn btn-primary" id="odo-bt-chegada" onclick="odoSalvar('chegada')">Salvar chegada</button>
-      </div>
-    </div>
-    <div id="odo-info"></div>
-    <details id="odo-mes" style="display:none"><summary id="odo-mes-tit"></summary><div id="odo-mes-lista"></div></details>
+    <button type="button" class="fbtn" id="odo-abrir" onclick="odoAbrir()" title="Odômetro do carro" style="font-size:11px;white-space:nowrap;display:none">🚗 Km</button>
   </div>
   <div class="action-row" style="margin-bottom:12px">
     <button class="btn btn-primary" onclick="ordenarRota()" style="flex:1">Ordenar por Distância</button>
@@ -1431,6 +1412,29 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
   </div>
   <button id="btn-entregar-todos" class="btn btn-green btn-full" onclick="entregarTodosRota()" style="margin-bottom:12px;display:none">✅ Marcar todos como entregues</button>
   <button id="btn-extrato-rota" class="btn btn-outline btn-full" onclick="abrirExtrato()" style="margin-bottom:12px;display:none">📋 Extrato para WhatsApp</button>
+
+  <!-- Odômetro do carro: fica atrás do botão "Km" para a tela ser só das entregas -->
+  <div class="modal-bg" id="modal-odometro">
+    <div class="modal-box" style="max-width:480px">
+      <div class="modal-handle"></div>
+      <div class="modal-title">🚗 Odômetro <span id="odo-dia" style="font-size:14px;font-weight:600;color:var(--text3)"></span></div>
+      <div class="odo-campos">
+        <div>
+          <label for="odo-saida">Ao sair</label>
+          <input type="text" id="odo-saida" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" enterkeyhint="done" placeholder="Só números" onfocus="odoFoco('saida')" oninput="odoDigitou('saida')" onblur="odoSaiu('saida')" onkeydown="if(event.key==='Enter')odoSalvar('saida')">
+          <button type="button" class="btn btn-primary" id="odo-bt-saida" onclick="odoSalvar('saida')">Salvar saída</button>
+        </div>
+        <div>
+          <label for="odo-chegada">Ao voltar</label>
+          <input type="text" id="odo-chegada" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" enterkeyhint="done" placeholder="Só números" onfocus="odoFoco('chegada')" oninput="odoDigitou('chegada')" onblur="odoSaiu('chegada')" onkeydown="if(event.key==='Enter')odoSalvar('chegada')">
+          <button type="button" class="btn btn-primary" id="odo-bt-chegada" onclick="odoSalvar('chegada')">Salvar chegada</button>
+        </div>
+      </div>
+      <div id="odo-info"></div>
+      <details id="odo-mes" style="display:none"><summary id="odo-mes-tit"></summary><div id="odo-mes-lista"></div></details>
+      <button type="button" class="btn btn-outline btn-full" onclick="fecharModal('odometro')" style="margin-top:14px">Fechar</button>
+    </div>
+  </div>
 
   <!-- Modal extrato whatsapp -->
   <div class="modal-bg" id="modal-extrato-rota">
@@ -6788,13 +6792,14 @@ const odoRegistro=dia=>odoLista.find(r=>r.data===dia)||{};
 function odoAnterior(dia){const r=odoLista.find(x=>x.data<dia&&(x.chegada||x.saida));return r?{data:r.data,km:r.chegada||r.saida,chegou:!!r.chegada}:null;}
 
 function renderOdometro(){
-  const card=document.getElementById('odo-card');if(!card)return;
+  const bt=document.getElementById('odo-abrir');if(!bt)return;
   const dia=odoDia();
   if(dia!==odoDiaTela){odoDiaTela=dia;odoMexeu={saida:false,chegada:false};}
-  card.style.display=dia>odoChave()?'none':'';
+  bt.style.display=dia>odoChave()?'none':'';
   if(Date.now()-odoLidoEm>25000)odoCarregar();
   odoPintar();
 }
+function odoAbrir(){odoCarregar();document.getElementById('modal-odometro').classList.add('open');}
 async function odoCarregar(){
   odoLidoEm=Date.now();
   try{odoLista=await sbGet('odometro','?select=*&order=data.desc&limit=400')||[];odoErro=false;}
@@ -6803,6 +6808,7 @@ async function odoCarregar(){
 }
 function odoPintar(){
   const dia=odoDiaTela,r=odoRegistro(dia),edita=odoPodeEditar(dia);
+  document.getElementById('odo-abrir').textContent=r.saida&&r.chegada?'🚗 Km ✓':'🚗 Km';
   document.getElementById('odo-dia').textContent=dia===odoChave()?'Hoje, '+odoData(dia):odoData(dia);
   ['saida','chegada'].forEach(c=>{
     const inp=document.getElementById('odo-'+c),bt=document.getElementById('odo-bt-'+c);
@@ -6867,6 +6873,7 @@ async function odoSalvar(c){
     odoErro=false;
     odoLista=odoLista.filter(x=>x.data!==dia).concat(salvo||[]).sort((a,b)=>a.data<b.data?1:-1);
     if(odoDiaTela===dia){odoMexeu[c]=false;inp.blur();}
+    if(perfilAtual==='entregador')fecharModal('odometro'); // volta direto para as entregas
     toast(v?(c==='saida'?'Saída salva: ':'Chegada salva: ')+odoNum(v):'Número apagado.');
   }catch(e){
     const m=String(e&&e.message||'');
