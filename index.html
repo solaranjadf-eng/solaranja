@@ -672,7 +672,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-v</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-w</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -3422,7 +3422,7 @@ const sbDel=async(t,q)=>{if(!podeAlterar())throw new Error(MSG_SO_ADMIN);return 
 const sbUps=async(t,b)=>{const r=await sbFetch(`${SB_URL}/${t}`,{method:'POST',headers:{...HDR,'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(b)});if(!r.ok){const e=await r.text();throw new Error(e);}const tx=await r.text();return tx?JSON.parse(tx):null;};
 
 // ── Sincronização dos dados de diaristas/mensalistas (antes ficavam só no navegador) ──
-const KV_KEYS=['slj_diaristas','slj_diaristas_dias','slj_diaristas_adiant','slj_mensalistas','slj_ean_standby','slj_residuais','slj_taxas_entrega','slj_rend_saco','slj_custos_fixos'];
+const KV_KEYS=['slj_diaristas','slj_diaristas_dias','slj_diaristas_adiant','slj_mensalistas','slj_ean_standby','slj_residuais','slj_taxas_entrega','slj_rend_saco','slj_custos_fixos','slj_meta_mes'];
 const KV_DYN=/^slj_(valor_imposto|lar_estoque_)/; // uma chave por mês
 const kvEh=k=>KV_KEYS.includes(k)||KV_DYN.test(k);
 let kvPronto=false,kvPend=0;const kvT={};
@@ -4528,7 +4528,7 @@ function renderDash(){
   // Meta do mês — pizza chart
   const metaMes=load('slj_meta_mes',0);
   const metaMesInp=document.getElementById('meta-mes-input');
-  if(metaMesInp&&!metaMesInp.value&&metaMes>0) metaMesInp.value=metaMes;
+  if(metaMesInp&&document.activeElement!==metaMesInp&&metaMes>0) metaMesInp.value=metaMes;
   const todosM2=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
   const fatMesAtual=todosM2.filter(p=>p.data&&p.data.startsWith(mesAtual)&&!p.parceria).reduce((s,p)=>s+p.total,0);
   const pctMeta=metaMes>0?Math.min(100,Math.round(fatMesAtual/metaMes*100)):0;
