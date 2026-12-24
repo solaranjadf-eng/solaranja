@@ -642,7 +642,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-p</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-q</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -6077,6 +6077,24 @@ function renderDia(_semBusca){
 // ── NÃO ENTREGUE ───────────────────────────────────────────────────────────
 let naoEntregePedido=null;
 
+// A marca "NÃO ENTREGUE" fica junto da observação do pedido, separada por " | ", sem apagar o que já estava escrito.
+function obsNaoEntregue(obs,motivo){
+  const partes=String(obs||'').split(' | ').filter(t=>t.trim()&&!/^\s*NÃO ENTREGUE( — |$)/.test(t));
+  if(motivo) partes.push('NÃO ENTREGUE — '+motivo.replace(/\s*\|\s*/g,' / '));
+  return partes.join(' | ');
+}
+// Lê a observação atual do banco antes de gravar: ela pode ter sido editada em outro aparelho.
+async function gravarObsNaoEntregue(p,motivo){
+  p.obs=obsNaoEntregue(p.obs,motivo);
+  lsave('slj_ped_bk',pedidos);
+  lsave('slj_ped_ontem_bk',pedidosOntem);
+  try{
+    const r=await sbGet('pedidos',`?id=eq.${p.id}&select=obs`);
+    if(r&&r.length) p.obs=obsNaoEntregue(r[0].obs,motivo);
+    await sbPatch('pedidos',`?id=eq.${p.id}`,{obs:p.obs});
+  }catch(e){}
+}
+
 function abrirNaoEntregue(id){
   const _dk=getRotaDataKey();
   const listaRota=_dk===hojeKey?pedidos.filter(p=>p.data===hojeKey):_dk===ontemKey?pedidosOntem.filter(p=>p.data===ontemKey):_dk===amanhaKey?pedidosAmanha.filter(p=>p.data===amanhaKey):(historico[_dk]||[]);
@@ -6099,16 +6117,10 @@ function confirmarNaoEntregue(){
   p.naoEntregue=true;
   p.motivoNaoEntregue=motivo||'Não informado';
   naoEntregePedido=null;
-  // Salvar no localStorage imediatamente
-  lsave('slj_ped_bk',pedidos);
-  lsave('slj_ped_ontem_bk',pedidosOntem);
+  gravarObsNaoEntregue(p,p.motivoNaoEntregue);
   fecharModal('nao-entregue');
   renderRota();
   toast('✗ Registrado como não entregue.');
-  const obsNova='NÃO ENTREGUE'+(p.motivoNaoEntregue?' — '+p.motivoNaoEntregue:'');
-  setTimeout(()=>{
-    sbPatch('pedidos',`?id=eq.${p.id}`,{obs:obsNova}).catch(()=>{});
-  },100);
 }
 
 function desfazerNaoEntregue(id){
@@ -6118,10 +6130,8 @@ function desfazerNaoEntregue(id){
   if(!p)return;
   if(!confirm('Desfazer "não entregue" de '+p.clienteNome+'?'))return;
   p.naoEntregue=false;p.motivoNaoEntregue='';
-  lsave('slj_ped_bk',pedidos);
-  lsave('slj_ped_ontem_bk',pedidosOntem);
+  gravarObsNaoEntregue(p,'');
   renderRota();
-  sbPatch('pedidos',`?id=eq.${p.id}`,{obs:''}).catch(()=>{});
   toast('Marcação removida.');
 }
 
