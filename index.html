@@ -672,7 +672,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-t</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-u</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -4371,7 +4371,6 @@ function dashLucroPctRender(){
   el('dash-lucro-pct-sub').innerHTML=!(fat>0||custo>0)?'Sem vendas no período':
     '<b>'+moeda(v)+'</b> '+(est?'(estimado) ':'')+(real!==null?'depois de custos e imposto':liq!==null?'sem contar imposto':'após custo de produção')
     +(real!==null?'<br>Antes do imposto: '+pc(liq/fat*100):'')
-    +(liq!==null?'<br>Só com custo de produção: '+pc(bruto/fat*100):'')
     +(sem?'<br><span style="color:#B45309">⚠ Sem custo do suco: '+sem+'</span>':'');
 }
 let _nfeCache={t:0,rows:null};
