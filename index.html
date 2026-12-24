@@ -672,7 +672,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-s</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-t</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -7117,7 +7117,7 @@ function renderRota(){
         <div onclick="toggleRotaCheck(${p.id})"
           title="${p.entregue?'Desfazer entrega':'Confirmar entrega'}"
           style="width:36px;height:36px;border-radius:50%;border:2px solid ${p.entregue?'var(--green)':'var(--border2)'};background:${p.entregue?'var(--green)':'var(--white)'};display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;font-weight:700;color:${p.entregue?'white':'var(--text3)'}">
-          ${p.entregue?'✓':''}
+          ✓
         </div>
         <!-- Botão não entregue / desfazer não entregue -->
         ${!p.entregue?`<div onclick="${p.naoEntregue?'desfazerNaoEntregue':'abrirNaoEntregue'}(${p.id})"
