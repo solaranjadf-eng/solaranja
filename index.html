@@ -2181,11 +2181,14 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><label for="lar-est-ini" style="text-transform:none;letter-spacing:0;font-size:13px;font-weight:400;color:inherit;margin:0">Sacos que sobraram do mês passado<div id="lar-est-ini-sub" style="font-size:11px;color:var(--text3)"></div></label><input type="number" id="lar-est-ini" min="0" step="any" inputmode="decimal" placeholder="0" style="width:110px;min-height:40px;padding:8px 10px;border:1.5px solid #FDBA74;border-radius:8px;font-size:16px;font-weight:700;text-align:right;color:#7C2D12;background:#fff" onchange="larSetEstoque('ini',this.value)"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><span>+ Sacos recebidos no mês</span><strong id="lar-conf-receb">0</strong></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><label for="lar-est-fim" style="text-transform:none;letter-spacing:0;font-size:13px;font-weight:400;color:inherit;margin:0">− Sacos em estoque na fábrica agora<div id="lar-est-fim-sub" style="font-size:11px;color:var(--text3)"></div></label><input type="number" id="lar-est-fim" min="0" step="any" inputmode="decimal" placeholder="Contar" style="width:110px;min-height:40px;padding:8px 10px;border:1.5px solid #FDBA74;border-radius:8px;font-size:16px;font-weight:700;text-align:right;color:#7C2D12;background:#fff" onchange="larSetEstoque('fim',this.value)"></div>
-    <div id="lar-est-igual" style="display:none;padding:6px 0;text-align:right"><button type="button" class="btn" style="font-size:12px" onclick="larSetEstoque('fim',document.getElementById('lar-est-fim').value)">Contei hoje e deu o mesmo</button></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><strong>= Sacos usados</strong><strong id="lar-conf-usados">0</strong></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><span>Suco de laranja vendido</span><strong id="lar-conf-vend">0 L</strong></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><label for="lar-suco-fim" style="text-transform:none;letter-spacing:0;font-size:13px;font-weight:400;color:inherit;margin:0">+ Suco pronto guardado agora (L)<div id="lar-suco-fim-sub" style="font-size:11px;color:var(--text3)"></div></label><input type="number" id="lar-suco-fim" min="0" step="any" inputmode="decimal" placeholder="Contar" style="width:110px;min-height:40px;padding:8px 10px;border:1.5px solid #FDBA74;border-radius:8px;font-size:16px;font-weight:700;text-align:right;color:#7C2D12;background:#fff" onchange="larSetEstoque('suco',this.value)"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><label for="lar-suco-ini" style="text-transform:none;letter-spacing:0;font-size:13px;font-weight:400;color:inherit;margin:0">− Suco pronto que sobrou do mês passado (L)<div id="lar-suco-ini-sub" style="font-size:11px;color:var(--text3)"></div></label><input type="number" id="lar-suco-ini" min="0" step="any" inputmode="decimal" placeholder="0" style="width:110px;min-height:40px;padding:8px 10px;border:1.5px solid #FDBA74;border-radius:8px;font-size:16px;font-weight:700;text-align:right;color:#7C2D12;background:#fff" onchange="larSetEstoque('iniSuco',this.value)"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><strong>= Suco feito</strong><strong id="lar-conf-feito">0 L</strong></div>
+    <div id="lar-est-igual" style="display:none;padding:6px 0;text-align:right"><button type="button" class="btn" style="font-size:12px" onclick="larContagemHoje()">Contei hoje e deu o mesmo</button></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><label for="lar-rend" style="text-transform:none;letter-spacing:0;font-size:13px;font-weight:400;color:inherit;margin:0">Rendimento informado (L por saco)<div style="font-size:11px;color:var(--text3)">Você digita aqui</div></label><input type="number" id="lar-rend" min="0.1" step="any" inputmode="decimal" style="width:110px;min-height:40px;padding:8px 10px;border:1.5px solid #FDBA74;border-radius:8px;font-size:16px;font-weight:700;text-align:right;color:#7C2D12;background:#fff" onchange="larSetRend(this.value)"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:10px 12px;background:#FFF7ED;border-radius:8px"><span><strong>Rendimento real</strong><div style="font-size:11px;color:var(--text3)">Calculado: vendido ÷ sacos usados</div></span><strong id="lar-conf-real" style="font-size:22px;white-space:nowrap">—</strong></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:10px 12px;background:#FFF7ED;border-radius:8px"><span><strong>Rendimento real</strong><div style="font-size:11px;color:var(--text3)">Calculado: suco feito ÷ sacos usados</div></span><strong id="lar-conf-real" style="font-size:22px;white-space:nowrap">—</strong></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;padding:10px 12px;background:#FFF7ED;border-radius:8px"><span><strong>Perda</strong><div id="lar-conf-perda-sub" style="font-size:11px;color:var(--text3)"></div></span><strong id="lar-conf-perda" style="font-size:22px;white-space:nowrap">—</strong></div>
     <div id="lar-conf" style="margin-top:10px;line-height:1.45"></div>
   </div>
@@ -4924,14 +4927,23 @@ async function corrigirBonifHistorico(){
 
 function larRend(){let r=NaN;try{r=parseFloat(localStorage.getItem('slj_rend_saco'));}catch(e){}return r>0?r:9;}
 function larSetRend(v){const n=parseFloat(String(v).replace(',','.'));if(!(n>0))return;try{localStorage.setItem('slj_rend_saco',String(n));}catch(e){}renderLaranjas();}
-// Sacos em estoque na fábrica, por mês: ini = sobra do mês passado, fim = última contagem, em = dia da contagem
+// Sacos em estoque na fábrica, por mês: ini = sobra do mês passado, fim = última contagem, em = dia da contagem;
+// iniSuco, suco e emSuco = o mesmo para os litros de suco de laranja pronto
 function larEstoqueMes(mes){try{const o=JSON.parse(localStorage.getItem('slj_lar_estoque_'+mes)||'{}');return o&&!Array.isArray(o)?o:{};}catch(e){return {};}}
 function larMesAnterior(mes){const [a,m]=mes.split('-').map(Number);return m===1?(a-1)+'-12':a+'-'+String(m-1).padStart(2,'0');}
 function larSetEstoque(campo,v){
   const mes=hojeKey.slice(0,7),t=String(v).trim().replace(',','.'),n=t===''?null:parseFloat(t);
-  if(n!==null&&!(n>=0)){toast('Digite a quantidade de sacos.');renderLaranjas();return;}
+  if(n!==null&&!(n>=0)){toast('Digite a quantidade.');renderLaranjas();return;}
   const o=larEstoqueMes(mes);o[campo]=n;
   if(campo==='fim')o.em=n===null?null:hojeKey;
+  if(campo==='suco')o.emSuco=n===null?null:hojeKey;
+  try{localStorage.setItem('slj_lar_estoque_'+mes,JSON.stringify(o));}catch(e){}
+  renderLaranjas();
+}
+function larContagemHoje(){
+  const mes=hojeKey.slice(0,7),o=larEstoqueMes(mes);
+  if(typeof o.fim==='number')o.em=hojeKey;
+  if(typeof o.suco==='number')o.emSuco=hojeKey;
   try{localStorage.setItem('slj_lar_estoque_'+mes,JSON.stringify(o));}catch(e){}
   renderLaranjas();
 }
@@ -5025,32 +5037,45 @@ function renderLaranjas(){
       const receb=comprasLaranja.filter(c=>conta(c.data)).reduce((t,c)=>t+(c.qtdTotal||c.qtd||0),0);
       const vendMes=todosP.filter(p=>conta(p.data)&&!p.naoEntregue).reduce((t,p)=>t+calcLitrosLaranja(p.itens||[]),0);
       const usados=(ini||0)+receb-(contou?est.fim:0);
+      // Suco feito = vendido + pronto guardado − pronto que sobrou do mês passado: suco guardado não é perda
+      const temSuco=typeof est.suco==='number',emSuco=est.emSuco||hojeKey;
+      const iniSuco=typeof est.iniSuco==='number'?est.iniSuco:(typeof ant.suco==='number'?ant.suco:null);
+      const feito=vendMes+(temSuco?est.suco:0)-(iniSuco||0);
+      const mesmoDia=ate===emSuco;
       const campo=(id,v)=>{const e=document.getElementById(id);if(e&&document.activeElement!==e)e.value=v==null?'':v;};
       campo('lar-est-ini',ini);campo('lar-est-fim',contou?est.fim:null);
+      campo('lar-suco-ini',iniSuco);campo('lar-suco-fim',temSuco?est.suco:null);
+      set('lar-suco-ini-sub',typeof est.iniSuco==='number'?'':iniSuco!=null?'Veio da contagem de '+dm(ant.emSuco||larMesAnterior(mesAtual)+'-01'):'Deixe vazio se não sobrou nada');
+      set('lar-suco-fim-sub',temSuco?'Contado em '+dm(emSuco):'Só suco de laranja. Digite 0 se não tiver');
+      set('lar-conf-feito',n1(feito)+' L');
       set('lar-conf-tit','Conferência — '+hoje.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}));
       set('lar-est-ini-sub',typeof est.ini==='number'?'':ini!=null?'Veio da contagem de '+dm(ant.em||larMesAnterior(mesAtual)+'-01'):'Deixe vazio se não sobrou nada');
       set('lar-est-fim-sub',contou?'Contado em '+dm(ate)+'. A conta vai até esse dia':'Conte os sacos e digite aqui');
       // Mesma quantidade em outro dia não dispara o campo: o botão renova a data da contagem
-      const btIgual=document.getElementById('lar-est-igual');if(btIgual)btIgual.style.display=contou&&ate!==hojeKey?'':'none';
+      const btIgual=document.getElementById('lar-est-igual');if(btIgual)btIgual.style.display=(contou&&ate!==hojeKey)||(temSuco&&emSuco!==hojeKey)?'':'none';
       set('lar-conf-receb',fmtSacos(receb));
       set('lar-conf-usados',fmtSacos(Math.round(usados*100)/100));
       set('lar-conf-vend',n1(vendMes)+' L');
-      const real=usados>0&&vendMes>0?vendMes/usados:0;
+      const real=usados>0&&vendMes>0&&feito>0?feito/usados:0;
       set('lar-conf-real',real?n1(real)+' L/saco':'—');
-      // Perda: parte do suco esperado (sacos usados × rendimento informado) que não virou venda. Sem contar o estoque, os sacos guardados pareceriam perda.
-      const perdaL=usados*rend-vendMes;
-      set('lar-conf-perda',!real||!contou?'—':n1(Math.max(0,perdaL/(usados*rend)*100))+'%');
-      set('lar-conf-perda-sub',!contou?'Digite o estoque da fábrica para calcular':!real?'':perdaL>0?n1(perdaL)+' L que não viraram venda (cerca de '+n1(perdaL/rend)+' sacos)':'Rendeu igual ou mais que o informado');
+      // Perda: parte do suco esperado (sacos usados × rendimento informado) que não virou suco. Só aparece com os sacos e o suco pronto
+      // contados no mesmo dia; sem isso, o que está guardado pareceria perda.
+      const perdaL=usados*rend-feito;
+      const falta=!contou?'Digite os sacos em estoque para calcular':!temSuco?'Digite o suco pronto guardado para calcular':!mesmoDia?'Conte os sacos e o suco pronto no mesmo dia':'';
+      set('lar-conf-perda',falta||!real?'—':n1(Math.max(0,perdaL/(usados*rend)*100))+'%');
+      set('lar-conf-perda-sub',falta||(!real?'':perdaL>0?n1(perdaL)+' L a menos que o esperado (cerca de '+n1(perdaL/rend)+' sacos)':'Rendeu igual ou mais que o informado'));
       const box=document.getElementById('lar-conf');
       if(box){
-        const pct=(real-rend)/rend*100,sobra=usados-vendMes/rend;
+        const pct=(real-rend)/rend*100,sobra=usados-feito/rend;
         let st;
         if(usados<0)st='<span style="color:#B91C1C;font-weight:700">⚠ O estoque digitado é maior do que a laranja que entrou.</span> Confira a contagem ou a sobra do mês passado.';
+        else if(vendMes>0&&feito<=0)st='<span style="color:#B91C1C;font-weight:700">⚠ O suco que sobrou do mês passado é maior do que o vendido.</span> Confira os litros digitados.';
         else if(!real)st='Ainda sem compras ou vendas suficientes neste mês.';
-        else if(Math.abs(pct)<=8)st='<span style="color:#15803D;font-weight:700">✅ Está batendo.</span> A laranja usada explica o suco vendido.';
+        else if(Math.abs(pct)<=8)st='<span style="color:#15803D;font-weight:700">✅ Está batendo.</span> A laranja usada explica o suco feito.';
         else if(pct>0)st='<span style="color:#B91C1C;font-weight:700">⚠ Saiu mais suco do que a laranja explica.</span> Faltam cerca de '+n1(-sobra)+' sacos na conta. Veja se falta lançar compra, bonificação ou sobra do mês passado.';
         else if(!contou)st='<span style="color:#B45309;font-weight:700">Falta o estoque da fábrica.</span> Para bater com '+n1(rend)+' L por saco, deveria haver cerca de '+n1(sobra)+' sacos guardados.';
-        else st='<span style="color:#B45309;font-weight:700">⚠ Foi usada mais laranja do que o suco vendido.</span> Sobram cerca de '+n1(sobra)+' sacos sem explicação. Pode ser perda, suco pronto ainda não vendido ou venda sem lançar.';
+        else if(!temSuco)st='<span style="color:#B45309;font-weight:700">Falta o suco pronto guardado.</span> Digite os litros que já estão prontos na fábrica, ou 0 se não tiver.';
+        else st='<span style="color:#B45309;font-weight:700">⚠ Foi usada mais laranja do que o suco feito.</span> Sobram cerca de '+n1(sobra)+' sacos sem explicação. Pode ser perda ou venda sem lançar.';
         box.innerHTML=st;
       }
     }
