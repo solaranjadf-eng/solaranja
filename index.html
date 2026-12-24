@@ -642,7 +642,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-l</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-m</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -4581,7 +4581,7 @@ function renderDash(){
   if(el('dash-lucro-real-sub')) el('dash-lucro-real-sub').textContent=lucroReal>=0?'✓ Lucro':'⚠ Prejuízo';
   // Detalhamento
   if(el('dash-custo-laranja'))     el('dash-custo-laranja').textContent=moeda(gastoLar);
-  if(el('dash-custo-laranja-sub')) el('dash-custo-laranja-sub').textContent=fmtSacos(sacosMes)+' saco(s)';
+  if(el('dash-custo-laranja-sub')) el('dash-custo-laranja-sub').innerHTML=fmtSacos(sacosMes)+' saco(s) comprados<br>Usada nas vendas: '+moeda(prodMes.laranja);
   // Frutas e polpas — matéria-prima dos outros sabores × qtd vendida no mês
   if(el('dash-custo-frutas'))      el('dash-custo-frutas').textContent=moeda(prodMes.frutas);
   if(el('dash-custo-frutas-sub'))  el('dash-custo-frutas-sub').innerHTML=Object.entries(prodMes.porSabor).sort((a,b)=>b[1].valor-a[1].valor)
@@ -7203,9 +7203,9 @@ function getCustoTotal(t,s){
 }
 
 // Custo de produção de uma lista de pedidos, cada item pelo custo do próprio sabor (aba Produção → Custo de Produção).
-// frutas = matéria-prima dos sabores que não são laranja; a laranja aparece no Detalhamento pelas compras.
+// frutas = matéria-prima dos sabores que não são laranja; laranja = a das garrafas vendidas (no Detalhamento, o valor grande é o das compras).
 function custoProducao(lista){
-  const r={total:0,garrafas:0,adesivos:0,frutas:0,porSabor:{},porTam:{}};
+  const r={total:0,laranja:0,garrafas:0,adesivos:0,frutas:0,porSabor:{},porTam:{}};
   lista.forEach(p=>(p.itens||[]).forEach(it=>{
     const s=it.sabor||'laranja',q=Number(it.qtd)||0,base=custos[it.tam]||{},c=s==='laranja'?base:(custos[precoKey(it.tam,s)]||{});
     const tot=getCustoTotal(it.tam,s)*q;
@@ -7213,7 +7213,7 @@ function custoProducao(lista){
     r.porTam[it.tam]=(r.porTam[it.tam]||0)+tot;
     r.garrafas+=(parseFloat(c.embalagem!==undefined?c.embalagem:base.embalagem)||0)*q;
     r.adesivos+=(parseFloat(c.adesivo!==undefined?c.adesivo:base.adesivo)||0)*q;
-    if(s==='laranja')return;
+    if(s==='laranja'){r.laranja+=(parseFloat(c.laranja)||0)*q;return;}
     const m=parseFloat(c.materia)||0,o=r.porSabor[s]||(r.porSabor[s]={litros:0,valor:0,semCusto:0});
     r.frutas+=m*q;o.valor+=m*q;o.litros+=(LITROS[it.tam]||0)*q;
     if(!(m>0))o.semCusto+=q;
