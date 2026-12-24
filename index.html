@@ -99,6 +99,9 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#F0F2F
 .card+.card{margin-top:9px}
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px;margin-bottom:13px}
 .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:13px}
+/* Laranjas: cards pequenos em duas colunas e a conferência à direita; em tela estreita ela desce */
+#page-laranjas .lar-topo .stats-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:1100px){#page-laranjas .lar-topo{display:grid;grid-template-columns:minmax(0,2fr) minmax(330px,1fr);gap:9px;align-items:start;margin-bottom:14px}#page-laranjas .lar-topo .card{margin:0}}
 .stat-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow)}
 .stat-card.green{border-left:3px solid var(--green)}
 .stat-card.red{border-left:3px solid var(--red)}
@@ -634,7 +637,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-b</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-c</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2099,6 +2102,8 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <!-- LARANJAS -->
 <main class="page" id="page-laranjas">
 
+  <div class="lar-topo">
+  <div>
   <!-- KPIs do mês -->
   <div class="stats-row" style="margin-bottom:8px">
     <div class="stat-card dark">
@@ -2169,6 +2174,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     </div>
   </div>
 
+  </div>
   <!-- Conferência do mês: laranja usada x suco vendido -->
   <div class="card" style="border:1px solid #FDBA74;color:#7C2D12;font-size:13px">
     <div class="card-title" id="lar-conf-tit">Conferência do mês</div>
@@ -2181,6 +2187,8 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><label for="lar-rend" style="text-transform:none;letter-spacing:0;font-size:13px;font-weight:400;color:inherit;margin:0">Rendimento informado (L por saco)<div style="font-size:11px;color:var(--text3)">Você digita aqui</div></label><input type="number" id="lar-rend" min="0.1" step="any" inputmode="decimal" style="width:110px;min-height:40px;padding:8px 10px;border:1.5px solid #FDBA74;border-radius:8px;font-size:16px;font-weight:700;text-align:right;color:#7C2D12;background:#fff" onchange="larSetRend(this.value)"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:10px 12px;background:#FFF7ED;border-radius:8px"><span><strong>Rendimento real</strong><div style="font-size:11px;color:var(--text3)">Calculado: vendido ÷ sacos usados</div></span><strong id="lar-conf-real" style="font-size:22px;white-space:nowrap">—</strong></div>
     <div id="lar-conf" style="margin-top:10px;line-height:1.45"></div>
+  </div>
+
   </div>
 
   <!-- Registrar compra -->
