@@ -634,7 +634,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-m</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -4981,23 +4981,22 @@ function renderLaranjas(){
     const dif=prodTot-vendL;
     set('lar-litros-saldo-l',dif>=0?'Ainda sem vender':'Vendido a mais');
     set('lar-litros-saldo',fmtL(Math.abs(dif)));
-    // Conferência: laranja entregue x litros vendidos nos últimos 90 dias (evita distorção por sobra de um mês para outro)
+    // Conferência: laranja entregue x litros vendidos no mês atual (sempre o mês de hoje, seja qual for o filtro escolhido)
     {
-      const d90=new Date(hoje);d90.setDate(d90.getDate()-90);
-      const k90=d90.getFullYear()+'-'+String(d90.getMonth()+1).padStart(2,'0')+'-'+String(d90.getDate()).padStart(2,'0');
-      const sacos90=comprasLaranja.filter(c=>c.data&&c.data>=k90).reduce((t,c)=>t+(c.qtdTotal||c.qtd||0),0);
-      const vend90=todosP.filter(p=>p.data&&p.data>=k90&&!p.naoEntregue).reduce((t,p)=>t+calcLitrosLaranja(p.itens||[]),0);
+      const nomeMes=hoje.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+      const sacosMes=comprasLaranja.filter(c=>c.data&&c.data.startsWith(mesAtual)).reduce((t,c)=>t+(c.qtdTotal||c.qtd||0),0);
+      const vendMes=todosP.filter(p=>p.data&&p.data.startsWith(mesAtual)&&!p.naoEntregue).reduce((t,p)=>t+calcLitrosLaranja(p.itens||[]),0);
       const box=document.getElementById('lar-conf');
       if(box){
-        if(sacos90<=0||vend90<=0){box.innerHTML='<strong>Conferência (90 dias):</strong> sem dados suficientes.';}
+        if(sacosMes<=0||vendMes<=0){box.innerHTML='<strong>Conferência — '+nomeMes+':</strong> ainda sem compras ou vendas suficientes neste mês.';}
         else{
-          const real=vend90/sacos90,dif=(real-rend)/rend*100;
+          const real=vendMes/sacosMes,dif=(real-rend)/rend*100;
           const n1=x=>(Math.round(x*10)/10).toLocaleString('pt-BR',{maximumFractionDigits:1});
           let st;
           if(Math.abs(dif)<=8)st='<span style="color:#15803D;font-weight:700">✅ Está batendo</span> — a laranja que entrou explica os litros vendidos.';
           else if(dif>0)st='<span style="color:#B91C1C;font-weight:700">⚠ Saiu mais suco do que a laranja explica</span> ('+n1(real)+' L/saco contra '+n1(rend)+' informado). Verifique se falta lançar compra ou bonificação.';
           else st='<span style="color:#B45309;font-weight:700">⚠ Entrou mais laranja do que saiu em suco</span> ('+n1(real)+' L/saco contra '+n1(rend)+' informado). Pode ser sobra em estoque, perda ou suco sem lançar.';
-          box.innerHTML='<strong>Conferência — últimos 90 dias</strong><div style="margin-top:4px">'+n1(sacos90)+' sacos entregues → '+n1(sacos90*rend)+' L possíveis<br>'+n1(vend90)+' L vendidos<br>Rendimento real: <strong>'+n1(real)+' L/saco</strong></div><div style="margin-top:4px">'+st+'</div>';
+          box.innerHTML='<strong>Conferência — '+nomeMes+'</strong><div style="margin-top:4px">'+n1(sacosMes)+' sacos entregues → '+n1(sacosMes*rend)+' L possíveis<br>'+n1(vendMes)+' L vendidos<br>Rendimento real: <strong>'+n1(real)+' L/saco</strong></div><div style="margin-top:4px">'+st+'</div>';
         }
       }
     }
