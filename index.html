@@ -575,6 +575,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 .login-btn-entregador{background:transparent!important;color:var(--creme)!important;border:2px solid rgba(255,249,239,.5)!important}
 .login-screen [style*="color:rgba(255,255,255,.6)"]{color:rgba(255,249,239,.75)!important}
 </style>
+<style>.pagas-cc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:start}.pagas-cc .card{margin-top:0!important;margin-bottom:0!important}@media(max-width:768px){.pagas-cc{grid-template-columns:1fr}}</style>
 </head>
 <body>
 
@@ -637,7 +638,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-h</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-i</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2439,6 +2440,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <button id="compras-tab-cartao" onclick="setComprasTab('cartao',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:var(--orange);color:#fff;font-family:'DM Sans',sans-serif">💳 Cartão Parcelado</button>
     <button id="compras-tab-boleto" onclick="setComprasTab('boleto',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif">📄 Boletos</button>
     <button id="compras-tab-semanal" onclick="setComprasTab('semanal',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif">🔁 Semanais</button>
+    <button id="compras-tab-pagas" onclick="setComprasTab('pagas',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif">✅ Pagas<span id="compras-pagas-n"></span></button>
   </div>
 
   <!-- CARTÃO PARCELADO -->
@@ -2560,6 +2562,12 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
       </div>
     </details>
     <div id="sem-lista"></div>
+  </div>
+
+  <!-- PAGAS: o que já foi pago por completo sai das outras abas e fica guardado aqui -->
+  <div id="compras-pagas" style="display:none">
+    <p style="font-size:12px;color:var(--text3);margin:0 0 14px">Quando a última parcela ou o boleto é marcado como pago, a compra vem para cá sozinha. Se marcou por engano, é só desmarcar que ela volta.</p>
+    <div id="pagas-lista"></div>
   </div>
 
   <!-- Modal editar compra parcelada -->
@@ -3824,6 +3832,7 @@ async function sincronizar(){
         boletos=dbBol.map(b=>({id:b.id,desc:b.descricao,valor:b.valor,vencimento:b.vencimento,fornecedor:b.fornecedor||'',pago:b.pago||false}));
         localStorage.setItem('slj_boletos',JSON.stringify(boletos));
       }
+      try{renderComprasCartao();renderBoletos();renderSemanais();}catch(e){}
       const dbNotas=await sbGet('notas','?order=created_at&limit=200');
       if(dbNotas&&dbNotas.length){
         notas=dbNotas.map(n=>({id:n.id,texto:n.texto,prioridade:n.prioridade,feita:n.feita||false,criada:n.criada||''}));
@@ -13105,11 +13114,21 @@ function semHist(id){const el=document.getElementById('sem-h-'+id);if(el)el.styl
 function renderSemanais(){
   const el=document.getElementById('sem-lista');if(!el)return;
   const hoje=semHoje();let atraso=0,prox=0;
-  const cards=pagSemanais.map(x=>{
+  pagSemanais.forEach(x=>{
+    if(x.ativo===false)return;
+    semDatas(x).filter(d=>!(x.pagos||{})[d]).forEach(d=>{if(d<hoje)atraso+=x.valor;else prox+=x.valor;});
+  });
+  const cards=pagSemanais.filter(x=>!semQuitado(x)).map(semCard).join('');
+  el.innerHTML=cards||'<div style="text-align:center;color:var(--text3);font-size:13px;padding:24px">'+(pagSemanais.length?'Tudo pago. Os encerrados estão na aba Pagas.':'Nenhum pagamento semanal cadastrado.')+'</div>';
+  document.getElementById('sem-atraso').textContent=moeda(atraso);
+  document.getElementById('sem-prox').textContent=moeda(prox);
+  renderComprasPagas();
+}
+function semCard(x){
+    const hoje=semHoje();
     const datas=x.ativo===false?[]:semDatas(x);
     const pagos=x.pagos||{};
     const abertas=datas.filter(d=>!pagos[d]);
-    abertas.forEach(d=>{if(d<hoje)atraso+=x.valor;else prox+=x.valor;});
     const linhas=abertas.map(d=>{
       const venc=d<hoje;
       return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border)">
@@ -13130,10 +13149,30 @@ function renderSemanais(){
         ${hist?`<button class="btn btn-outline" style="font-size:11px;padding:4px 8px" onclick="semHist('${x.id}')">🕘 Histórico</button>`:''}
         <button class="btn btn-outline" style="font-size:11px;padding:4px 8px;color:var(--red);border-color:var(--red)" onclick="semExcluir('${x.id}')">🗑 Excluir</button></div>
       ${hist?`<div id="sem-h-${x.id}" style="display:none;margin-top:6px;border-top:1px solid var(--border)">${hist}</div>`:''}
-    </div>`;}).join('');
-  el.innerHTML=cards||'<div style="text-align:center;color:var(--text3);font-size:13px;padding:24px">Nenhum pagamento semanal cadastrado.</div>';
-  document.getElementById('sem-atraso').textContent=moeda(atraso);
-  document.getElementById('sem-prox').textContent=moeda(prox);
+    </div>`;
+}
+// ── COMPRAS PAGAS: tudo que já foi pago por completo ──
+function ccQuitada(c){return (c.parcelas||[]).length>0&&c.parcelas.every(p=>p.pago);}
+// semanal só termina se tem data final, ela já passou e nenhuma semana ficou aberta
+function semQuitado(x){
+  if(!x.fim||x.fim>=semHoje())return false;
+  const d=semDatas(x);return d.length>0&&d.every(i=>(x.pagos||{})[i]);
+}
+function renderComprasPagas(){
+  const cc=comprasCartao.filter(ccQuitada);
+  const bol=boletos.filter(b=>b.pago).sort((a,b)=>String(b.vencimento).localeCompare(String(a.vencimento)));
+  const sem=pagSemanais.filter(semQuitado);
+  const n=cc.length+bol.length+sem.length;
+  const nEl=document.getElementById('compras-pagas-n');if(nEl)nEl.textContent=n?' ('+n+')':'';
+  const el=document.getElementById('pagas-lista');if(!el)return;
+  if(!n){el.innerHTML='<p style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center">Nenhuma compra paga por completo ainda.</p>';return;}
+  const bloco=(tit,qtd,total,corpo)=>'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px"><span style="font-size:13px;font-weight:700">'+tit+' ('+qtd+')</span>'
+    +(total===null?'':'<span style="font-size:12px;color:var(--text3)">Total pago: <b style="color:var(--green)">'+moeda(total)+'</b></span>')+'</div>'+corpo;
+  let h='';
+  if(cc.length)h+=bloco('💳 Cartão parcelado',cc.length,cc.reduce((s,c)=>s+c.parcelas.reduce((t,p)=>t+(Number(p.valor)||0),0),0),'<div class="pagas-cc" style="margin-bottom:18px">'+cc.map(ccCard).join('')+'</div>');
+  if(bol.length)h+=bloco('📄 Boletos',bol.length,bol.reduce((s,b)=>s+(Number(b.valor)||0),0),'<div style="margin-bottom:18px">'+bol.map(bolCard).join('')+'</div>');
+  if(sem.length)h+=bloco('🔁 Semanais encerrados',sem.length,null,sem.map(semCard).join(''));
+  el.innerHTML=h;
 }
 function setComprasTab(tab,btn){
   try{localStorage.setItem('slj_compras_aba',tab);}catch(e){}
@@ -13146,7 +13185,10 @@ function setComprasTab(tab,btn){
   const btnBoleto=document.getElementById('compras-tab-boleto');
   if(btnCartao){btnCartao.style.background=tab==='cartao'?'var(--orange)':'transparent';btnCartao.style.color=tab==='cartao'?'#fff':'var(--text2)';}
   if(btnBoleto){btnBoleto.style.background=tab==='boleto'?'var(--orange)':'transparent';btnBoleto.style.color=tab==='boleto'?'#fff':'var(--text2)';}
+  const _pp=document.getElementById('compras-pagas');if(_pp)_pp.style.display=tab==='pagas'?'':'none';
+  const _bp=document.getElementById('compras-tab-pagas');if(_bp){_bp.style.background=tab==='pagas'?'var(--orange)':'transparent';_bp.style.color=tab==='pagas'?'#fff':'var(--text2)';}
   if(tab==='cartao') renderComprasCartao();
+  else if(tab==='pagas') renderComprasPagas();
   else if(tab==='semanal') renderSemanais();
   else renderBoletos();
 }
@@ -13258,9 +13300,12 @@ function adicionarCompraCartao(){
 
 function toggleParcelaCC(compraId,idx){
   const c=comprasCartao.find(x=>x.id===compraId);
+  const antes=c&&ccQuitada(c);
   if(c&&c.parcelas[idx]) c.parcelas[idx].pago=!c.parcelas[idx].pago;
   salvarComprasCartao();
   renderComprasCartao();
+  if(c&&!antes&&ccQuitada(c))toast('✓ Compra quitada! Foi para a aba Pagas.');
+  else if(antes&&!ccQuitada(c))toast('A compra voltou para Cartão Parcelado.');
 }
 
 function deletarCompraCartao(id){
@@ -13290,13 +13335,20 @@ function renderComprasCartao(){
   const pmEl=document.getElementById('cc-parcelas-mes');if(pmEl)pmEl.textContent=moeda(parcelasMes);
   const qaEl=document.getElementById('cc-qtd-ativas');if(qaEl)qaEl.textContent=ativas;
   renderCCPorMes(mesAtualCC);
+  renderComprasPagas();
 
+  const emAberto=comprasCartao.filter(c=>!ccQuitada(c));
+  if(comprasCartao.length&&!emAberto.length){el.style.display='';el.innerHTML='<p style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center">Tudo pago. As compras quitadas estão na aba Pagas.</p>';return;}
   if(!comprasCartao.length){el.innerHTML='<p style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center">Nenhuma compra parcelada cadastrada.</p>';return;}
   el.style.display='grid';
   el.style.gridTemplateColumns='repeat(3,1fr)';
   el.style.gap='10px';
 
-  el.innerHTML=comprasCartao.map(c=>{
+  el.innerHTML=emAberto.map(ccCard).join('');
+}
+
+function ccCard(c){
+    const mesAtualCC=hojeKey.slice(0,7);
     const pagas=c.parcelas.filter(p=>p.pago).length;
     const total=c.parcelas.length;
     const pct=Math.round(pagas/total*100);
@@ -13332,9 +13384,8 @@ function renderComprasCartao(){
       +'<div style="background:var(--border);border-radius:99px;height:6px;margin-bottom:10px">'
       +'<div style="background:'+(pct===100?'var(--green)':'var(--orange)')+';height:6px;border-radius:99px;width:'+pct+'%;transition:width .3s"></div>'
       +'</div>'
-      +'<div style="margin-top:8px">'+linhasParcelas+'</div>'
+      +(pct===100?'<details style="margin-top:8px"><summary style="font-size:12px;font-weight:600;color:var(--text2);cursor:pointer">Ver as '+total+' parcelas</summary>'+linhasParcelas+'</details>':'<div style="margin-top:8px">'+linhasParcelas+'</div>')
       +'</div>';
-  }).join('');
 }
 
 // Total das parcelas de cada mês (mês atual, próximos e atrasados)
@@ -13388,7 +13439,7 @@ function adicionarBoleto(){
 
 function toggleBoleto(id){
   const b=boletos.find(x=>x.id===id);
-  if(b){b.pago=!b.pago;salvarBoletos();renderBoletos();}
+  if(b){b.pago=!b.pago;salvarBoletos();renderBoletos();toast(b.pago?'✓ Boleto pago! Foi para a aba Pagas.':'O boleto voltou para Boletos.');}
 }
 
 function deletarBoleto(id){
@@ -13416,14 +13467,18 @@ function renderBoletos(){
   const taEl=document.getElementById('bol-total-aberto');if(taEl)taEl.textContent=moeda(totalAberto);
   const vEl=document.getElementById('bol-vencendo');if(vEl)vEl.textContent=moeda(vencendo);
 
+  renderComprasPagas();
+
+  const emAberto=boletos.filter(b=>!b.pago);
+  if(boletos.length&&!emAberto.length){el.innerHTML='<p style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center">Tudo pago. Os boletos pagos estão na aba Pagas.</p>';return;}
   if(!boletos.length){el.innerHTML='<p style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center">Nenhum boleto cadastrado.</p>';return;}
 
-  const sorted=[...boletos].sort((a,b)=>{
-    if(a.pago!==b.pago) return a.pago?1:-1;
-    return a.vencimento.localeCompare(b.vencimento);
-  });
+  el.innerHTML=emAberto.sort((a,b)=>a.vencimento.localeCompare(b.vencimento)).map(bolCard).join('');
+}
 
-  el.innerHTML=sorted.map(b=>{
+function bolCard(b){
+    const agora=new Date();
+    const em7=new Date(agora);em7.setDate(em7.getDate()+7);
     const vd=new Date(b.vencimento+'T12:00:00');
     const vdStr=vd.toLocaleDateString('pt-BR');
     const atrasado=!b.pago&&vd<agora;
@@ -13447,7 +13502,6 @@ function renderBoletos(){
       +'<button title="Excluir (ex.: boleto que não reconheço / golpe)" onclick="deletarBoleto(\''+b.id+'\')" style="background:var(--red-bg);border:none;border-radius:var(--radius-sm);padding:3px 8px;cursor:pointer;font-size:11px;color:var(--red)">✕</button>'
       +'</div>'
       +'</div></div>';
-  }).join('');
 }
 
 // ── COBRANÇA COMPLETA: NF-e única + boleto + extrato + e-mail ─────────────────
