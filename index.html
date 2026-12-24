@@ -634,7 +634,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-l</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/23-m</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -3401,7 +3401,10 @@ let metaDiaria=load('slj_meta',0);
 let diasInativo=load('slj_dias_inativo',30);
 
 
-let comprasLaranja=load('slj_compras_lar',[]);
+// A bonificação vai no começo do obs do banco como [B:bonif:total] e pode ter casa decimal (ex.: [B:7.28:36.4])
+function larObsBonif(obs){const m=String(obs||'').match(/^\s*\[B:(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)\]/);return m?{bonif:parseFloat(m[1]),qtdTotal:parseFloat(m[2])}:null;}
+function larObsLimpa(obs){return String(obs||'').replace(/^(?:\s*\[B:[\d.]+:[\d.]+\])+\s*/,'');}
+let comprasLaranja=load('slj_compras_lar',[]).map(c=>({...c,obs:larObsLimpa(c.obs)}));
 let fornecedores=load('slj_fornecedores',[]);
 
 let rotaOrdem=load('slj_rota_ordem',[]);
@@ -3763,12 +3766,12 @@ async function sincronizar(){
           let qtdTotal=lsC?.qtdTotal||c.qtd_total||0;
           let obsReal=lsC?.obs||c.obs||'';
           // Fallback: lê do prefixo [B:bonif:total] no campo obs do banco
-          const mB=(c.obs||'').match(/^\[B:(\d+):(\d+)\]/);
-          if(mB&&!bonif){bonif=parseInt(mB[1]);qtdTotal=parseInt(mB[2]);}
+          const mB=larObsBonif(c.obs);
+          if(mB&&!bonif){bonif=mB.bonif;qtdTotal=mB.qtdTotal;}
           if(!bonif&&lsC?.bonif) bonif=lsC.bonif;
           if(!qtdTotal) qtdTotal=c.qtd+bonif;
           // Remove prefixo [B:...] do obs visível
-          obsReal=obsReal.replace(/^\[B:\d+:\d+\]\s*/,'');
+          obsReal=larObsLimpa(obsReal);
           return {id:c.id,fornId:c.forn_id,qtd:lsC?.qtd||c.qtd,bonif,qtdTotal,preco:c.preco,total:c.total,data:c.data,obs:obsReal,pago:c.pago||false,valorPago:c.valor_pago||0,conferido:c.conferido??lsC?.conferido??false,qtdNota:c.qtd_nota??lsC?.qtdNota??null,qtdGalpao:c.qtd_galpao??lsC?.qtdGalpao??null,...larNfDe(c,lsC,obsReal)};
         });
         lsave('slj_compras_lar',comprasLaranja);
