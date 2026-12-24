@@ -637,7 +637,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-d</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-e</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2184,7 +2184,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <div id="lar-est-igual" style="display:none;padding:6px 0;text-align:right"><button type="button" class="btn" style="font-size:12px" onclick="larSetEstoque('fim',document.getElementById('lar-est-fim').value)">Contei hoje e deu o mesmo</button></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><strong>= Sacos usados</strong><strong id="lar-conf-usados">0</strong></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><label for="lar-rend" style="text-transform:none;letter-spacing:0;font-size:13px;font-weight:400;color:inherit;margin:0">Rendimento informado (L por saco)<div style="font-size:11px;color:var(--text3)">Você digita aqui</div></label><input type="number" id="lar-rend" min="0.1" step="any" inputmode="decimal" style="width:110px;min-height:40px;padding:8px 10px;border:1.5px solid #FDBA74;border-radius:8px;font-size:16px;font-weight:700;text-align:right;color:#7C2D12;background:#fff" onchange="larSetRend(this.value)"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><label for="lar-perda" style="text-transform:none;letter-spacing:0;font-size:13px;font-weight:400;color:inherit;margin:0">Perda (%)<div style="font-size:11px;color:var(--text3)">Você digita. Desconta dos litros</div></label><input type="number" id="lar-perda" min="0" max="99" placeholder="0" step="any" inputmode="decimal" style="width:110px;min-height:40px;padding:8px 10px;border:1.5px solid #FDBA74;border-radius:8px;font-size:16px;font-weight:700;text-align:right;color:#7C2D12;background:#fff" onchange="larSetPerda(this.value)"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><label for="lar-perda" style="text-transform:none;letter-spacing:0;font-size:13px;font-weight:400;color:inherit;margin:0">Perda no mês (litros)<div id="lar-perda-sub" style="font-size:11px;color:var(--text3)"></div></label><input type="number" id="lar-perda" min="0" placeholder="0" step="any" inputmode="decimal" style="width:110px;min-height:40px;padding:8px 10px;border:1.5px solid #FDBA74;border-radius:8px;font-size:16px;font-weight:700;text-align:right;color:#7C2D12;background:#fff" onchange="larSetEstoque('perda',this.value)"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><span><strong>= Suco esperado</strong><div id="lar-conf-esp-sub" style="font-size:11px;color:var(--text3)"></div></span><strong id="lar-conf-esp">0 L</strong></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><span>Suco de laranja vendido</span><strong id="lar-conf-vend">0 L</strong></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:10px 12px;background:#FFF7ED;border-radius:8px"><span><strong>Rendimento real</strong><div style="font-size:11px;color:var(--text3)">Calculado: vendido ÷ sacos usados</div></span><strong id="lar-conf-real" style="font-size:22px;white-space:nowrap">—</strong></div>
@@ -3308,7 +3308,7 @@ const sbDel=async(t,q)=>{if(!podeAlterar())throw new Error(MSG_SO_ADMIN);return 
 const sbUps=async(t,b)=>{const r=await sbFetch(`${SB_URL}/${t}`,{method:'POST',headers:{...HDR,'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(b)});if(!r.ok){const e=await r.text();throw new Error(e);}const tx=await r.text();return tx?JSON.parse(tx):null;};
 
 // ── Sincronização dos dados de diaristas/mensalistas (antes ficavam só no navegador) ──
-const KV_KEYS=['slj_diaristas','slj_diaristas_dias','slj_diaristas_adiant','slj_mensalistas','slj_ean_standby','slj_residuais','slj_taxas_entrega','slj_rend_saco','slj_perda_laranja'];
+const KV_KEYS=['slj_diaristas','slj_diaristas_dias','slj_diaristas_adiant','slj_mensalistas','slj_ean_standby','slj_residuais','slj_taxas_entrega','slj_rend_saco'];
 const KV_DYN=/^slj_(valor_imposto|lar_estoque_)/; // uma chave por mês
 const kvEh=k=>KV_KEYS.includes(k)||KV_DYN.test(k);
 let kvPronto=false,kvPend=0;const kvT={};
@@ -4347,7 +4347,9 @@ function renderDash(){
     if(el('dash-sab-lit-lar'))el('dash-sab-lit-lar').textContent=lar.l.toFixed(1)+' L';
     if(el('dash-sab-val-lar'))el('dash-sab-val-lar').textContent=moeda(lar.v)+' vendidos';
     if(el('dash-lbl-lit'))el('dash-lbl-lit').textContent='Litros total '+(window._dashSuf||'');
-    if(el('dash-lit-sub'))el('dash-lit-sub').innerHTML='Laranja '+lar.l.toFixed(1)+' L · outros '+outrosL.toFixed(1)+' L<br><b style="color:#B45309">🍊 ≈ '+(lar.l/larRendLiq()).toFixed(1).replace('.',',')+' sacos de laranja</b> <span style="opacity:.75">('+(Math.round(larRendLiq()*100)/100).toLocaleString('pt-BR')+' L/saco'+(larPerda()?', já com a perda':'')+')</span>';
+    const _mk=String(getMesDashKey()||'').slice(0,7),_pp=larContaMes(/^\d{4}-\d{2}$/.test(_mk)?_mk:hojeKey.slice(0,7)).perdaPct;
+    const _rl=larRend()*(1-(_pp<100?_pp:0)/100);
+    if(el('dash-lit-sub'))el('dash-lit-sub').innerHTML='Laranja '+lar.l.toFixed(1)+' L · outros '+outrosL.toFixed(1)+' L<br><b style="color:#B45309">🍊 ≈ '+(lar.l/_rl).toFixed(1).replace('.',',')+' sacos de laranja</b> <span style="opacity:.75">('+(Math.round(_rl*100)/100).toLocaleString('pt-BR')+' L/saco'+(_pp>0&&_pp<100?', já com a perda':'')+')</span>';
     for(let i=0;i<3;i++){
       const card=el('dash-sab-'+i);if(!card)continue;
       const t=top[i];card.style.display=t?'':'none';
@@ -4924,22 +4926,25 @@ async function corrigirBonifHistorico(){
 }
 
 function larRend(){let r=NaN;try{r=parseFloat(localStorage.getItem('slj_rend_saco'));}catch(e){}return r>0?r:9;}
-// Perda digitada (%): desconta do rendimento em toda conta de litros de laranja
-function larPerda(){let r=NaN;try{r=parseFloat(localStorage.getItem('slj_perda_laranja'));}catch(e){}return r>0&&r<100?r:0;}
-function larRendLiq(){return larRend()*(1-larPerda()/100);}
-function larSetPerda(v){
-  const t=String(v).trim().replace(',','.'),n=t===''?0:parseFloat(t);
-  if(!(n>=0&&n<100)){toast('Digite a perda entre 0 e 99%.');const e=document.getElementById('lar-perda');if(e)e.value=larPerda()||'';return;}
-  try{localStorage.setItem('slj_perda_laranja',String(n));}catch(e){}
-  renderLaranjas();
-}
 function larSetRend(v){const n=parseFloat(String(v).replace(',','.'));if(!(n>0))return;try{localStorage.setItem('slj_rend_saco',String(n));}catch(e){}renderLaranjas();}
-// Sacos em estoque na fábrica, por mês: ini = sobra do mês passado, fim = última contagem, em = dia da contagem
+// Sacos em estoque na fábrica, por mês: ini = sobra do mês passado, fim = última contagem, em = dia da contagem, perda = litros perdidos no mês
 function larEstoqueMes(mes){try{const o=JSON.parse(localStorage.getItem('slj_lar_estoque_'+mes)||'{}');return o&&!Array.isArray(o)?o:{};}catch(e){return {};}}
 function larMesAnterior(mes){const [a,m]=mes.split('-').map(Number);return m===1?(a-1)+'-12':a+'-'+String(m-1).padStart(2,'0');}
+function larPerdaMes(mes){const n=larEstoqueMes(mes).perda;return n>0?n:0;}
+// Conta do mês: sobra do mês passado + recebidos − estoque = sacos usados; bruto = litros que eles dariam; perdaPct = perda digitada ÷ bruto
+function larContaMes(mes){
+  const est=larEstoqueMes(mes),ant=larEstoqueMes(larMesAnterior(mes));
+  const contou=typeof est.fim==='number',ate=contou&&est.em?est.em:hojeKey;
+  const ini=typeof est.ini==='number'?est.ini:(typeof ant.fim==='number'?ant.fim:null);
+  const conta=d=>!!d&&d.startsWith(mes)&&d<=ate;
+  const receb=comprasLaranja.filter(c=>conta(c.data)).reduce((t,c)=>t+(c.qtdTotal||c.qtd||0),0);
+  const usados=(ini||0)+receb-(contou?est.fim:0);
+  const bruto=Math.max(0,usados)*larRend(),perdaL=larPerdaMes(mes);
+  return {est,ant,contou,ate,ini,conta,receb,usados,bruto,perdaL,perdaPct:bruto>0?perdaL/bruto*100:0};
+}
 function larSetEstoque(campo,v){
   const mes=hojeKey.slice(0,7),t=String(v).trim().replace(',','.'),n=t===''?null:parseFloat(t);
-  if(n!==null&&!(n>=0)){toast('Digite a quantidade de sacos.');renderLaranjas();return;}
+  if(n!==null&&!(n>=0)){toast('Digite uma quantidade válida.');renderLaranjas();return;}
   const o=larEstoqueMes(mes);o[campo]=n;
   if(campo==='fim')o.em=n===null?null:hojeKey;
   try{localStorage.setItem('slj_lar_estoque_'+mes,JSON.stringify(o));}catch(e){}
@@ -4999,19 +5004,20 @@ function renderLaranjas(){
   const ecoSub=document.getElementById('lar-economizado-sub');if(ecoSub)ecoSub.textContent=sacosBonif>0?fmtSacos(sacosBonif)+' saco(s) bonificado(s)':'Nenhuma bonificação no período';
   // Litros de suco: produção estimada (compra + bonificação) x vendido
   {
-    const rend=larRendLiq(),perda=larPerda(); // rendimento já com a perda descontada
+    const rend=larRend();
     const fmtL=n=>(Math.round(n*10)/10).toLocaleString('pt-BR',{maximumFractionDigits:1})+' L';
     // Cada compra conta no mês da própria data (sem levar carregamento de um mês para o outro)
     const efList=doFiltro;
     const spL=efList.reduce((t,c)=>t+(c.qtd||0),0),sbL=efList.reduce((t,c)=>t+(c.bonif||0),0);
-    const prodPag=spL*rend,prodBon=sbL*rend,prodTot=prodPag+prodBon;
+    const prodPag=spL*rend,prodBon=sbL*rend,perdaPer=larFiltro==='mes'?larPerdaMes(mesAtual):larFiltro==='mesant'?larPerdaMes(mesAnt):larFiltro==='hoje'?0:[...new Set(efList.map(c=>(c.data||'').slice(0,7)).filter(Boolean))].reduce((t,m)=>t+larPerdaMes(m),0); // a perda é do mês: em "hoje" não entra
+    const prodTot=Math.max(0,prodPag+prodBon-perdaPer);
     const vistos=new Set(),todosP=[];
     [...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].forEach(p=>{if(!p||vistos.has(String(p.id)))return;vistos.add(String(p.id));todosP.push(p);});
     const noPeriodo=d=>!!d&&(larFiltro==='mes'?d.startsWith(mesAtual):larFiltro==='mesant'?d.startsWith(mesAnt):larFiltro==='hoje'?d===hojeKey:true);
     const vendL=todosP.filter(p=>noPeriodo(p.data)&&!p.naoEntregue).reduce((t,p)=>t+calcLitrosLaranja(p.itens||[]),0);
     const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
     set('lar-litros-prod',fmtL(prodTot));
-    set('lar-litros-prod-sub',efList.length?fmtL(prodPag)+' comprados + '+fmtL(prodBon)+' bonificados'+(perda?' (já com '+String(perda).replace('.',',')+'% de perda)':''):'Sem compras no período');
+    set('lar-litros-prod-sub',efList.length?fmtL(prodPag)+' comprados + '+fmtL(prodBon)+' bonificados'+(perdaPer?' − '+fmtL(perdaPer)+' de perda':''):'Sem compras no período');
     set('lar-litros-vend',fmtL(vendL));
     {
       const por={};
@@ -5028,13 +5034,8 @@ function renderLaranjas(){
     {
       const n1=x=>(Math.round(x*10)/10).toLocaleString('pt-BR',{maximumFractionDigits:1});
       const dm=k=>k.slice(8,10)+'/'+k.slice(5,7);
-      const est=larEstoqueMes(mesAtual),ant=larEstoqueMes(larMesAnterior(mesAtual));
-      const contou=typeof est.fim==='number',ate=contou&&est.em?est.em:hojeKey;
-      const ini=typeof est.ini==='number'?est.ini:(typeof ant.fim==='number'?ant.fim:null);
-      const conta=d=>!!d&&d.startsWith(mesAtual)&&d<=ate;
-      const receb=comprasLaranja.filter(c=>conta(c.data)).reduce((t,c)=>t+(c.qtdTotal||c.qtd||0),0);
+      const {est,ant,contou,ate,ini,conta,receb,usados,bruto,perdaL,perdaPct}=larContaMes(mesAtual);
       const vendMes=todosP.filter(p=>conta(p.data)&&!p.naoEntregue).reduce((t,p)=>t+calcLitrosLaranja(p.itens||[]),0);
-      const usados=(ini||0)+receb-(contou?est.fim:0);
       const campo=(id,v)=>{const e=document.getElementById(id);if(e&&document.activeElement!==e)e.value=v==null?'':v;};
       campo('lar-est-ini',ini);campo('lar-est-fim',contou?est.fim:null);
       set('lar-conf-tit','Conferência — '+hoje.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}));
@@ -5045,26 +5046,28 @@ function renderLaranjas(){
       set('lar-conf-receb',fmtSacos(receb));
       set('lar-conf-usados',fmtSacos(Math.round(usados*100)/100));
       const n2=x=>(Math.round(x*100)/100).toLocaleString('pt-BR',{maximumFractionDigits:2});
-      set('lar-conf-esp',n1(Math.max(0,usados)*rend)+' L');
-      set('lar-conf-esp-sub',perda?n1(Math.max(0,usados)*larRend())+' L menos '+n2(perda)+'% de perda':'Sacos usados × rendimento');
+      set('lar-conf-esp',n1(Math.max(0,bruto-perdaL))+' L');
+      set('lar-conf-esp-sub',perdaL?n1(bruto)+' L menos '+n1(perdaL)+' L de perda':'Sacos usados × rendimento');
+      campo('lar-perda',perdaL||null);
+      const ps=document.getElementById('lar-perda-sub');if(ps)ps.innerHTML=perdaL&&bruto>0?'<strong style="font-size:16px;color:#C2410C">'+n1(perdaPct)+'%</strong> do suco dos sacos usados':'Você digita, o percentual aparece aqui';
       set('lar-conf-vend',n1(vendMes)+' L');
       const real=usados>0&&vendMes>0?vendMes/usados:0;
       set('lar-conf-real',real?n1(real)+' L/saco':'—');
       const box=document.getElementById('lar-conf');
       if(box){
-        const pct=(real-rend)/rend*100,sobra=usados-vendMes/rend;
+        const esperado=bruto-perdaL,pct=(vendMes-esperado)/esperado*100,sobra=usados-(vendMes+perdaL)/rend;
         let st;
         if(usados<0)st='<span style="color:#B91C1C;font-weight:700">⚠ O estoque digitado é maior do que a laranja que entrou.</span> Confira a contagem ou a sobra do mês passado.';
+        else if(bruto>0&&esperado<=0)st='<span style="color:#B91C1C;font-weight:700">⚠ A perda digitada é maior do que o suco que os sacos usados dariam.</span> Confira os litros.';
         else if(!real)st='Ainda sem compras ou vendas suficientes neste mês.';
         else if(Math.abs(pct)<=8)st='<span style="color:#15803D;font-weight:700">✅ Está batendo.</span> A laranja usada explica o suco vendido.';
         else if(pct>0)st='<span style="color:#B91C1C;font-weight:700">⚠ Saiu mais suco do que a laranja explica.</span> Faltam cerca de '+n1(-sobra)+' sacos na conta. Veja se falta lançar compra, bonificação ou sobra do mês passado.';
-        else if(!contou)st='<span style="color:#B45309;font-weight:700">Falta o estoque da fábrica.</span> Para bater com '+n2(rend)+' L por saco'+(perda?' (já com a perda)':'')+', deveria haver cerca de '+n1(sobra)+' sacos guardados.';
+        else if(!contou)st='<span style="color:#B45309;font-weight:700">Falta o estoque da fábrica.</span> Para bater com '+n2(rend)+' L por saco'+(perdaL?' e '+n1(perdaL)+' L de perda':'')+', deveria haver cerca de '+n1(sobra)+' sacos guardados.';
         else st='<span style="color:#B45309;font-weight:700">⚠ Foi usada mais laranja do que o suco vendido.</span> Sobram cerca de '+n1(sobra)+' sacos sem explicação. Pode ser perda maior que a informada, suco pronto ainda não vendido ou venda sem lançar.';
         box.innerHTML=st;
       }
     }
     const ri=document.getElementById('lar-rend');if(ri&&document.activeElement!==ri)ri.value=larRend();
-    const pi=document.getElementById('lar-perda');if(pi&&document.activeElement!==pi)pi.value=perda||'';
   }
   let lista=doFiltro;
   lista=[...lista].sort((a,b)=>{const n=x=>{const v=parseFloat(String(x.nf||'').replace(/\D/g,''));return isNaN(v)?null:v;};const na=n(a),nb=n(b);if(na!=null&&nb!=null&&na!==nb)return nb-na;const d=(b.data||'').localeCompare(a.data||'');if(d)return d;if(na!=null&&nb==null)return -1;if(na==null&&nb!=null)return 1;return 0;}); // com nota: ordem do nº (maior em cima); sem nota: entra na posição da sua data
