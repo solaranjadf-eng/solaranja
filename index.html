@@ -539,6 +539,22 @@ label{color:var(--text3);font-weight:800}
 .btn-outline:hover,.btn:not(.btn-primary):not(.btn-green):not(.btn-red):not(.btn-danger):hover{background:var(--verde);color:var(--creme)}
 .btn-green{background:var(--verde);border-color:var(--verde)}
 .psm{border-radius:999px;font-weight:800}
+.odo-topo{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:800;color:var(--text);margin-bottom:10px}
+.odo-topo #odo-dia{font-size:12px;font-weight:600;color:var(--text3)}
+.odo-campos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.odo-campos label{display:block;font-size:12px;font-weight:700;color:var(--text2);margin-bottom:4px}
+.odo-campos input{width:100%;box-sizing:border-box;height:52px;font-size:22px;font-weight:800;text-align:center;border:1.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);color:var(--text)}
+.odo-campos input::placeholder{font-size:14px;font-weight:500}
+.odo-campos .btn{width:100%;height:44px;margin-top:8px}
+.odo-campos .btn:disabled{background:var(--green-bg);border-color:var(--green-b);color:var(--green);opacity:1;cursor:default}
+#odo-info{font-size:13px;color:var(--text2);margin-top:10px;line-height:1.5}
+#odo-info:empty{display:none}
+#odo-mes{margin-top:10px;border-top:1px solid var(--border);padding-top:10px;font-size:13px}
+#odo-mes summary{cursor:pointer;font-weight:700;color:var(--verde)}
+.odo-linha{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)}
+.odo-linha:last-child{border-bottom:0}
+.odo-linha small{display:block;color:var(--text3);font-size:12px}
+.odo-linha b{white-space:nowrap}
 .fbtn{border-radius:999px;height:32px;padding:0 14px;font-weight:800;font-size:12px;background:#fff;border:1.5px solid var(--border2);color:var(--verde)}
 .fbtn:hover{border-color:var(--verde);background:#fff;color:var(--verde)}
 .fbtn.active{background:var(--verde);border-color:var(--verde);color:var(--creme)}
@@ -642,7 +658,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-q</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-r</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1389,6 +1405,24 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <label style="font-size:12px;font-weight:600;color:var(--text3);white-space:nowrap;text-transform:uppercase;letter-spacing:.04em">Data:</label>
     <input type="date" id="rota-data" onchange="renderRota()" style="flex:1;height:32px;font-size:13px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 8px;background:var(--bg)">
     <button class="fbtn" onclick="document.getElementById('rota-data').value=hojeKey;renderRota()" style="font-size:11px;white-space:nowrap">Hoje</button>
+  </div>
+  <!-- Odômetro do carro: um número ao sair, outro ao voltar -->
+  <div class="card" id="odo-card" style="margin-bottom:12px;display:none">
+    <div class="odo-topo"><span>🚗 Odômetro do carro</span><span id="odo-dia"></span></div>
+    <div class="odo-campos">
+      <div>
+        <label for="odo-saida">Ao sair</label>
+        <input type="text" id="odo-saida" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" enterkeyhint="done" placeholder="Só números" onfocus="odoFoco('saida')" oninput="odoDigitou('saida')" onblur="odoSaiu('saida')" onkeydown="if(event.key==='Enter')odoSalvar('saida')">
+        <button type="button" class="btn btn-primary" id="odo-bt-saida" onclick="odoSalvar('saida')">Salvar saída</button>
+      </div>
+      <div>
+        <label for="odo-chegada">Ao voltar</label>
+        <input type="text" id="odo-chegada" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" enterkeyhint="done" placeholder="Só números" onfocus="odoFoco('chegada')" oninput="odoDigitou('chegada')" onblur="odoSaiu('chegada')" onkeydown="if(event.key==='Enter')odoSalvar('chegada')">
+        <button type="button" class="btn btn-primary" id="odo-bt-chegada" onclick="odoSalvar('chegada')">Salvar chegada</button>
+      </div>
+    </div>
+    <div id="odo-info"></div>
+    <details id="odo-mes" style="display:none"><summary id="odo-mes-tit"></summary><div id="odo-mes-lista"></div></details>
   </div>
   <div class="action-row" style="margin-bottom:12px">
     <button class="btn btn-primary" onclick="ordenarRota()" style="flex:1">Ordenar por Distância</button>
@@ -6738,7 +6772,111 @@ function mostrarResumoViagens(){
   w.document.close();
 }
 
+// ── ODÔMETRO DO CARRO ──────────────────────────────────────────────────────
+// Tabela odometro: uma linha por dia (banco/odometro.sql). A hora de cada número quem põe é o banco.
+let odoLista=[],odoLidoEm=0,odoErro=false,odoDiaTela='',odoMexeu={saida:false,chegada:false},odoSalvando=false;
+const odoNum=v=>Number(v).toLocaleString('pt-BR');
+const odoDigitos=v=>String(v||'').replace(/\D/g,'').slice(0,7);
+const odoData=k=>k.slice(8,10)+'/'+k.slice(5,7);
+const odoHoraTxt=h=>h?new Date(h).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+function odoChave(dias){const d=new Date();d.setDate(d.getDate()+(dias||0));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+// Se a tela ficou aberta de um dia para o outro, a data padrão está velha: vale o dia de verdade.
+function odoDia(){const k=getRotaDataKey();return k===hojeKey?odoChave():k;}
+function odoPodeEditar(dia){return perfilAtual==='admin'||(perfilAtual==='entregador'&&dia>=odoChave(-1)&&dia<=odoChave());}
+const odoRegistro=dia=>odoLista.find(r=>r.data===dia)||{};
+// Último número anotado antes desse dia (chegada; se faltou, a saída)
+function odoAnterior(dia){const r=odoLista.find(x=>x.data<dia&&(x.chegada||x.saida));return r?{data:r.data,km:r.chegada||r.saida,chegou:!!r.chegada}:null;}
+
+function renderOdometro(){
+  const card=document.getElementById('odo-card');if(!card)return;
+  const dia=odoDia();
+  if(dia!==odoDiaTela){odoDiaTela=dia;odoMexeu={saida:false,chegada:false};}
+  card.style.display=dia>odoChave()?'none':'';
+  if(Date.now()-odoLidoEm>25000)odoCarregar();
+  odoPintar();
+}
+async function odoCarregar(){
+  odoLidoEm=Date.now();
+  try{odoLista=await sbGet('odometro','?select=*&order=data.desc&limit=400')||[];odoErro=false;}
+  catch(e){odoErro=true;}
+  odoPintar();
+}
+function odoPintar(){
+  const dia=odoDiaTela,r=odoRegistro(dia),edita=odoPodeEditar(dia);
+  document.getElementById('odo-dia').textContent=dia===odoChave()?'Hoje, '+odoData(dia):odoData(dia);
+  ['saida','chegada'].forEach(c=>{
+    const inp=document.getElementById('odo-'+c),bt=document.getElementById('odo-bt-'+c);
+    // Não mexe no campo enquanto a pessoa está digitando
+    if(!odoMexeu[c]&&document.activeElement!==inp)inp.value=r[c]?odoNum(r[c]):'';
+    inp.disabled=!edita;
+    bt.style.display=edita?'':'none';
+    const salvo=!!r[c]&&!odoMexeu[c];
+    bt.disabled=salvo||odoSalvando;
+    const h=odoHoraTxt(r['hora_'+c]);
+    bt.textContent=salvo?'✓ Salvo'+(h?' às '+h:''):(r[c]?'Salvar correção':c==='saida'?'Salvar saída':'Salvar chegada');
+  });
+  const ant=odoAnterior(dia);let info='';
+  if(odoErro)info='Não consegui buscar o odômetro agora. Confira a internet.';
+  else if(r.saida&&r.chegada)info='<b>Rodou '+odoNum(r.chegada-r.saida)+' km</b> nesse dia.';
+  else if(!r.saida&&ant)info='Último número anotado: <b>'+odoNum(ant.km)+'</b> ('+odoData(ant.data)+').';
+  document.getElementById('odo-info').innerHTML=info;
+  odoPintarMes(dia);
+}
+// Resumo do mês, só para administrador e gerente
+function odoPintarMes(dia){
+  const box=document.getElementById('odo-mes'),mes=dia.slice(0,7);
+  const doMes=odoLista.filter(r=>r.data.startsWith(mes)&&(r.saida||r.chegada));
+  const ver=['admin','gerente'].includes(perfilAtual)&&doMes.length>0;
+  box.style.display=ver?'':'none';
+  if(!ver)return;
+  const total=doMes.reduce((s,r)=>s+(r.saida&&r.chegada?r.chegada-r.saida:0),0);
+  document.getElementById('odo-mes-tit').textContent='Km de '+mes.slice(5)+'/'+mes.slice(0,4)+': '+odoNum(total)+' km nas rotas';
+  document.getElementById('odo-mes-lista').innerHTML=doMes.map(r=>{
+    const ant=odoAnterior(r.data),fora=r.saida&&ant&&ant.chegou?r.saida-ant.km:0;
+    const obs=fora>0?'<small>Rodou '+odoNum(fora)+' km entre a chegada de '+odoData(ant.data)+' e esta saída</small>'
+      :fora<0?'<small style="color:var(--red)">Saída menor que a chegada de '+odoData(ant.data)+'. Confira.</small>':'';
+    const km=r.saida&&r.chegada?odoNum(r.chegada-r.saida)+' km':r.saida?'Falta a chegada':'Falta a saída';
+    return '<div class="odo-linha"><span>'+odoData(r.data)+' · '+(r.saida?odoNum(r.saida):'—')+' a '+(r.chegada?odoNum(r.chegada):'—')+obs+'</span><b>'+km+'</b></div>';
+  }).join('');
+}
+function odoFoco(c){const i=document.getElementById('odo-'+c);i.value=odoDigitos(i.value);}
+function odoDigitou(c){
+  const i=document.getElementById('odo-'+c),d=odoDigitos(i.value);
+  if(i.value!==d)i.value=d;
+  const atual=odoRegistro(odoDiaTela)[c];
+  odoMexeu[c]=d!==(atual?String(atual):'');
+  odoPintar();
+}
+function odoSaiu(c){const i=document.getElementById('odo-'+c),d=odoDigitos(i.value);i.value=d?odoNum(d):'';}
+async function odoSalvar(c){
+  const dia=odoDiaTela;
+  if(odoSalvando||!odoPodeEditar(dia))return;
+  const inp=document.getElementById('odo-'+c),v=Number(odoDigitos(inp.value))||null,r=odoRegistro(dia),ant=odoAnterior(dia);
+  if(!v&&!(perfilAtual==='admin'&&r[c])){toast('Digite o número do odômetro.');inp.focus();return;}
+  if(v===(r[c]||null)){odoMexeu[c]=false;inp.blur();odoPintar();return;}
+  const saida=c==='saida'?v:r.saida,chegada=c==='chegada'?v:r.chegada;
+  if(saida&&chegada&&chegada<saida){toast('A chegada não pode ser menor que a saída ('+odoNum(saida)+').');inp.focus();return;}
+  if(!v){if(!confirm('Apagar esse número do odômetro?'))return;}
+  else if(saida&&chegada&&chegada-saida>400){if(!confirm('Deu '+odoNum(chegada-saida)+' km no dia. O número está certo?'))return;}
+  else if(c==='saida'&&ant&&v<ant.km){if(!confirm('O último número anotado foi '+odoNum(ant.km)+', maior que esse. O número está certo?'))return;}
+  else if(ant&&!(saida&&chegada)&&v-ant.km>1000){if(!confirm('São '+odoNum(v-ant.km)+' km a mais que o último anotado ('+odoNum(ant.km)+'). O número está certo?'))return;}
+  odoSalvando=true;odoPintar();
+  try{
+    // Grava só o campo mexido, para não apagar o outro se foi lançado em outro aparelho
+    const salvo=await sbUps('odometro',{data:dia,[c]:v});
+    odoErro=false;
+    odoLista=odoLista.filter(x=>x.data!==dia).concat(salvo||[]).sort((a,b)=>a.data<b.data?1:-1);
+    if(odoDiaTela===dia){odoMexeu[c]=false;inp.blur();}
+    toast(v?(c==='saida'?'Saída salva: ':'Chegada salva: ')+odoNum(v):'Número apagado.');
+  }catch(e){
+    const m=String(e&&e.message||'');
+    toast(/odometro_chegada_maior/.test(m)?'A chegada não pode ser menor que a saída.':/row-level security/.test(m)?'Esse dia só o administrador pode mudar.':'Não salvou. Confira a internet e toque de novo.');
+    odoCarregar();
+  }finally{odoSalvando=false;odoPintar();}
+}
+
 function renderRota(){
+  renderOdometro();
   const el=document.getElementById('rota-list');
 
   // Garantir data padrão = hoje
