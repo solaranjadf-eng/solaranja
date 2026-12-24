@@ -672,7 +672,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-u</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-v</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1367,38 +1367,52 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
   <style>
     .em-lista-mat{display:none;position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:50;background:var(--white);border:1px solid var(--border2);border-radius:var(--radius-sm);box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:280px;overflow-y:auto}
     .em-lista-mat.aberta{display:block}
-    .em-op{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--border);background:none;padding:12px 14px;font-size:14px;color:var(--text);cursor:pointer;font-family:'DM Sans',sans-serif}
+    .em-op{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--border);background:none;padding:14px;font-size:16px;color:var(--text);cursor:pointer;font-family:'DM Sans',sans-serif}
     .em-op:hover,.em-op:active{background:var(--bg2)}
     .em-op.em-tem{color:var(--orange-dark);font-weight:700}
-    .em-item{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
-    .em-item-nome{flex:1 1 120px;min-width:0;font-size:14px;font-weight:700;color:var(--text)}
-    .em-pm{width:38px;height:38px;border:1px solid var(--border2);background:var(--white);border-radius:var(--radius-sm);font-size:20px;font-weight:700;cursor:pointer;color:var(--text);line-height:1}
-    .em-item input,.em-item select{height:38px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:15px;color:var(--text);background:var(--white);padding:0 6px}
+    .em-item{padding:12px 0;border-bottom:1px solid var(--border)}
+    .em-item-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+    .em-item-nome{flex:1;min-width:0;font-size:16px;font-weight:700;color:var(--text)}
+    .em-item-qtd{display:flex;align-items:center;gap:8px;max-width:440px}
+    .em-pm{flex:none;width:48px;height:48px;border:1px solid var(--border2);background:var(--white);border-radius:var(--radius-sm);font-size:24px;font-weight:700;cursor:pointer;color:var(--text);line-height:1}
+    .em-item input,.em-item select{height:48px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:16px;color:var(--text);background:var(--white);padding:0 6px}
+    .em-item input.em-q{flex:1;min-width:0;width:80px;text-align:center;font-size:20px;font-weight:700}
+    .em-item select{flex:none;width:78px}
+    .em-item input.em-rs{flex:none;width:76px}
+    .em-x{flex:none;width:36px;height:36px;background:none;color:var(--red);border:0;font-size:16px;cursor:pointer}
+    .em-igual{margin-top:8px;height:40px;padding:0 16px;border:1px solid var(--orange);background:var(--white);color:var(--orange-dark);border-radius:999px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer}
+    .em-cx{width:100%;height:48px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:16px;color:var(--text);background:var(--white)}
+    .em-mais-btn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:6px;padding:0 2px;border:0;background:none;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;color:var(--text2);text-align:left;cursor:pointer}
+    .em-feito{background:var(--green-bg);border:1px solid var(--green-b);color:var(--green);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.5}
   </style>
   <div class="card">
     <div class="card-title">Chegou uma entrega</div>
-    <div class="action-row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
-      <div class="form-group" style="flex:2;min-width:140px;margin:0"><label>Fornecedor</label><input type="text" id="em-fornecedor" list="em-fornecedores" placeholder="Quem entregou" autocomplete="off" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"><datalist id="em-fornecedores"></datalist></div>
-      <div class="form-group" style="flex:1;min-width:90px;margin:0"><label>Nº da nota</label><input type="text" id="em-nf" placeholder="Número" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
-      <div class="form-group" style="flex:1;min-width:120px;margin:0"><label>Data</label><input type="date" id="em-data" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
-    </div>
+    <div class="em-feito" id="em-feito" role="status" style="display:none"></div>
     <label style="display:block;font-size:12px;font-weight:600;color:var(--text3);margin-bottom:6px">Material</label>
     <div style="position:relative;margin-bottom:10px">
-      <input type="text" id="em-material" placeholder="Toque para escolher o material" autocomplete="off" onfocus="emAbrirLista();this.select()" onclick="emAbrirLista()" oninput="emAbrirLista()" onblur="setTimeout(()=>emFecharLista(true),150)" onkeydown="if(event.key==='Enter'){event.preventDefault();emAddOutro();}" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)">
+      <input type="text" id="em-material" placeholder="Toque para escolher o material" autocomplete="off" onfocus="emAbrirLista();this.select()" onclick="emAbrirLista()" oninput="emAbrirLista()" onblur="setTimeout(()=>emFecharLista(true),150)" onkeydown="if(event.key==='Enter'){event.preventDefault();emAddOutro();}" class="em-cx">
       <div class="em-lista-mat" id="em-chips"></div>
     </div>
     <div id="em-itens"></div>
     <div id="em-dica" style="display:none;font-size:12px;color:var(--green);background:var(--green-bg);border-radius:var(--radius-sm);padding:7px 10px;margin:10px 0 0"></div>
     <div style="margin:10px 0 0">
       <input type="file" id="em-foto-input" accept="image/*" capture="environment" style="display:none" onchange="emFotoSelecionada(this)">
-      <button type="button" class="btn btn-outline btn-full" id="em-foto-btn" onclick="document.getElementById('em-foto-input').click()">📷 Tirar foto da nota</button>
+      <button type="button" class="btn btn-outline btn-full" id="em-foto-btn" style="height:48px;font-size:15px" onclick="document.getElementById('em-foto-input').click()">📷 Tirar foto da nota</button>
       <div id="em-foto-box" style="display:none;position:relative;margin-top:8px">
         <img id="em-foto-prev" style="width:100%;max-height:220px;object-fit:contain;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg2)">
         <button type="button" onclick="emTirarFoto()" style="position:absolute;top:6px;right:6px;background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);border-radius:var(--radius-sm);padding:4px 10px;font-size:12px;cursor:pointer">✕ Tirar foto</button>
       </div>
     </div>
-    <div class="form-group" style="margin:10px 0"><label>Observação</label><input type="text" id="em-obs" placeholder="Ex: 2 caixas amassadas" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white)"></div>
-    <button class="btn btn-primary btn-full" id="em-btn" onclick="emLancar()" style="height:48px;font-size:15px">Confirmar entrega</button>
+    <button type="button" class="em-mais-btn" id="em-mais-btn" aria-expanded="false" aria-controls="em-mais" onclick="emAlternarMais()"><span id="em-mais-txt">Fornecedor, nota, data e observação</span><span id="em-mais-seta">▾</span></button>
+    <div id="em-mais" style="display:none;padding-bottom:4px">
+      <div class="form-group" style="margin:0 0 10px"><label>Fornecedor</label><input type="text" id="em-fornecedor" class="em-cx" list="em-fornecedores" placeholder="Quem entregou" autocomplete="off" oninput="emResumoMais()"><datalist id="em-fornecedores"></datalist></div>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <div class="form-group" style="flex:1;min-width:0;margin:0"><label>Nº da nota</label><input type="text" id="em-nf" class="em-cx" placeholder="Número" oninput="emResumoMais()"></div>
+        <div class="form-group" style="flex:1;min-width:0;margin:0"><label>Data</label><input type="date" id="em-data" class="em-cx" onchange="emDataMexida=!!this.value;emResumoMais()"></div>
+      </div>
+      <div class="form-group" style="margin:0"><label>Observação</label><input type="text" id="em-obs" class="em-cx" placeholder="Ex: 2 caixas amassadas" oninput="emResumoMais()"></div>
+    </div>
+    <button class="btn btn-primary btn-full" id="em-btn" onclick="emLancar()" style="height:54px;font-size:17px;margin-top:8px">Confirmar entrega</button>
   </div>
   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 8px">
     <p class="sec-label" style="margin:0;flex:1">Entradas lançadas</p>
@@ -8669,16 +8683,34 @@ async function emVerFoto(id){
   }catch(_){toast('Erro ao buscar foto.');}
 }
 function emUnidadePadrao(mat){
-  const ult=emLista.find(e=>e.material===mat&&e.unidade);if(ult)return ult.unidade;
+  const ult=emUltima(mat);if(ult)return ult.unidade;
   const m=mat.toLowerCase();
   if(/laranja|lim[aã]o/.test(m))return 'saco';
   if(/a[çc][uú]car/.test(m))return 'kg';
   if(/gelo/.test(m))return 'saco';
   return 'un';
 }
-// Botões rápidos: o que mais chega primeiro (pelos lançamentos do mês), depois as sugestões
+// Entregas passadas (de qualquer mês): dizem o que mais chega e a quantidade da última vez.
+// As embalagens que entraram direto pela aba Estoque também contam, em unidades.
+let emPassadas=[],emPassadasOk=false;
+async function emCarregarPassadas(){
+  if(emPassadasOk)return;emPassadasOk=true;
+  try{
+    const [ent,mov]=await Promise.all([
+      sbGet('entradas_materiais','?select=material,qtd,unidade,fornecedor,data,hora&order=id.desc&limit=300'),
+      sbGet('movimentos','?select=tam,qtd,data,hora,obs&tipo=eq.entrada&order=id.desc&limit=100')]);
+    const doEstoque=(mov||[]).filter(m=>!/^Entrada de material/.test(m.obs||'')).map(m=>({material:EM_SUGESTOES.find(x=>emTamDe(x)===m.tam),qtd:m.qtd,unidade:'un',data:m.data,hora:m.hora})).filter(m=>m.material);
+    const quando=e=>(e.data||'')+' '+(e.hora||'');
+    emPassadas=[...(ent||[]),...doEstoque].sort((x,y)=>quando(y).localeCompare(quando(x)));
+    emRenderFornecedores();emRenderItens();
+  }catch(e){emPassadasOk=false;console.warn('entregas passadas',e);}
+}
+function emUltima(mat){const m=String(mat).toLowerCase();return emPassadas.find(e=>String(e.material||'').toLowerCase()===m&&e.unidade&&Number(e.qtd)>0)||null;}
+function emQtdTxt(n){return Number(n).toLocaleString('pt-BR');}
+function emQtdUn(n,u){u=u||'un';return emQtdTxt(n)+' '+(Number(n)>1&&['saco','fardo','rolo'].includes(u)?u+'s':u);}
+// O que mais chega primeiro, depois as sugestões
 function emRapidos(){
-  const cont={};emLista.forEach(e=>{cont[e.material]=(cont[e.material]||0)+1;});
+  const cont={};emPassadas.forEach(e=>{cont[e.material]=(cont[e.material]||0)+1;});
   const usados=Object.keys(cont).sort((x,y)=>cont[y]-cont[x]);
   return [...new Set([...usados,...EM_SUGESTOES])];
 }
@@ -8699,13 +8731,14 @@ function emFecharLista(seFora){if(seFora&&document.activeElement&&document.activ
 function emEscolher(m){const e=document.getElementById('em-material');if(e)e.value=m;emFecharLista();emAddItem(m);}
 function emAddItem(mat){
   mat=String(mat||'').trim();if(!mat)return;
+  emMostrarFeito(null);
   let i=emItens.findIndex(x=>x.material.toLowerCase()===mat.toLowerCase());
   if(i<0){emItens.push({material:mat,qtd:'',unidade:emUnidadePadrao(mat),valor:''});i=emItens.length-1;}
   emRenderItens();
   const q=document.getElementById('em-q-'+i);if(q){q.focus();q.select&&q.select();}
 }
 function emAddOutro(){const e=document.getElementById('em-material');if(!e)return;const m=e.value.trim();e.value=m;emFecharLista();emAddItem(m);}
-function emNum(v){let t=String(v==null?'':v).trim();if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const n=parseFloat(t);return isNaN(n)?0:n;}
+function emNum(v){let t=String(v==null?'':v).trim();if(t.includes(',')||/^[1-9]\d{0,2}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'').replace(',','.');const n=parseFloat(t);return isNaN(n)?0:n;} // "4.500" = quatro mil e quinhentos
 function emSetItem(i,campo,val){if(!emItens[i])return;emItens[i][campo]=val;if(campo!=='qtd'&&campo!=='valor')emRenderItens();else{emAtualizarDica();emAtualizarBotao();}}
 function emMais(i,d){
   const it=emItens[i];if(!it)return;
@@ -8714,27 +8747,31 @@ function emMais(i,d){
   emAtualizarDica();emAtualizarBotao();
 }
 function emTirar(i){const e=document.getElementById('em-material'),it=emItens[i];if(e&&it&&e.value.trim().toLowerCase()===it.material.toLowerCase())e.value='';emItens.splice(i,1);emRenderItens();}
+function emIgualUltima(i){
+  const it=emItens[i],u=it&&emUltima(it.material);if(!u)return;
+  it.qtd=String(u.qtd).replace('.',',');it.unidade=u.unidade;emRenderItens();
+}
 const EM_UNIDADES=['un','cx','pct','fardo','kg','saco','L','rolo'];
 function emRenderItens(){
   const el=document.getElementById('em-itens');if(!el)return;
   const gest=emGestao();
-  el.innerHTML=emItens.length?emItens.map((it,i)=>`<div class="em-item">
-    <div class="em-item-nome">${emEsc(it.material)}</div>
-    <div style="display:flex;align-items:center;gap:4px">
-      <button type="button" class="em-pm" onclick="emMais(${i},-1)">−</button>
-      <input id="em-q-${i}" type="text" inputmode="decimal" placeholder="Qtd" value="${emEsc(it.qtd)}" oninput="emSetItem(${i},'qtd',this.value)" style="width:72px;text-align:center;font-weight:700">
-      <button type="button" class="em-pm" onclick="emMais(${i},1)">+</button>
-      <select onchange="emSetItem(${i},'unidade',this.value)">${[...new Set([...EM_UNIDADES,it.unidade])].map(u=>`<option${u===it.unidade?' selected':''}>${emEsc(u)}</option>`).join('')}</select>
-      ${gest?`<input type="text" inputmode="decimal" placeholder="R$" value="${emEsc(it.valor)}" oninput="emSetItem(${i},'valor',this.value)" style="width:76px" title="Valor (R$)">`:''}
-      <button type="button" onclick="emTirar(${i})" title="Tirar" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);border-radius:var(--radius-sm);width:34px;height:38px;font-size:13px;cursor:pointer">✕</button>
+  el.innerHTML=emItens.map((it,i)=>{const ult=emUltima(it.material);return`<div class="em-item">
+    <div class="em-item-topo"><div class="em-item-nome">${emEsc(it.material)}</div><button type="button" class="em-x" onclick="emTirar(${i})" title="Tirar" aria-label="Tirar ${emEsc(it.material)}">✕</button></div>
+    <div class="em-item-qtd">
+      <button type="button" class="em-pm" onclick="emMais(${i},-1)" aria-label="Menos um">−</button>
+      <input id="em-q-${i}" class="em-q" type="text" inputmode="decimal" placeholder="Qtd" aria-label="Quantidade" value="${emEsc(it.qtd)}" oninput="emSetItem(${i},'qtd',this.value)">
+      <button type="button" class="em-pm" onclick="emMais(${i},1)" aria-label="Mais um">+</button>
+      <select aria-label="Unidade" onchange="emSetItem(${i},'unidade',this.value)">${[...new Set([...EM_UNIDADES,it.unidade])].map(u=>`<option${u===it.unidade?' selected':''}>${emEsc(u)}</option>`).join('')}</select>
+      ${gest?`<input type="text" class="em-rs" inputmode="decimal" placeholder="R$" value="${emEsc(it.valor)}" oninput="emSetItem(${i},'valor',this.value)" title="Valor (R$)">`:''}
     </div>
-  </div>`).join(''):'<div style="font-size:12px;color:var(--text3);padding:4px 0 2px">Nenhum item ainda. Toque em Material e escolha o que chegou.</div>';
+    ${ult?`<button type="button" class="em-igual" onclick="emIgualUltima(${i})">Igual à última vez: ${emEsc(emQtdUn(ult.qtd,ult.unidade))}</button>`:''}
+  </div>`;}).join('');
   emRenderChips();emAtualizarDica();emAtualizarBotao();
 }
 function emAtualizarBotao(){
   const b=document.getElementById('em-btn');if(!b||b.disabled)return;
-  const n=emItens.filter(i=>emNum(i.qtd)>0).length;
-  b.textContent=n>1?'Confirmar entrega ('+n+' itens)':'Confirmar entrega';
+  const ok=emItens.filter(i=>emNum(i.qtd)>0);
+  b.textContent=ok.length>1?'Confirmar entrega ('+ok.length+' itens)':ok.length?'Confirmar '+emQtdUn(emNum(ok[0].qtd),ok[0].unidade):'Confirmar entrega';
 }
 function emAtualizarDica(){
   const d=document.getElementById('em-dica');if(!d)return;
@@ -8745,15 +8782,43 @@ function emAtualizarDica(){
   d.style.display='';d.textContent=avisos.join(' ');
 }
 function renderEntradas(){
-  const dt=document.getElementById('em-data');if(dt&&!dt.value)dt.value=hojeKey;
+  emDataHoje();
   const mes=document.getElementById('em-mes');if(mes&&!mes.value)mes.value=hojeKey.slice(0,7);
   document.querySelectorAll('#page-entradas .em-so-gestao').forEach(e=>e.style.display=emGestao()?'':'none');
   const dl=document.getElementById('em-materiais');
   if(dl){const usados=[...new Set(emLista.map(e=>e.material))];dl.innerHTML=[...new Set([...EM_SUGESTOES,...usados])].map(m=>`<option value="${emEsc(m)}">`).join('');}
-  const df=document.getElementById('em-fornecedores');
-  if(df)df.innerHTML=[...new Set(emLista.map(e=>e.fornecedor).filter(Boolean))].map(m=>`<option value="${emEsc(m)}">`).join('');
+  emRenderFornecedores();emResumoMais();
   emRenderLista();emRenderItens();
   if(emMesCarregado!==(mes&&mes.value))emCarregar();
+  emCarregarPassadas();
+}
+function emRenderFornecedores(){
+  const df=document.getElementById('em-fornecedores');
+  if(df)df.innerHTML=[...new Set([...emLista,...emPassadas].map(e=>e.fornecedor).filter(Boolean))].map(m=>`<option value="${emEsc(m)}">`).join('');
+}
+// A data acompanha o dia de hoje, mesmo com a tela aberta desde ontem, até alguém escolher outra
+let emDataMexida=false;
+function emDataHoje(){
+  const dt=document.getElementById('em-data');if(!dt||(emDataMexida&&dt.value))return;
+  const d=new Date();dt.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function emAlternarMais(){
+  const m=document.getElementById('em-mais'),abrir=m.style.display==='none';
+  m.style.display=abrir?'':'none';
+  document.getElementById('em-mais-btn').setAttribute('aria-expanded',abrir);
+  document.getElementById('em-mais-seta').textContent=abrir?'▴':'▾';
+}
+// Com os campos fechados, a linha mostra o que já foi preenchido
+function emResumoMais(){
+  const v=id=>(document.getElementById(id)?.value||'').trim(),t=document.getElementById('em-mais-txt');if(!t)return;
+  const p=[v('em-fornecedor'),v('em-nf')&&'NF '+v('em-nf'),emDataMexida&&v('em-data')&&v('em-data').split('-').reverse().join('/'),v('em-obs')].filter(Boolean);
+  t.textContent=p.length?p.join(' · '):'Fornecedor, nota, data e observação';
+}
+// Aviso verde que fica na tela depois de lançar, até começar a próxima entrega
+function emMostrarFeito(salvos){
+  const el=document.getElementById('em-feito');if(!el)return;
+  el.style.display=salvos?'':'none';if(!salvos)return;
+  el.innerHTML='<strong>✓ Entrega lançada</strong>'+salvos.map(x=>'<br>'+emEsc(emQtdUn(x.qtd,x.unidade)+' de '+x.material)+(x.no_estoque?' · somado no estoque':'')).join('');
 }
 async function emCarregar(){
   const mes=(document.getElementById('em-mes')||{}).value||hojeKey.slice(0,7);
@@ -8796,6 +8861,7 @@ async function emLancar(){
   if(!emItens.length){toast('Toque no material que chegou.');return;}
   if(itens.length<emItens.length){toast('Falta a quantidade de '+emItens.find(i=>!(emNum(i.qtd)>0)).material+'.');return;}
   const btn=document.getElementById('em-btn');if(btn){btn.disabled=true;btn.textContent='Salvando...';}
+  emDataHoje();
   const base={data:v('em-data')||hojeKey,hora:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),
     fornecedor:v('em-fornecedor')||null,nf:v('em-nf')||null,obs:v('em-obs')||null,quem:(typeof sbNomeUsuario==='function'&&sbNomeUsuario())||perfilAtual||null,no_estoque:false};
   const regs=itens.map(it=>{const val=emGestao()?emNum(it.valor):0;return {...base,material:it.material,qtd:emNum(it.qtd),unidade:it.unidade||'un',valor:val>0?val:null,foto:null,tem_foto:false};});
@@ -8811,13 +8877,16 @@ async function emLancar(){
         try{await emAplicarEstoque(sv,tam);somados++;}catch(err){console.warn('estoque',err);falhou++;}
       }
     }
-    emItens=[];emFoto=null;emMostrarFoto();['em-material','em-nf','em-obs'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+    emItens=[];emFoto=null;emMostrarFoto();['em-material','em-fornecedor','em-nf','em-obs'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+    emDataMexida=false;emPassadas=[...salvos.slice().reverse(),...emPassadas];emMostrarFeito(salvos);
+    if(document.getElementById('em-mais').style.display!=='none')emAlternarMais();
     const n=salvos.length;
     toast('✓ Entrega lançada: '+(n===1?salvos[0].qtd+' '+salvos[0].unidade+' de '+salvos[0].material:n+' itens')+
       (somados?' · '+somados+' somado'+(somados>1?'s':'')+' no estoque':'')+
       (falhou?'. Algum item não somou no estoque: toque em "Somar no estoque".':'.'));
     if(base.data.slice(0,7)===emMesCarregado){const ids=new Set(salvos.map(x=>x.id));emLista=[...salvos.slice().reverse(),...emLista.filter(x=>!ids.has(x.id))];}
     renderEntradas();
+    document.getElementById('em-feito').scrollIntoView({block:'center'});
   }catch(e){console.warn('entrada material',e);toast('Não consegui salvar. Confira a internet e tente de novo.');}
   finally{if(btn){btn.disabled=false;emAtualizarBotao();}}
 }
