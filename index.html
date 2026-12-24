@@ -638,7 +638,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-i</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-j</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -13302,10 +13302,14 @@ function toggleParcelaCC(compraId,idx){
   const c=comprasCartao.find(x=>x.id===compraId);
   const antes=c&&ccQuitada(c);
   if(c&&c.parcelas[idx]) c.parcelas[idx].pago=!c.parcelas[idx].pago;
+  if(c&&!antes&&ccQuitada(c))ccAbertas.delete(c.id);
   salvarComprasCartao();
+  const rol={};document.querySelectorAll('.cc-parcelas').forEach(d=>{rol[d.dataset.id]=d.scrollTop;});
   renderComprasCartao();
+  document.querySelectorAll('.cc-parcelas').forEach(d=>{if(rol[d.dataset.id])d.scrollTop=rol[d.dataset.id];});
   if(c&&!antes&&ccQuitada(c))toast('✓ Compra quitada! Foi para a aba Pagas.');
   else if(antes&&!ccQuitada(c))toast('A compra voltou para Cartão Parcelado.');
+  else if(c&&c.parcelas[idx])toast(c.parcelas[idx].pago?'✓ Parcela '+(idx+1)+' de '+c.parcelas.length+' paga.':'Parcela '+(idx+1)+' voltou para em aberto.');
 }
 
 function deletarCompraCartao(id){
@@ -13338,24 +13342,31 @@ function renderComprasCartao(){
   renderComprasPagas();
 
   const emAberto=comprasCartao.filter(c=>!ccQuitada(c));
-  if(comprasCartao.length&&!emAberto.length){el.style.display='';el.innerHTML='<p style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center">Tudo pago. As compras quitadas estão na aba Pagas.</p>';return;}
+  if(comprasCartao.length&&!emAberto.length){el.innerHTML='<p style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center">Tudo pago. As compras quitadas estão na aba Pagas.</p>';return;}
   if(!comprasCartao.length){el.innerHTML='<p style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center">Nenhuma compra parcelada cadastrada.</p>';return;}
-  el.style.display='grid';
-  el.style.gridTemplateColumns='repeat(3,1fr)';
-  el.style.gap='10px';
-
-  el.innerHTML=emAberto.map(ccCard).join('');
+  el.innerHTML='<div class="pagas-cc">'+emAberto.map(ccCard).join('')+'</div>';
 }
 
+// compras com a lista completa de parcelas aberta (continua aberta depois de marcar uma parcela)
+const ccAbertas=new Set();
+function ccAoAbrir(det,id){
+  if(!det.open){ccAbertas.delete(id);return;}
+  if(ccAbertas.has(id))return;
+  ccAbertas.add(id);
+  // abre já na primeira parcela em aberto
+  const cx=det.querySelector('.cc-parcelas'),c=comprasCartao.find(x=>x.id===id);
+  const i=c?c.parcelas.findIndex(p=>!p.pago):-1;
+  if(cx&&i>0&&cx.children[i])cx.scrollTop=cx.children[i].offsetTop-cx.offsetTop;
+}
 function ccCard(c){
     const mesAtualCC=hojeKey.slice(0,7);
+    const meses=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+    const mesTxt=k=>{const [y,m]=k.split('-');return meses[parseInt(m)-1]+'/'+y.slice(2);};
     const pagas=c.parcelas.filter(p=>p.pago).length;
     const total=c.parcelas.length;
     const pct=Math.round(pagas/total*100);
-    const linhasParcelas=c.parcelas.map((p,i)=>{
-      const meses=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-      const [y,m]=p.mes.split('-');
-      const mesLabel=meses[parseInt(m)-1]+'/'+y.slice(2);
+    const linha=(p,i)=>{
+      const mesLabel=mesTxt(p.mes);
       const atrasado=!p.pago&&p.mes<mesAtualCC;
       const esteMs=p.mes===mesAtualCC;
       return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)">'
@@ -13365,7 +13376,20 @@ function ccCard(c){
         +'<span style="flex:1;font-size:12px">'+moeda(p.valor)+'</span>'
         +'<span style="font-size:11px;font-weight:600;color:'+(p.pago?'var(--green)':atrasado?'var(--red)':esteMs?'var(--orange)':'var(--text2)')+';">'+(p.pago?'Pago':atrasado?'Atrasado':esteMs?'Este mês':'Aberto')+'</span>'
         +'</div>';
-    }).join('');
+    };
+    // No card ficam só as parcelas para pagar agora (atrasadas e a do mês) ou, se está em dia, a próxima
+    const abertas=c.parcelas.map((p,i)=>({p,i})).filter(x=>!x.p.pago);
+    const agora=abertas.filter(x=>x.p.mes<=mesAtualCC);
+    const mostrar=agora.length?agora.slice(0,3):abertas.slice(0,1);
+    const escondidas=agora.length-3;
+    const falta=abertas.reduce((s,x)=>s+(Number(x.p.valor)||0),0);
+    const resumo=abertas.length?'<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--text2);margin-bottom:6px">'
+      +'<span>Termina em <b>'+mesTxt(c.parcelas[total-1].mes)+'</b></span><span>Falta <b>'+moeda(falta)+'</b></span></div>'
+      +(agora.length?'':'<div style="font-size:11px;font-weight:600;color:var(--green)">Em dia. Próxima parcela:</div>')
+      +mostrar.map(x=>linha(x.p,x.i)).join('')
+      +(escondidas>0?'<div style="font-size:11px;font-weight:600;color:var(--red);padding-top:5px">+ '+escondidas+' para pagar na lista abaixo</div>':''):'';
+    const lista='<details style="margin-top:8px"'+(ccAbertas.has(c.id)?' open':'')+' ontoggle="ccAoAbrir(this,\''+c.id+'\')"><summary style="font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;padding:4px 0">Ver as '+total+' parcelas</summary>'
+      +'<div class="cc-parcelas" data-id="'+c.id+'" style="max-height:300px;overflow-y:auto;padding-right:6px">'+c.parcelas.map(linha).join('')+'</div></details>';
 
     return '<div class="card" style="margin-bottom:10px;border-left:4px solid '+(pct===100?'var(--green)':pct>0?'var(--orange)':'var(--border)')+'">'
       +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">'
@@ -13384,7 +13408,7 @@ function ccCard(c){
       +'<div style="background:var(--border);border-radius:99px;height:6px;margin-bottom:10px">'
       +'<div style="background:'+(pct===100?'var(--green)':'var(--orange)')+';height:6px;border-radius:99px;width:'+pct+'%;transition:width .3s"></div>'
       +'</div>'
-      +(pct===100?'<details style="margin-top:8px"><summary style="font-size:12px;font-weight:600;color:var(--text2);cursor:pointer">Ver as '+total+' parcelas</summary>'+linhasParcelas+'</details>':'<div style="margin-top:8px">'+linhasParcelas+'</div>')
+      +resumo+lista
       +'</div>';
 }
 
