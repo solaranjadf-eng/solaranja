@@ -637,7 +637,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-e</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-f</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -3410,6 +3410,8 @@ const lsave=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 // ── STATE ──────────────────────────────────────────────────────────────────
 let clientes=[], pedidos=[], pedidosOntem=[], pedidosAmanha=[], historico={}, syncErros=0;
 let estoque={'copo200ml':0,'200ml':0,'300ml':0,'500ml':0,'1L':0,'5L':0};
+// false até o saldo chegar do banco: antes disso os zeros acima não são saldo de verdade
+let estoqueCarregado=false;
 let estMinimos={'200ml':0,'300ml':0,'500ml':0,'1L':0,'5L':0};
 let movimentos=[];
 let custos=load('slj_custos',{
@@ -3604,7 +3606,7 @@ async function sincronizar(){
       limparFotosAntigas();
     }
     const dbE=await sbGet('estoque','');
-    if(dbE&&dbE.length)dbE.forEach(e=>estoque[e.tam]=e.qty||0);
+    if(dbE&&dbE.length){dbE.forEach(e=>estoque[e.tam]=e.qty||0);estoqueCarregado=true;}
     const dbM=await sbGet('est_minimos','');
     if(dbM&&dbM.length)dbM.forEach(e=>estMinimos[e.tam]=e.qty||0);
     const dbMov=await sbGet('movimentos','?order=id.desc&limit=100');
@@ -3955,6 +3957,7 @@ function estoqueDias(){
   const ini=new Date(hojeKey+'T12:00:00');ini.setDate(ini.getDate()-(EST_DIAS_JANELA-1));
   const iniKey=ini.toLocaleDateString('sv-SE');
   const out={};
+  if(!estoqueCarregado)return out;
   // sem o histórico carregado a média sairia errada: melhor não mostrar
   if(!Object.keys(historico).some(d=>d<=iniKey))return out;
   const vistos=new Set(),saiu={};
@@ -3978,6 +3981,7 @@ const estDiasTxt=n=>n>365?'mais de 1 ano':n<1?'menos de 1 dia':n===1?'1 dia':n+'
 function verificarAlertasEstoque(){
   const alertasEl=document.getElementById('dash-alertas');
   if(!alertasEl)return;
+  if(!estoqueCarregado){alertasEl.innerHTML='';return;}
   const prev=estoqueDias();
   const noMinimo=t=>(estoque[t]||0)<=(estMinimos[t]||0)&&estMinimos[t]>0;
   const alertas=TAMS.filter(t=>noMinimo(t)||prev[t]?.acabando);
@@ -8080,7 +8084,7 @@ async function reporEstoquePedido(apagado,itensTela){
 }
 // Ao abrir a aba, busca o saldo do banco (outro aparelho pode ter lançado)
 async function atualizarSaldosEstoque(){
-  try{const r=await sbGet('estoque','');(r||[]).forEach(e=>{estoque[e.tam]=e.qty||0;});renderEstoque();}catch(e){console.warn('saldo estoque',e);}
+  try{const r=await sbGet('estoque','');(r||[]).forEach(e=>{estoque[e.tam]=e.qty||0;});if(r&&r.length)estoqueCarregado=true;renderEstoque();}catch(e){console.warn('saldo estoque',e);}
 }
 function renderEstoque(){
   // Saldo atual
@@ -8088,13 +8092,13 @@ function renderEstoque(){
   if(grid){
     const prev=estoqueDias();
     grid.innerHTML=TAMS.map(t=>{
-      const baixo=(estoque[t]||0)<=(estMinimos[t]||0)&&estMinimos[t]>0;
+      const baixo=estoqueCarregado&&(estoque[t]||0)<=(estMinimos[t]||0)&&estMinimos[t]>0;
       const d=prev[t];
       const linha=!d?'':!d.media?`<div class="est-dias">Sem saída em ${EST_DIAS_JANELA} dias</div>`
         :`<div class="est-dias ${d.acabando?'acabando':''}"><strong>Dá para ${estDiasTxt(d.dias)}</strong><br>${d.dias>365?'':'até '+d.ate+' · '}sai ${d.media.toLocaleString('pt-BR',{maximumFractionDigits:d.media<10?1:0})} por dia</div>`;
       return`<div class="rg-card"${baixo||d?.acabando?' style="border:2px solid var(--red)"':''}>
         <div class="rg-size">${TL[t]}</div>
-        <div class="rg-val"${baixo?' style="color:var(--red)"':''}>${estoque[t]||0}</div>
+        <div class="rg-val"${baixo?' style="color:var(--red)"':''}>${estoqueCarregado?(estoque[t]||0):'…'}</div>
         ${linha}
         <div style="font-size:10px;color:var(--text3)">mín: ${estMinimos[t]||0}</div>
       </div>`;}).join('');
@@ -8103,7 +8107,7 @@ function renderEstoque(){
   const aviso=document.getElementById('est-alerta');
   if(aviso){
     const prev=estoqueDias();
-    const baixas=TAMS.filter(t=>((estoque[t]||0)<=(estMinimos[t]||0)&&estMinimos[t]>0)||prev[t]?.acabando);
+    const baixas=TAMS.filter(t=>estoqueCarregado&&((estoque[t]||0)<=(estMinimos[t]||0)&&estMinimos[t]>0)||prev[t]?.acabando);
     aviso.style.display=baixas.length?'':'none';
     document.getElementById('est-alerta-txt').textContent=baixas.length?': '+baixas.map(t=>TL[t]+(prev[t]?.media?' (dá para '+estDiasTxt(prev[t].dias)+')':'')).join(', '):'';
   }
