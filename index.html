@@ -642,7 +642,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-m</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-n</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -3379,6 +3379,8 @@ async function kvPull(){
 // ── CONSTANTES ─────────────────────────────────────────────────────────────
 const TAMS=['copo200ml','200ml','300ml','500ml','1L','5L'];
 const TL={'copo200ml':'Copo 200ml','200ml':'200 ml','300ml':'300 ml','500ml':'500 ml','1L':'1 L','5L':'5 L'};
+// Cores da marca por embalagem (Mix de embalagens). Claro e escuro se alternam na ordem de TAMS para as fatias vizinhas não se confundirem.
+const CORES_TAM={'copo200ml':'#2f9a7a','200ml':'#ffc44d','300ml':'#f86015','500ml':'#19532b','1L':'#9ab300','5L':'#8a3a10'};
 const LITROS={'copo200ml':0.2,'200ml':0.2,'300ml':0.3,'500ml':0.5,'1L':1.0,'5L':5.0};
 // Sabores dinâmicos — editáveis pelo usuário via localStorage
 // Abreviações de sabor que o "colar pedidos" entende (sem acento, minúsculas)
@@ -4659,11 +4661,10 @@ function renderDash(){
   const mixEmb={};TAMS.forEach(t=>mixEmb[t]=0);
   lista.forEach(p=>p.itens.forEach(it=>{mixEmb[it.tam]=(mixEmb[it.tam]||0)+it.qtd;}));
   if(el('dash-emb-legenda')){
-    const _coresTamL={'200ml':'#E07A2F','300ml':'#2563EB','500ml':'#16A34A','1L':'#7C3AED','5L':'#DC2626'};
     const _ativos=TAMS.filter(t=>mixEmb[t]>0);
     const _totUn=_ativos.reduce((a,t)=>a+mixEmb[t],0)||1;
     el('dash-emb-legenda').innerHTML=_ativos.map((t,i)=>
-      `<div style="border:1px solid var(--border);border-left:4px solid ${_coresTamL[t]};border-radius:8px;padding:8px 10px;background:var(--white)">
+      `<div style="border:1px solid var(--border);border-left:6px solid ${CORES_TAM[t]};border-radius:8px;padding:8px 10px;background:var(--white)">
         <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em">${TL[t]}</div>
         <div style="font-size:20px;font-weight:700;color:var(--text);line-height:1.2">${mixEmb[t].toLocaleString('pt-BR')} <span style="font-size:11px;font-weight:600;color:var(--text3)">un</span></div>
         <div style="font-size:11px;color:var(--text3)">${((LITROS[t]||0)*mixEmb[t]).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})} L · ${Math.round(mixEmb[t]/_totUn*100)}%</div>
@@ -4914,11 +4915,10 @@ function renderGraficoDash(lista){
       chartEmb=destroyChart(chartEmb);
       const vals=TAMS.map(t=>lista.reduce((s,p)=>s+p.itens.filter(it=>it.tam===t).reduce((ss,it)=>ss+it.qtd,0),0));
       if(vals.some(v=>v>0)){
-        const _coresTam={'200ml':'#E07A2F','300ml':'#2563EB','500ml':'#16A34A','1L':'#7C3AED','5L':'#DC2626'};
       const _tamsAtivos=TAMS.filter((t,i)=>vals[i]>0);
       const _labelsAtivos=_tamsAtivos.map(t=>TL[t]);
       const _valsAtivos=_tamsAtivos.map(t=>vals[TAMS.indexOf(t)]);
-      const _coresAtivos=_tamsAtivos.map(t=>_coresTam[t]||'#999');
+      const _coresAtivos=_tamsAtivos.map(t=>CORES_TAM[t]||'#999');
       chartEmb=new Chart(ctx3,{type:'doughnut',data:{labels:_labelsAtivos,datasets:[{data:_valsAtivos,backgroundColor:_coresAtivos,borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
       }
     }
