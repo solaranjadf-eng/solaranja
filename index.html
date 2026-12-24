@@ -321,6 +321,10 @@ a{color:var(--orange);text-decoration:none}
 .fm-tams b{display:block;font-size:13px;color:var(--text);margin-top:1px;text-transform:none}
 .fm-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 @media(max-width:560px){.fm-row{grid-template-columns:1fr 1fr 1fr;}.fm-row>div:first-child{grid-column:1/-1}.fm-row .fm-x{grid-column:3}}
+.fixo-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
+.fixo-form{display:grid;grid-template-columns:2fr 1fr auto;gap:10px;align-items:end}
+.fixo-form .form-group{margin:0;min-width:0}
+@media(max-width:600px){.fixo-form{grid-template-columns:1fr}}
 #custos-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .custo-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:0;overflow:hidden}
 .custo-card-title{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:linear-gradient(90deg,#FEF0E3,#fff);border-bottom:1px solid var(--border);font-size:15px;font-weight:800;color:var(--text)}
@@ -638,7 +642,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-j</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-k</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1167,6 +1171,10 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
           <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
             <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">⚡ Energia</div>
             <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-energia">R$ 0</div>
+          </div>
+          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+            <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">📌 Outros custos fixos</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-fixo">R$ 0</div>
           </div>
         </div>
       </div>
@@ -1941,6 +1949,21 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
       <div class="stat-label">Lucro operacional</div>
       <div class="stat-val" id="cop-lucro">R$ 0</div>
       <div class="stat-sub" id="cop-lucro-sub"></div>
+    </div>
+  </div>
+
+  <!-- Custo fixo -->
+  <div class="card" style="margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+      <span style="font-size:13px;font-weight:700;color:var(--text)">📌 Custo Fixo</span>
+      <span style="font-size:14px;font-weight:700;color:var(--red)" id="fixo-total">R$ 0,00 por mês</span>
+    </div>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:10px">Cadastre uma vez e ele desconta do lucro todo mês, a partir deste. Salários ficam na aba Colaboradores e já são descontados.</p>
+    <div id="fixo-lista" style="margin-bottom:12px"></div>
+    <div class="fixo-form">
+      <div class="form-group"><label for="fixo-nome">Nome</label><input type="text" id="fixo-nome" maxlength="60" placeholder="Ex: Internet"></div>
+      <div class="form-group"><label for="fixo-valor">Valor por mês (R$)</label><input type="number" id="fixo-valor" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></div>
+      <div style="display:flex;gap:6px"><button class="btn btn-primary" id="fixo-btn" onclick="fixoSalvar()" style="flex:1">Adicionar</button><button class="btn btn-outline" id="fixo-cancelar" onclick="fixoLimpar()" style="display:none">Cancelar</button></div>
     </div>
   </div>
 
@@ -3312,7 +3335,7 @@ const sbDel=async(t,q)=>{if(!podeAlterar())throw new Error(MSG_SO_ADMIN);return 
 const sbUps=async(t,b)=>{const r=await sbFetch(`${SB_URL}/${t}`,{method:'POST',headers:{...HDR,'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(b)});if(!r.ok){const e=await r.text();throw new Error(e);}const tx=await r.text();return tx?JSON.parse(tx):null;};
 
 // ── Sincronização dos dados de diaristas/mensalistas (antes ficavam só no navegador) ──
-const KV_KEYS=['slj_diaristas','slj_diaristas_dias','slj_diaristas_adiant','slj_mensalistas','slj_ean_standby','slj_residuais','slj_taxas_entrega','slj_rend_saco'];
+const KV_KEYS=['slj_diaristas','slj_diaristas_dias','slj_diaristas_adiant','slj_mensalistas','slj_ean_standby','slj_residuais','slj_taxas_entrega','slj_rend_saco','slj_custos_fixos'];
 const KV_DYN=/^slj_(valor_imposto|lar_estoque_)/; // uma chave por mês
 const kvEh=k=>KV_KEYS.includes(k)||KV_DYN.test(k);
 let kvPronto=false,kvPend=0;const kvT={};
@@ -3344,7 +3367,7 @@ async function kvPull(){
   kvPronto=true;
   if(mudou){
     try{diaristas=JSON.parse(localStorage.getItem('slj_diaristas')||'[]');mensalistas=JSON.parse(localStorage.getItem('slj_mensalistas')||'[]');}catch(e){}
-    try{if(document.getElementById('page-colaboradores')?.classList.contains('active')){renderDiaristas();renderMensalistas();}if(document.getElementById('page-laranjas')?.classList.contains('active'))renderLaranjas();renderDash();}catch(e){}
+    try{if(document.getElementById('page-colaboradores')?.classList.contains('active')){renderDiaristas();renderMensalistas();}if(document.getElementById('page-laranjas')?.classList.contains('active'))renderLaranjas();if(document.getElementById('page-custos')?.classList.contains('active'))renderCustos();renderDash();}catch(e){}
   }
 }
 
@@ -4443,7 +4466,7 @@ function renderDash(){
       });
     }
   }catch(e){}
-  const opMes=custosOp.filter(c=>c.data&&c.data.startsWith(mesAtual));
+  const opMes=custosOpComFixos().filter(c=>c.data&&c.data.startsWith(mesAtual));
 
   // Custo de laranja (compras do mês) — parte do custo de PRODUÇÃO
   const gastoLar=(comprasLaranja||[]).filter(c=>c.data&&c.data.startsWith(mesAtual)).reduce((s,c)=>s+(c.total||0),0);
@@ -4461,7 +4484,8 @@ function renderDash(){
   const gastoEnergia=opMes.filter(c=>c.cat==='energia').reduce((s,c)=>s+(c.valor||0),0);
   const gastoResiduo=opMes.filter(c=>c.cat==='residuo').reduce((s,c)=>s+(c.valor||0),0);
   // Gastos aleatórios = manutenção, embalagem/material, diverso
-  const catsEspecificas=['gasolina','gasolina-visita','gasolina-entrega','entregador','aluguel','energia','residuo'];
+  const catsEspecificas=['gasolina','gasolina-visita','gasolina-entrega','entregador','aluguel','energia','residuo','fixo'];
+  const gastoFixo=opMes.filter(c=>c.cat==='fixo').reduce((s,c)=>s+(c.valor||0),0);
   const gastoAleatorio=opMes.filter(c=>!catsEspecificas.includes(c.cat)&&!c.cat.startsWith('colaborador')&&!c.cat.startsWith('gasolina')).reduce((s,c)=>s+(c.valor||0),0);
   // Fábio — apenas semanas marcadas como PAGAS na aba Colaboradores
   const fabio=colaboradores.find(c=>c.nome.toLowerCase().includes('fábio')||c.nome.toLowerCase().includes('fabio'));
@@ -4578,6 +4602,7 @@ function renderDash(){
   if(el('dash-custo-fabio'))       el('dash-custo-fabio').textContent=moeda(gastoFabio);
   if(el('dash-custo-aluguel'))     el('dash-custo-aluguel').textContent=moeda(gastoAluguel);
   if(el('dash-custo-energia'))     el('dash-custo-energia').textContent=moeda(gastoEnergia);
+  if(el('dash-custo-fixo'))        el('dash-custo-fixo').textContent=moeda(gastoFixo);
   // Compras parceladas — soma das parcelas do mês atual em aberto
   const _ccDash=JSON.parse(localStorage.getItem('slj_compras_cartao')||'[]');
   let gastoParcelasMes=0;
@@ -7180,6 +7205,87 @@ function getCustoTotal(t,s){
 let copFiltro='mes';
 let custosOp=load('slj_custos_op2',[]);
 
+// ── CUSTO FIXO: cadastrado uma vez, entra sozinho todo mês (app_kv "slj_custos_fixos") ──
+// {id,nome,valor,inicio:'AAAA-MM',fim:'AAAA-MM'|null}. Mudar o valor ou remover vale do mês atual em diante:
+// o registro antigo ganha "fim" e os meses passados continuam com o que valia neles.
+let fixoEditId=null;
+function fixosLer(){const a=load('slj_custos_fixos',[]);return Array.isArray(a)?a:[];}
+function fixosVigentes(mes){return fixosLer().filter(f=>f.inicio<=mes&&(!f.fim||f.fim>=mes));}
+function fixoMesAnterior(mes){const [a,m]=mes.split('-').map(Number);return m===1?(a-1)+'-12':a+'-'+String(m-1).padStart(2,'0');}
+// aluguel e luz também podem ser lançados à mão: a categoria serve para não descontar os dois no mesmo mês
+function fixoCat(nome){
+  const n=String(nome).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  return /\baluguel\b/.test(n)?'aluguel':/\b(energia|luz)\b/.test(n)?'energia':'fixo';
+}
+function fixoJaLancado(f,mes){const cat=fixoCat(f.nome);return cat!=='fixo'&&custosOp.some(c=>c.cat===cat&&c.data&&c.data.startsWith(mes));}
+// Lançamentos à mão + um lançamento por mês de cada custo fixo, do início até o mês atual
+function custosOpComFixos(){
+  const out=[...custosOp],atual=hojeKey.slice(0,7);
+  fixosLer().forEach(f=>{
+    for(let m=f.fim&&f.fim<atual?f.fim:atual;m>=f.inicio;m=fixoMesAnterior(m)){
+      if(!fixoJaLancado(f,m))out.push({id:'fixo_'+f.id+'_'+m,fixo:true,cat:fixoCat(f.nome),label:'📌 '+escLoc(f.nome),valor:f.valor,data:m+'-01',desc:'Custo fixo do mês'});
+    }
+  });
+  return out;
+}
+function fixoGravar(lista){localStorage.setItem('slj_custos_fixos',JSON.stringify(lista));fixoLimpar();renderCustos();renderDash();}
+function fixoPronto(){if(kvPronto)return true;toast('Aguarde o sistema conectar e tente de novo.');return false;}
+function fixoLimpar(){
+  fixoEditId=null;
+  ['fixo-nome','fixo-valor'].forEach(i=>{document.getElementById(i).value='';});
+  document.getElementById('fixo-btn').textContent='Adicionar';
+  document.getElementById('fixo-cancelar').style.display='none';
+}
+function fixoSalvar(){
+  const nome=document.getElementById('fixo-nome').value.trim();
+  const valor=Math.round((parseFloat(document.getElementById('fixo-valor').value)||0)*100)/100;
+  if(!nome){toast('Informe o nome do custo fixo.');return;}
+  if(!(valor>0)){toast('Informe um valor maior que zero.');return;}
+  if(!fixoPronto())return;
+  const mes=hojeKey.slice(0,7),lista=fixosLer(),f=lista.find(x=>x.id===fixoEditId);
+  if(fixosVigentes(mes).some(x=>x.id!==fixoEditId&&x.nome.toLowerCase()===nome.toLowerCase())){toast('Já existe um custo fixo com esse nome.');return;}
+  if(f&&(f.inicio>=mes||f.valor===valor)){f.nome=nome;f.valor=valor;}
+  else{
+    if(f)f.fim=fixoMesAnterior(mes);
+    lista.push({id:Date.now().toString(),nome,valor,inicio:mes,fim:null});
+  }
+  fixoGravar(lista);
+  toast('✓ Custo fixo salvo: '+nome+' '+moeda(valor)+' por mês');
+}
+function fixoEditar(id){
+  const f=fixosLer().find(x=>x.id===id);if(!f)return;
+  fixoEditId=id;
+  document.getElementById('fixo-nome').value=f.nome;
+  document.getElementById('fixo-valor').value=f.valor;
+  document.getElementById('fixo-btn').textContent='Salvar';
+  document.getElementById('fixo-cancelar').style.display='';
+  document.getElementById('fixo-valor').focus();
+}
+function fixoRemover(id){
+  if(!fixoPronto())return;
+  const mes=hojeKey.slice(0,7);let lista=fixosLer();
+  const f=lista.find(x=>x.id===id);if(!f)return;
+  if(!confirm('Remover "'+f.nome+'"? Ele para de contar neste mês e nos próximos. Os meses passados não mudam.'))return;
+  if(f.inicio>=mes)lista=lista.filter(x=>x.id!==id);else f.fim=fixoMesAnterior(mes);
+  fixoGravar(lista);
+  toast('Custo fixo removido.');
+}
+function renderFixos(){
+  const el=document.getElementById('fixo-lista');if(!el)return;
+  const mes=hojeKey.slice(0,7),lista=fixosVigentes(mes).sort((a,b)=>b.valor-a.valor);
+  document.getElementById('fixo-total').textContent=moeda(lista.reduce((s,f)=>s+f.valor,0))+' por mês';
+  el.innerHTML=lista.length?lista.map(f=>`
+    <div class="fixo-item">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:600;color:var(--text);overflow-wrap:anywhere">${escLoc(f.nome)}</div>
+        ${fixoJaLancado(f,mes)?'<div style="font-size:11px;color:#B45309">Já lançado à mão neste mês: vale o lançamento, não desconta duas vezes</div>':''}
+      </div>
+      <span style="font-size:14px;font-weight:700;color:var(--red);white-space:nowrap">${moeda(f.valor)}</span>
+      <button class="btn btn-outline" style="font-size:11px;padding:4px 8px" onclick="fixoEditar('${escLoc(f.id)}')">Editar</button>
+      <button onclick="fixoRemover('${escLoc(f.id)}')" aria-label="Remover ${escLoc(f.nome)}" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);border-radius:3px;padding:2px 8px;font-size:11px;cursor:pointer">✕</button>
+    </div>`).join(''):'<div style="font-size:13px;color:var(--text3);padding:4px 0">Nenhum custo fixo cadastrado.</div>';
+}
+
 function setCopFiltro(f,btn){
   copFiltro=f;
   document.querySelectorAll('#page-custos .fbtn').forEach(b=>b.classList.remove('active'));
@@ -7194,15 +7300,15 @@ function getCopLista(){
   const anoAtual=hojeKey.slice(0,4);
   const d=new Date(hoje);d.setMonth(d.getMonth()-1);
   const mesAnt=d.toLocaleDateString('pt-BR',{year:'numeric',month:'2-digit'}).split('/').reverse().join('-').slice(0,7);
-  if(copFiltro==='mes')    return custosOp.filter(c=>c.data&&c.data.startsWith(mesAtual));
-  if(copFiltro==='mesant') return custosOp.filter(c=>c.data&&c.data.startsWith(mesAnt));
+  if(copFiltro==='mes')    return custosOpComFixos().filter(c=>c.data&&c.data.startsWith(mesAtual));
+  if(copFiltro==='mesant') return custosOpComFixos().filter(c=>c.data&&c.data.startsWith(mesAnt));
   if(copFiltro==='hoje')   return custosOp.filter(c=>c.data===hojeKey);
-  if(copFiltro==='ano')    return custosOp.filter(c=>c.data&&c.data.startsWith(anoAtual));
+  if(copFiltro==='ano')    return custosOpComFixos().filter(c=>c.data&&c.data.startsWith(anoAtual));
   if(copFiltro==='data'){
     const v=document.getElementById('cop-data-filtro')?.value;
     return v?custosOp.filter(c=>c.data===v):custosOp;
   }
-  return custosOp;
+  return custosOpComFixos();
 }
 
 function toggleCopColab(){
@@ -8023,6 +8129,7 @@ function renderCobrancas(){
 }
 
 function renderCustos(){
+  renderFixos();
   // Garantir data default
   const dataInp=document.getElementById('cop-data');
   if(dataInp&&!dataInp.value)dataInp.value=hojeKey;
@@ -8079,7 +8186,7 @@ function renderCustos(){
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
           <span style="font-size:14px;font-weight:700;color:var(--red)">${moeda(c.valor)}</span>
-          <button onclick="delCusto('${c.id}')" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);border-radius:3px;padding:2px 8px;font-size:11px;cursor:pointer">✕</button>
+          ${c.fixo?'':`<button onclick="delCusto('${c.id}')" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);border-radius:3px;padding:2px 8px;font-size:11px;cursor:pointer">✕</button>`}
         </div>
       </div>`).join(''):'<div class="empty"><span class="empty-icon">○</span><p>Nenhum custo no período.</p></div>';
   }
@@ -10840,7 +10947,7 @@ const FUNCOES_SO_ADMIN=[
   'abrirModalEdit','abrirModalEditHist','salvarEdicaoPedido','abrirTrocarLocal','salvarTrocarLocal','abrirModalCliente','salvarEdicaoCliente',
   'abrirEditarCompraLaranja','salvarEditarCompraLaranja','editarCC','salvarEdicaoCC','editarBoleto','salvarEdicaoBoleto',
   'semEditarValor','semAlternar','salvarCustos','fmAplicar','fmAdd','fmSet','custoAddExtra','registrarAjuste','salvarMinimos',
-  'editarClienteCobranca','salvarEdicaoCobranca',
+  'editarClienteCobranca','salvarEdicaoCobranca','fixoSalvar','fixoEditar','fixoRemover',
   // pagamento e cobrança (Xavier, 22/12/2026: a gerente não tem autonomia em nada de pagamento)
   'marcarPago','marcarPagoHistorico','togglePagoFin','quitarDebitoAlerta','togglePagoLaranja','abrirPagamentoParcialLaranja','toggleBoleto',
   'toggleParcelaCC','semPagar','togglePagoSemana','salvarPagamentoSemana','finMarcarCobrados','finDesmarcarCobrado','toggleCobradoData',
@@ -12006,7 +12113,7 @@ function gerarRelatorioMensal(){
   const lista=todos.filter(p=>p.data&&p.data.startsWith(prefixo));
   const fat=lista.reduce((s,p)=>s+(p.total||0),0);
   const receber=lista.filter(p=>p.entregue&&!p.pago).reduce((s,p)=>s+(p.total||0),0);
-  const opMes=custosOp.filter(c=>c.data&&c.data.startsWith(prefixo));
+  const opMes=custosOpComFixos().filter(c=>c.data&&c.data.startsWith(prefixo));
   const catExcluidas=['embalagem'];
   const custos=opMes.filter(c=>!catExcluidas.includes(c.cat)).reduce((s,c)=>s+(c.valor||0),0);
   const larMes=comprasLaranja.filter(c=>c.data&&c.data.startsWith(prefixo)).reduce((s,c)=>s+(c.total||0),0);
@@ -12023,7 +12130,7 @@ function gerarRelatorioMensal(){
   const dataAtual=new Date().toLocaleDateString('pt-BR');
 
   const custosPorCat={};
-  custosOp.filter(c=>c.data&&c.data.startsWith(prefixo)).forEach(c=>{
+  opMes.forEach(c=>{
     custosPorCat[c.label||c.cat]=(custosPorCat[c.label||c.cat]||0)+c.valor;
   });
 
