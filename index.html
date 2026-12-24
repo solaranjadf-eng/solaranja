@@ -3372,7 +3372,7 @@ function itemLabelPedido(it,itens){
 }
 const moeda=v=>'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 // Sacos de laranja: no máximo 1 casa após a vírgula (ex.: 643,3) — v12/20-f
-const fmtSacos=v=>(Math.round((Number(v)||0)*10)/10).toLocaleString('pt-BR',{maximumFractionDigits:1});
+const fmtSacos=v=>(Math.round((Number(v)||0)*100)/100).toLocaleString('pt-BR',{maximumFractionDigits:2});
 const hoje=new Date();
 // Usar data local (fuso de Brasília UTC-3) — evita virar o dia às 21h no UTC
 const hojeKey=hoje.toLocaleDateString('pt-BR',{year:'numeric',month:'2-digit',day:'2-digit'}).split('/').reverse().join('-');
@@ -5037,7 +5037,7 @@ function renderLaranjas(){
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px 10px;flex-wrap:wrap">
             <div style="flex:1;min-width:0">
               <div style="font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap">${forn?forn.nome:'—'} ${c.nf?`<span style="background:#1F2937;color:#fff;font-size:13px;font-weight:800;padding:2px 10px;border-radius:6px;letter-spacing:.02em">🧾 NF ${String(c.nf).replace(/[<>&"]/g,'')}</span>`:''} ${pagoBadge} ${confBadge}</div>
-              <div style="font-size:11px;color:var(--text3);margin-top:2px">${fmtSacos(c.qtd)} saco(s) pago${c.bonif?' + <span style="color:var(--green);font-weight:600">'+fmtSacos(c.bonif)+' bonificação</span> = '+fmtSacos(c.qtdTotal||c.qtd)+' recebidos':''} · ${moeda(c.preco)}/saco · ${c.data?new Date(c.data+'T12:00:00').toLocaleDateString('pt-BR'):'—'}</div>
+              <div style="font-size:11px;color:var(--text3);margin-top:2px">${fmtSacos(c.qtd)} ${c.qtd===1?'saco pago':'sacos pagos'}${c.bonif?' + <span style="color:var(--green);font-weight:600">'+fmtSacos(c.bonif)+' de bônus</span> = '+fmtSacos(c.qtdTotal||c.qtd)+' recebidos':''} · ${moeda(c.preco)}/saco · ${c.data?new Date(c.data+'T12:00:00').toLocaleDateString('pt-BR'):'—'}</div>
               ${confInfo}
               ${c.obs?`<div style="font-size:11px;color:var(--text3);font-style:italic">${c.obs}</div>`:''}
               ${parcial?`<div style="font-size:11px;color:#1D4ED8;margin-top:3px">Pago: ${moeda(valorPago)} · Falta: <strong style="color:var(--red)">${moeda(falta)}</strong></div>`:''}
