@@ -637,7 +637,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-g</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-h</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -4203,22 +4203,41 @@ function finParcMostrar(){
 }
 // ── Início: imposto estimado = valor das NF-e emitidas × alíquota fixa ──
 // Alíquota = imposto pago ÷ total de notas do mês-base no Bling, valores confirmados pelo Xavier em 22/12/2026.
-const ALIQ_BASE={mes:'novembro/2026',imposto:2897.76,notas:54638.7};
+const ALIQ_BASE={chave:'2026-11',mes:'novembro/2026',imposto:2897.76,notas:54638.7};
 const ALIQ_PCT=ALIQ_BASE.imposto/ALIQ_BASE.notas*100; // 5,30%
 function dashImpostoRender(totPorMes){
   const el=id=>document.getElementById(id);
   if(!el('dash-imposto-nf'))return;
-  const tot=Object.values(totPorMes).reduce((t,v)=>t+v,0);
+  // no mês-base usa os valores reais, porque o sistema não tem todas as notas dele
+  const real=(dashPeriodo==='mes'||dashPeriodo==='mesant')&&getMesDashKey()===ALIQ_BASE.chave;
+  const tot=real?ALIQ_BASE.notas:Object.values(totPorMes).reduce((t,v)=>t+v,0);
   el('dash-imposto-nf').textContent=moeda(tot*ALIQ_PCT/100);
   el('dash-imposto-nf-sub').textContent='sobre '+moeda(tot)+' em notas';
   const t=el('dash-aliquota-txt');
   t.textContent='Alíquota '+ALIQ_PCT.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
   t.title='Imposto '+moeda(ALIQ_BASE.imposto)+' ÷ '+moeda(ALIQ_BASE.notas)+' em notas de '+ALIQ_BASE.mes;
 }
-// ── Início: % de lucro líquido (o mesmo "Lucro Líquido" do Resultado do mês, sem descontar o imposto) ──
-// mês: lucro líquido do mês. Dia: lucro de produção do dia menos a parte dele nos custos operacionais do mês.
-// ano, ou mês ainda não carregado: só dá para mostrar o bruto (após custo de produção).
-function dashLucroPctRender(lista,fat,mes,fatMes,lucroMes,opMes){
+// Imposto do mês inteiro (mesma conta do card Imposto), para o lucro real. Não usa o campo manual "Imposto do Mês".
+let _dashImpMes=null;
+function dashImpostoDoMes(rows,dia){
+  const mes=getMesDashKey();
+  if(mes===ALIQ_BASE.chave)return {mes,valor:ALIQ_BASE.imposto};
+  const visto={};let tot=0;
+  rows.forEach(r=>{
+    const n=String(r.nfe_numero||'').trim();
+    if(!n||/^s\/?n$/i.test(n)||['cancelado','erro'].includes(r.status)||visto[n]||!dia(r).startsWith(mes))return;
+    visto[n]=1;tot+=Number(r.valor)||0;
+  });
+  return {mes,valor:tot*ALIQ_PCT/100};
+}
+// ── Início: % de lucro real = vendas − custo de produção − custos operacionais − imposto das notas ──
+// mês: "Lucro Líquido" do Resultado do mês menos o imposto. Dia: lucro de produção do dia menos a parte dele (pelas
+// vendas) nos custos operacionais e no imposto do mês, porque num dia saem notas de vendas de vários dias.
+// mês sem notas no sistema: lucro líquido, sem o imposto. Ano, ou mês ainda não carregado: só o bruto (após produção).
+let _lucroArgs=null;
+function dashLucroPctRender(){
+  if(!_lucroArgs)return;
+  const {lista,fat,mes,fatMes,lucroMes,opMes}=_lucroArgs;
   const el=id=>document.getElementById(id);
   if(!el('dash-lucro-pct'))return;
   const suf=window._dashSuf||'',pc=v=>v.toFixed(1).replace('.',',')+'%';
@@ -4229,19 +4248,21 @@ function dashLucroPctRender(lista,fat,mes,fatMes,lucroMes,opMes){
     if(!(parseFloat(s==='laranja'?c.laranja:c.materia)>0)){const n=(SL[s]||s)+' '+(TL[it.tam]||it.tam);semCusto[n]=(semCusto[n]||0)+it.qtd;}
   }));
   const bruto=fat-custo;
-  let liq=null,est=false;
+  const imp=_dashImpMes&&_dashImpMes.mes===mes?_dashImpMes.valor:0;
+  let liq=null,real=null,est=false;
   if(fat>0&&fatMes>0){
-    if(dashPeriodo==='mes'||dashPeriodo==='mesant'){if(Math.abs(fatMes-fat)<1)liq=lucroMes;}
-    else if(dashPeriodo!=='ano'&&dashMinLocal()<=mes+'-01'){liq=bruto-opMes*fat/fatMes;est=true;}
+    if(dashPeriodo==='mes'||dashPeriodo==='mesant'){if(Math.abs(fatMes-fat)<1){liq=lucroMes;if(imp>0)real=liq-imp;}}
+    else if(dashPeriodo!=='ano'&&dashMinLocal()<=mes+'-01'){liq=bruto-opMes*fat/fatMes;est=true;if(imp>0)real=liq-imp*fat/fatMes;}
   }
-  const v=liq===null?bruto:liq;
-  el('dash-lbl-lucro-pct').textContent=(liq===null&&fat>0?'Lucro bruto ':'Lucro líquido ')+suf;
+  const v=real!==null?real:liq!==null?liq:bruto;
+  el('dash-lbl-lucro-pct').textContent=(real!==null||!(fat>0)?'Lucro real ':liq!==null?'Lucro líquido ':'Lucro bruto ')+suf;
   el('dash-lucro-pct').textContent=fat>0?pc(v/fat*100):'—';
   el('dash-lucro-pct').style.color=fat>0&&v<0?'var(--red)':'';
   const sem=Object.entries(semCusto).map(([n,q])=>q+' un de '+escLoc(n)).join(', ');
   el('dash-lucro-pct-sub').innerHTML=!(fat>0||custo>0)?'Sem vendas no período':
-    '<b>'+moeda(v)+'</b> '+(liq===null?'após custo de produção':est?'(estimado), antes do imposto':'antes do imposto')
-    +(liq===null?'':'<br>Só com custo de produção: '+pc(bruto/fat*100))
+    '<b>'+moeda(v)+'</b> '+(est?'(estimado) ':'')+(real!==null?'depois de custos e imposto':liq!==null?'sem contar imposto':'após custo de produção')
+    +(real!==null?'<br>Antes do imposto: '+pc(liq/fat*100):'')
+    +(liq!==null?'<br>Só com custo de produção: '+pc(bruto/fat*100):'')
     +(sem?'<br><span style="color:#B45309">⚠ Sem custo do suco: '+sem+'</span>':'');
 }
 let _nfeCache={t:0,rows:null};
@@ -4273,6 +4294,8 @@ async function dashNotasFiscais(){
     el('dash-nfe').textContent='R$ '+tot.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
     el('dash-nfe-sub').textContent=qtd+(qtd===1?' nota fiscal':' notas fiscais');
     dashImpostoRender(totPorMes);
+    _dashImpMes=dashImpostoDoMes(rows,key);
+    dashLucroPctRender();
   }catch(e){}
 }
 // Tipo da entrega sem cobrança: 'parceria', 'propaganda', 'perda', 'brinde' ou '' (venda). Propaganda e perda também gravam brinde=true, para valerem as mesmas regras de não cobrar.
@@ -4481,7 +4504,8 @@ function renderDash(){
     el('dash-lucro-mes').style.color=lucroLiquido>=0?'var(--green)':'var(--red)';
     el('dash-lucro-mes').dataset.valor=lucroLiquido;
   }
-  dashLucroPctRender(lista,fat,mesAtual,fatMes,lucroLiquido,custoOpMes+gastoFabio+gastoDiaristasCalc+gastoMensalistasCalc);
+  _lucroArgs={lista,fat,mes:mesAtual,fatMes,lucroMes:lucroLiquido,opMes:custoOpMes+gastoFabio+gastoDiaristasCalc+gastoMensalistasCalc};
+  dashLucroPctRender();
   if(el('dash-lucro-sub'))     el('dash-lucro-sub').textContent=lucroLiquido>=0?'✓ Lucro':'⚠ Prejuízo';
   if(el('dash-lucro-badge')){
     el('dash-lucro-badge').textContent=moeda(lucroLiquido);
