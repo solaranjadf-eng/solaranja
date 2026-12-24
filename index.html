@@ -539,6 +539,22 @@ label{color:var(--text3);font-weight:800}
 .btn-outline:hover,.btn:not(.btn-primary):not(.btn-green):not(.btn-red):not(.btn-danger):hover{background:var(--verde);color:var(--creme)}
 .btn-green{background:var(--verde);border-color:var(--verde)}
 .psm{border-radius:999px;font-weight:800}
+.km-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.km-mes{display:flex;align-items:center;gap:6px}
+.km-mes input{height:32px;font-size:13px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 8px;background:#fff}
+.km-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:768px){.km-cards{grid-template-columns:1fr 1fr}}
+.km-quadro{margin-bottom:14px}
+.km-quadro h3{font-size:16px;color:var(--verde);margin:0 0 2px}
+.km-quadro p{font-size:12px;color:var(--text3);margin:0 0 8px}
+.km-rola{overflow-x:auto}
+.km-tab{width:100%;border-collapse:collapse;font-size:13px}
+.km-tab th,.km-tab td{padding:8px 6px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border)}
+.km-tab th:first-child,.km-tab td:first-child{text-align:left}
+.km-tab td small{display:block;font-size:11px;color:var(--text3)}
+.km-tab tbody tr[onclick]{cursor:pointer}
+.km-tab tbody tr[onclick]:hover{background:var(--bg)}
+.km-tab .km-falta{color:var(--red);font-weight:700}
 .odo-campos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .odo-campos label{display:block;font-size:12px;font-weight:700;color:var(--text2);margin-bottom:4px}
 .odo-campos input{width:100%;box-sizing:border-box;height:52px;font-size:22px;font-weight:800;text-align:center;border:1.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);color:var(--text)}
@@ -656,7 +672,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-r</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-s</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1411,30 +1427,8 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <button class="btn btn-outline" onclick="imprimirRota()" style="flex:1">Imprimir</button>
   </div>
   <button id="btn-entregar-todos" class="btn btn-green btn-full" onclick="entregarTodosRota()" style="margin-bottom:12px;display:none">✅ Marcar todos como entregues</button>
+  <button type="button" id="btn-quilometragem" class="btn btn-outline btn-full" onclick="setTab('quilometragem')" style="margin-bottom:12px;display:none">🚗 Ver quilometragem completa</button>
   <button id="btn-extrato-rota" class="btn btn-outline btn-full" onclick="abrirExtrato()" style="margin-bottom:12px;display:none">📋 Extrato para WhatsApp</button>
-
-  <!-- Odômetro do carro: fica atrás do botão "Km" para a tela ser só das entregas -->
-  <div class="modal-bg" id="modal-odometro">
-    <div class="modal-box" style="max-width:480px">
-      <div class="modal-handle"></div>
-      <div class="modal-title">🚗 Odômetro <span id="odo-dia" style="font-size:14px;font-weight:600;color:var(--text3)"></span></div>
-      <div class="odo-campos">
-        <div>
-          <label for="odo-saida">Ao sair</label>
-          <input type="text" id="odo-saida" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" enterkeyhint="done" placeholder="Só números" onfocus="odoFoco('saida')" oninput="odoDigitou('saida')" onblur="odoSaiu('saida')" onkeydown="if(event.key==='Enter')odoSalvar('saida')">
-          <button type="button" class="btn btn-primary" id="odo-bt-saida" onclick="odoSalvar('saida')">Salvar saída</button>
-        </div>
-        <div>
-          <label for="odo-chegada">Ao voltar</label>
-          <input type="text" id="odo-chegada" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" enterkeyhint="done" placeholder="Só números" onfocus="odoFoco('chegada')" oninput="odoDigitou('chegada')" onblur="odoSaiu('chegada')" onkeydown="if(event.key==='Enter')odoSalvar('chegada')">
-          <button type="button" class="btn btn-primary" id="odo-bt-chegada" onclick="odoSalvar('chegada')">Salvar chegada</button>
-        </div>
-      </div>
-      <div id="odo-info"></div>
-      <details id="odo-mes" style="display:none"><summary id="odo-mes-tit"></summary><div id="odo-mes-lista"></div></details>
-      <button type="button" class="btn btn-outline btn-full" onclick="fecharModal('odometro')" style="margin-top:14px">Fechar</button>
-    </div>
-  </div>
 
   <!-- Modal extrato whatsapp -->
   <div class="modal-bg" id="modal-extrato-rota">
@@ -1472,6 +1466,42 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
   </div>
   <p style="font-size:12px;color:var(--text3);margin-bottom:12px">💡 Toque no número do pedido para escolher a nova posição na rota.</p>
   <div id="rota-list"></div>
+</main>
+
+<!-- Odômetro do carro: fica atrás do botão "Km" para a tela ser só das entregas. Abre na Rota e na Quilometragem -->
+<div class="modal-bg" id="modal-odometro">
+  <div class="modal-box" style="max-width:480px">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🚗 Odômetro <span id="odo-dia" style="font-size:14px;font-weight:600;color:var(--text3)"></span></div>
+    <div class="odo-campos">
+      <div>
+        <label for="odo-saida">Ao sair</label>
+        <input type="text" id="odo-saida" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" enterkeyhint="done" placeholder="Só números" onfocus="odoFoco('saida')" oninput="odoDigitou('saida')" onblur="odoSaiu('saida')" onkeydown="if(event.key==='Enter')odoSalvar('saida')">
+        <button type="button" class="btn btn-primary" id="odo-bt-saida" onclick="odoSalvar('saida')">Salvar saída</button>
+      </div>
+      <div>
+        <label for="odo-chegada">Ao voltar</label>
+        <input type="text" id="odo-chegada" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" enterkeyhint="done" placeholder="Só números" onfocus="odoFoco('chegada')" oninput="odoDigitou('chegada')" onblur="odoSaiu('chegada')" onkeydown="if(event.key==='Enter')odoSalvar('chegada')">
+        <button type="button" class="btn btn-primary" id="odo-bt-chegada" onclick="odoSalvar('chegada')">Salvar chegada</button>
+      </div>
+    </div>
+    <div id="odo-info"></div>
+    <details id="odo-mes" style="display:none"><summary id="odo-mes-tit"></summary><div id="odo-mes-lista"></div></details>
+    <button type="button" class="btn btn-outline btn-full" onclick="fecharModal('odometro')" style="margin-top:14px">Fechar</button>
+  </div>
+</div>
+
+<!-- QUILOMETRAGEM (só administrador; abre pelo botão da aba Rota) -->
+<main class="page" id="page-quilometragem">
+  <div class="km-topo">
+    <button type="button" class="fbtn" onclick="setTab('rota')">← Voltar para a Rota</button>
+    <span class="km-mes">
+      <button type="button" class="fbtn" onclick="kmMudarMes(-1)" aria-label="Mês anterior">‹</button>
+      <input type="month" id="km-mes" onchange="kmEscolherMes(this.value)" aria-label="Mês">
+      <button type="button" class="fbtn" onclick="kmMudarMes(1)" aria-label="Próximo mês">›</button>
+    </span>
+  </div>
+  <div id="km-corpo"></div>
 </main>
 
 <!-- RESUMO -->
@@ -3931,7 +3961,7 @@ async function sincronizar(){
 function mapPedido(p){return{id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,tel:p.tel||'',hora:p.hora,obs:p.obs,itens:p.itens||[],itensTroca:p.itens_troca||[],total:p.total,precos:p.precos||{},entregue:p.entregue||false,horaEntrega:p.hora_entrega,data:p.data,pago:p.pago||false,pagoAuto:!!p.pago_auto,foto:p.foto||null,numeroPedido:p.numero_pedido||null,troca:p.troca||false,parceria:p.parceria||false,brinde:p.brinde||false,propaganda:p.propaganda||false,perda:p.perda||false,localEntrega:p.local_entrega||''};}
 
 // ── TABS ───────────────────────────────────────────────────────────────────
-const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','mensagens':'Mensagens','nfse':'Nota Caixas','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
+const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','quilometragem':'Quilometragem','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','mensagens':'Mensagens','nfse':'Nota Caixas','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
 
 function setTab(t){
   if(perfilAtual==='entregador')t='rota';
@@ -3941,11 +3971,12 @@ function setTab(t){
   document.querySelectorAll('.sidebar-item').forEach(b=>b.classList.remove('active'));
   document.querySelectorAll('.mobile-tab').forEach(b=>b.classList.remove('active'));
   const pg=document.getElementById('page-'+t);if(pg)pg.classList.add('active');
+  const tMenu=t==='quilometragem'?'rota':t; // a página de quilometragem fica dentro da Rota
   document.querySelectorAll('.sidebar-item').forEach(b=>{
-    if((b.getAttribute('onclick')||'').includes("'"+t+"'"))b.classList.add('active');
+    if((b.getAttribute('onclick')||'').includes("'"+tMenu+"'"))b.classList.add('active');
   });
   document.querySelectorAll('.mobile-tab').forEach(b=>{
-    if((b.getAttribute('onclick')||'').includes("'"+t+"'"))b.classList.add('active');
+    if((b.getAttribute('onclick')||'').includes("'"+tMenu+"'"))b.classList.add('active');
   });
   const titleEl=document.getElementById('top-bar-title');
   if(titleEl)titleEl.textContent=TAB_LABELS[t]||t;
@@ -3956,7 +3987,8 @@ function setTab(t){
   if(t==='compras')   renderComprasCartao();
   if(t==='dash')     {_atualizarLabelMes();renderDash();}
   if(t==='dia')      {renderDia();fecharModal('edit');}
-  if(t==='rota')     renderRota();
+  if(t==='rota')     {odoDiaFixo='';renderRota();}
+  if(t==='quilometragem')kmAbrir();
   if(t==='entradas') renderEntradas();
   if(t==='resumo')   {renderResumo();atualizarMeta();}
   if(t==='producao') {renderProducao();try{renderBlingConfigTabela();}catch(e){}}
@@ -6785,7 +6817,8 @@ const odoData=k=>k.slice(8,10)+'/'+k.slice(5,7);
 const odoHoraTxt=h=>h?new Date(h).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
 function odoChave(dias){const d=new Date();d.setDate(d.getDate()+(dias||0));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 // Se a tela ficou aberta de um dia para o outro, a data padrão está velha: vale o dia de verdade.
-function odoDia(){const k=getRotaDataKey();return k===hojeKey?odoChave():k;}
+let odoDiaFixo=''; // dia aberto pela página Quilometragem (na Rota vale a data da tela)
+function odoDia(){if(odoDiaFixo)return odoDiaFixo;const k=getRotaDataKey();return k===hojeKey?odoChave():k;}
 function odoPodeEditar(dia){return perfilAtual==='admin'||(perfilAtual==='entregador'&&dia>=odoChave(-1)&&dia<=odoChave());}
 const odoRegistro=dia=>odoLista.find(r=>r.data===dia)||{};
 // Último número anotado antes desse dia (chegada; se faltou, a saída)
@@ -6796,13 +6829,14 @@ function renderOdometro(){
   const dia=odoDia();
   if(dia!==odoDiaTela){odoDiaTela=dia;odoMexeu={saida:false,chegada:false};}
   bt.style.display=dia>odoChave()?'none':'';
+  document.getElementById('btn-quilometragem').style.display=perfilAtual==='admin'?'':'none';
   if(Date.now()-odoLidoEm>25000)odoCarregar();
   odoPintar();
 }
 function odoAbrir(){odoCarregar();document.getElementById('modal-odometro').classList.add('open');}
 async function odoCarregar(){
   odoLidoEm=Date.now();
-  try{odoLista=await sbGet('odometro','?select=*&order=data.desc&limit=400')||[];odoErro=false;}
+  try{odoLista=await sbGetAll('odometro','?select=*&order=data.desc')||[];odoErro=false;}
   catch(e){odoErro=true;}
   odoPintar();
 }
@@ -6827,6 +6861,7 @@ function odoPintar(){
   else if(!r.saida&&ant)info='Último número anotado: <b>'+odoNum(ant.km)+'</b> ('+odoData(ant.data)+').';
   document.getElementById('odo-info').innerHTML=info;
   odoPintarMes(dia);
+  if(document.getElementById('page-quilometragem').classList.contains('active'))kmPintar();
 }
 // Resumo do mês, só para administrador e gerente
 function odoPintarMes(dia){
@@ -6844,6 +6879,85 @@ function odoPintarMes(dia){
     const km=r.saida&&r.chegada?odoNum(r.chegada-r.saida)+' km':r.saida?'Falta a chegada':'Falta a saída';
     return '<div class="odo-linha"><span>'+odoData(r.data)+' · '+(r.saida?odoNum(r.saida):'—')+' a '+(r.chegada?odoNum(r.chegada):'—')+obs+'</span><b>'+km+'</b></div>';
   }).join('');
+}
+// ── PÁGINA QUILOMETRAGEM (administrador) ───────────────────────────────────
+let kmMes='',kmEntregas={}; // kmEntregas: {mes: {dia: entregas feitas}}
+const kmSoma=(l,f)=>l.reduce((s,x)=>s+(f(x)||0),0);
+const kmTxt=v=>odoNum(Math.round(v*10)/10)+' km';
+const kmDiaSem=k=>['dom','seg','ter','qua','qui','sex','sáb'][new Date(k+'T12:00:00').getDay()];
+function kmAbrir(){odoDiaFixo='';if(!kmMes)kmMes=odoChave().slice(0,7);renderOdometro();odoCarregar();kmBuscarEntregas();}
+function kmEscolherMes(m){if(!/^\d{4}-\d{2}$/.test(m||''))m=odoChave().slice(0,7);kmMes=m;kmPintar();kmBuscarEntregas();}
+function kmMudarMes(n){const d=new Date(kmMes+'-15T12:00:00');d.setMonth(d.getMonth()+n);const m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');if(m<=odoChave().slice(0,7))kmEscolherMes(m);}
+async function kmBuscarEntregas(){
+  const m=kmMes,ult=new Date(Number(m.slice(0,4)),Number(m.slice(5)),0).getDate();
+  try{
+    const l=await sbGetAll('pedidos','?select=data&entregue=eq.true&data=gte.'+m+'-01&data=lte.'+m+'-'+ult+'&order=id')||[];
+    const c={};l.forEach(p=>{c[p.data]=(c[p.data]||0)+1;});kmEntregas[m]=c;
+    if(m===kmMes)kmPintar();
+  }catch(e){}
+}
+// Um registro por dia lançado, já com km da rota e km rodados desde a última chegada
+function kmDias(){
+  return odoLista.filter(r=>r.saida||r.chegada).map(r=>{
+    const ant=odoAnterior(r.data),dif=r.saida&&ant&&ant.chegou?r.saida-ant.km:0;
+    return {...r,rota:r.saida&&r.chegada?r.chegada-r.saida:null,fora:dif>0?dif:0,erro:dif<0};
+  });
+}
+// Gasolina de entrega (e a sem tipo) do mês, só a partir do primeiro dia com odômetro; a de visitas fica fora
+function kmGasolina(mes,desde){
+  return kmSoma(custosOp.filter(c=>['gasolina','gasolina-entrega'].includes(c.cat)&&String(c.data||'').slice(0,7)===mes&&String(c.data)>=desde),c=>Number(c.valor));
+}
+function kmEditar(dia){odoDiaFixo=dia;renderOdometro();odoAbrir();}
+function kmPintar(){
+  const el=document.getElementById('km-corpo'),hj=odoChave();
+  const inp=document.getElementById('km-mes');inp.value=kmMes;inp.max=hj.slice(0,7);
+  if(odoErro&&!odoLista.length){el.innerHTML='<div class="empty"><p>Não consegui buscar a quilometragem agora. Confira a internet.</p></div>';return;}
+  const todos=kmDias();
+  if(!todos.length){el.innerHTML='<div class="empty"><p>Nenhum odômetro lançado ainda.</p></div>';return;}
+  const primeiro=todos[todos.length-1].data,ultimo=todos[0];
+  const dias=todos.filter(d=>d.data.startsWith(kmMes)),completos=dias.filter(d=>d.rota!==null);
+  const ent=kmEntregas[kmMes];
+  const falta=dias.filter(d=>d.rota===null&&d.data!==hj).length; // sem saída ou sem chegada: esses km não dá para saber
+  const rota=kmSoma(dias,d=>d.rota),fora=kmSoma(dias,d=>d.fora),total=rota+fora;
+  const maior=completos.reduce((m,d)=>!m||d.rota>m.rota?d:m,null);
+  const gas=kmGasolina(kmMes,primeiro);
+  const entDias=ent?kmSoma(completos,d=>ent[d.data]):0;
+  const card=(t,v,s)=>'<div class="stat-card"><div class="stat-label">'+t+'</div><div class="stat-val">'+v+'</div><div class="stat-sub">'+(s||'')+'</div></div>';
+  let h='<div class="km-cards">'
+    +card('Km nas rotas',kmTxt(rota),completos.length+(completos.length===1?' dia completo':' dias completos'))
+    +card('Km fora da rota',kmTxt(fora),'Entre uma chegada e a saída seguinte')
+    +card('Total rodado',kmTxt(total),falta?'Sem contar '+falta+(falta===1?' dia incompleto':' dias incompletos'):'Rotas + fora da rota')
+    +card('Média por dia',completos.length?kmTxt(rota/completos.length):'—','Só dias completos')
+    +card('Dia que mais rodou',maior?kmTxt(maior.rota):'—',maior?odoData(maior.data)+' · '+kmDiaSem(maior.data):'')
+    +card('Km por entrega',entDias?kmTxt(rota/entDias):'—',entDias?odoNum(entDias)+(entDias===1?' entrega feita':' entregas feitas'):'Sem entregas nos dias completos')
+    +card('Gasolina por km',gas&&total?moeda(gas/total):'—',gas?moeda(gas)+' de gasolina lançada':'Nenhuma gasolina de entrega lançada')
+    +card('Odômetro atual',odoNum(ultimo.chegada||ultimo.saida),'Anotado em '+odoData(ultimo.data))
+    +'</div>';
+  // Dia a dia: dias lançados + dias com entrega e sem odômetro
+  const linhas=dias.slice();
+  if(ent)Object.keys(ent).forEach(k=>{if(k>=primeiro&&k<=hj&&!dias.some(d=>d.data===k))linhas.push({data:k,vazio:true});});
+  linhas.sort((a,b)=>a.data<b.data?1:-1);
+  const num=(d,c)=>d[c]?odoNum(d[c])+(d['hora_'+c]?'<small>'+odoHoraTxt(d['hora_'+c])+'</small>':''):'<span class="km-falta">Falta</span>';
+  h+='<div class="card km-quadro"><h3>Dia a dia</h3><p>Toque em um dia para ver ou corrigir os números. O horário é o de quando o número foi salvo.</p>'
+    +(linhas.length?'<div class="km-rola"><table class="km-tab"><thead><tr><th>Dia</th><th>Saída</th><th>Chegada</th><th>Km da rota</th><th>Fora da rota</th><th>Entregas</th></tr></thead><tbody>'
+    +linhas.map(d=>'<tr onclick="kmEditar(\''+d.data+'\')"><td>'+odoData(d.data)+'<small>'+kmDiaSem(d.data)+'</small></td>'
+      +(d.vazio?'<td colspan="4" class="km-falta" style="text-align:center">Sem odômetro</td>'
+        :'<td>'+num(d,'saida')+'</td><td>'+num(d,'chegada')+'</td><td><b>'+(d.rota===null?'—':kmTxt(d.rota))+'</b></td><td>'+(d.erro?'<span class="km-falta">Confira a saída</span>':d.fora?kmTxt(d.fora):'—')+'</td>')
+      +'<td>'+(ent?(ent[d.data]||0):'…')+'</td></tr>').join('')+'</tbody></table></div>'
+    :'<div class="empty"><p>Nenhum odômetro lançado neste mês.</p></div>')+'</div>';
+  // Semanas (segunda a domingo) do mês
+  const sem={};
+  dias.forEach(d=>{const x=new Date(d.data+'T12:00:00');x.setDate(x.getDate()-(x.getDay()+6)%7);const k=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');(sem[k]=sem[k]||[]).push(d);});
+  const fimSem=k=>{const x=new Date(k+'T12:00:00');x.setDate(x.getDate()+6);return String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0');};
+  const cab=(a,b)=>'<div class="km-rola"><table class="km-tab"><thead><tr><th>'+a+'</th><th>Rotas</th><th>Fora da rota</th><th>Total</th>'+b+'</tr></thead><tbody>';
+  const tot=l=>{const a=kmSoma(l,d=>d.rota),b=kmSoma(l,d=>d.fora);return {t:a+b,h:'<td>'+kmTxt(a)+'</td><td>'+kmTxt(b)+'</td><td><b>'+kmTxt(a+b)+'</b></td>'};};
+  if(dias.length)h+='<div class="card km-quadro"><h3>Por semana</h3><p>De segunda a domingo, contando só os dias deste mês.</p>'+cab('Semana','')
+    +Object.keys(sem).sort().reverse().map(k=>'<tr><td>'+odoData(k)+' a '+fimSem(k)+'</td>'+tot(sem[k]).h+'</tr>').join('')+'</tbody></table></div></div>';
+  const meses=[...new Set(todos.map(d=>d.data.slice(0,7)))];
+  h+='<div class="card km-quadro"><h3>Todos os meses</h3><p>Toque em um mês para abrir. A gasolina conta a de entregas; a de visitas não entra.</p>'+cab('Mês','<th>Gasolina</th><th>Por km</th>')
+    +meses.map(m=>{const t=tot(todos.filter(d=>d.data.startsWith(m))),g=kmGasolina(m,primeiro);
+      return '<tr onclick="kmEscolherMes(\''+m+'\');window.scrollTo(0,0)"><td>'+m.slice(5)+'/'+m.slice(0,4)+'</td>'+t.h+'<td>'+(g?moeda(g):'—')+'</td><td>'+(g&&t.t?moeda(g/t.t):'—')+'</td></tr>';}).join('')+'</tbody></table></div></div>';
+  el.innerHTML=h;
 }
 function odoFoco(c){const i=document.getElementById('odo-'+c);i.value=odoDigitos(i.value);}
 function odoDigitou(c){
