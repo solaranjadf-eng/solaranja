@@ -637,7 +637,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-c</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-d</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2186,6 +2186,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><span>Suco de laranja vendido</span><strong id="lar-conf-vend">0 L</strong></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #FFEDD5"><label for="lar-rend" style="text-transform:none;letter-spacing:0;font-size:13px;font-weight:400;color:inherit;margin:0">Rendimento informado (L por saco)<div style="font-size:11px;color:var(--text3)">Você digita aqui</div></label><input type="number" id="lar-rend" min="0.1" step="any" inputmode="decimal" style="width:110px;min-height:40px;padding:8px 10px;border:1.5px solid #FDBA74;border-radius:8px;font-size:16px;font-weight:700;text-align:right;color:#7C2D12;background:#fff" onchange="larSetRend(this.value)"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:10px 12px;background:#FFF7ED;border-radius:8px"><span><strong>Rendimento real</strong><div style="font-size:11px;color:var(--text3)">Calculado: vendido ÷ sacos usados</div></span><strong id="lar-conf-real" style="font-size:22px;white-space:nowrap">—</strong></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;padding:10px 12px;background:#FFF7ED;border-radius:8px"><span><strong>Perda</strong><div id="lar-conf-perda-sub" style="font-size:11px;color:var(--text3)"></div></span><strong id="lar-conf-perda" style="font-size:22px;white-space:nowrap">—</strong></div>
     <div id="lar-conf" style="margin-top:10px;line-height:1.45"></div>
   </div>
 
@@ -5036,6 +5037,10 @@ function renderLaranjas(){
       set('lar-conf-vend',n1(vendMes)+' L');
       const real=usados>0&&vendMes>0?vendMes/usados:0;
       set('lar-conf-real',real?n1(real)+' L/saco':'—');
+      // Perda: parte do suco esperado (sacos usados × rendimento informado) que não virou venda. Sem contar o estoque, os sacos guardados pareceriam perda.
+      const perdaL=usados*rend-vendMes;
+      set('lar-conf-perda',!real||!contou?'—':n1(Math.max(0,perdaL/(usados*rend)*100))+'%');
+      set('lar-conf-perda-sub',!contou?'Digite o estoque da fábrica para calcular':!real?'':perdaL>0?n1(perdaL)+' L que não viraram venda (cerca de '+n1(perdaL/rend)+' sacos)':'Rendeu igual ou mais que o informado');
       const box=document.getElementById('lar-conf');
       if(box){
         const pct=(real-rend)/rend*100,sobra=usados-vendMes/rend;
