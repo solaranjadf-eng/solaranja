@@ -637,7 +637,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-f</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-g</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1114,63 +1114,59 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     </div>
     <div style="border-top:1px solid var(--border);padding-top:10px">
       <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Detalhamento</div>
-      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+      <!-- Duas colunas independentes: um card alto não estica o card ao lado -->
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;align-items:start">
         <!-- COLUNA 1 -->
-        <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🍊 Laranjas</div>
-          <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-laranja">R$ 0</div>
-          <div style="font-size:10px;color:var(--text3)" id="dash-custo-laranja-sub"></div>
+        <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+            <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🍊 Laranjas</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-laranja">R$ 0</div>
+            <div style="font-size:10px;color:var(--text3)" id="dash-custo-laranja-sub"></div>
+          </div>
+          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+            <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🫙 Garrafas</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-garrafas">R$ 0</div>
+          </div>
+          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+            <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🏷️ Adesivos</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-adesivos">R$ 0</div>
+          </div>
+          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+            <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">♻️ Resíduo</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-residuo">R$ 0</div>
+          </div>
+          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+            <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">💰 Gastos Aleatórios</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-aleatorio">R$ 0</div>
+          </div>
+          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+            <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">💳 Compras Parceladas</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-parcelas">R$ 0</div>
+          </div>
         </div>
         <!-- COLUNA 2 -->
-        <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">⛽ Gasolina</div>
-          <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-gas">R$ 0</div>
-        </div>
-        <!-- COLUNA 1 -->
-        <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🫙 Garrafas</div>
-          <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-garrafas">R$ 0</div>
-        </div>
-        <!-- COLUNA 2 -->
-        <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">👤 Colaboradores</div>
-          <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-colab">R$ 0</div>
-          <div style="font-size:10px;color:var(--text3);margin-top:3px;line-height:1.5" id="dash-custo-colab-sub"></div>
-        </div>
-        <!-- COLUNA 1 -->
-        <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🏷️ Adesivos</div>
-          <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-adesivos">R$ 0</div>
-        </div>
-        <!-- COLUNA 2 -->
-        <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🚚 Entregador</div>
-          <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-entregador">R$ 0</div>
-        </div>
-        <!-- COLUNA 1 -->
-        <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">♻️ Resíduo</div>
-          <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-residuo">R$ 0</div>
-        </div>
-        <!-- COLUNA 2 -->
-        <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🏠 Aluguel</div>
-          <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-aluguel">R$ 0</div>
-        </div>
-        <!-- COLUNA 1 -->
-        <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">💰 Gastos Aleatórios</div>
-          <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-aleatorio">R$ 0</div>
-        </div>
-        <!-- COLUNA 2 -->
-        <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">⚡ Energia</div>
-          <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-energia">R$ 0</div>
-        </div>
-        <!-- COMPRAS PARCELADAS -->
-        <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
-          <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">💳 Compras Parceladas</div>
-          <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-parcelas">R$ 0</div>
+        <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+            <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">⛽ Gasolina</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-gas">R$ 0</div>
+          </div>
+          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+            <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">👤 Colaboradores</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-colab">R$ 0</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:3px;line-height:1.5" id="dash-custo-colab-sub"></div>
+          </div>
+          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+            <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🚚 Entregador</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-entregador">R$ 0</div>
+          </div>
+          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+            <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🏠 Aluguel</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-aluguel">R$ 0</div>
+          </div>
+          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+            <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">⚡ Energia</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-energia">R$ 0</div>
+          </div>
         </div>
       </div>
     </div>
