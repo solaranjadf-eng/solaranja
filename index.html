@@ -672,7 +672,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/24-w</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/25-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -8636,7 +8636,8 @@ function renderMovimentos(){
 // Quem lança é o funcionário do estoque (perfil "estoquista", botão na tela de login) ou admin/gerente.
 // Se o material é uma das embalagens do Estoque (em unidades), soma direto no saldo.
 let emLista=[],emMesCarregado='';
-const EM_SUGESTOES=['Garrafa 200 ml','Garrafa 300 ml','Garrafa 500 ml','Garrafa 1 L','Galão 5 L','Copo 200ml','Tampa','Rótulo / adesivo','Laranja','Limão','Açúcar','Gelo','Saco plástico','Caixa de papelão','Material de limpeza'];
+// Ordem pedida pelo Xavier: laranja, embalagens da menor para a maior e depois o resto
+const EM_SUGESTOES=['Laranja','Copo 200ml','Garrafa 200 ml','Garrafa 300 ml','Garrafa 500 ml','Garrafa 1 L','Galão 5 L','Tampa','Açúcar','Gelo','Saco plástico','Material de limpeza'];
 function emEsc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function emGestao(){return perfilAtual==='admin'||perfilAtual==='gerente';}
 // "Garrafa 300 ml" -> '300ml'; só reconhece as embalagens do Estoque
@@ -8708,11 +8709,11 @@ async function emCarregarPassadas(){
 function emUltima(mat){const m=String(mat).toLowerCase();return emPassadas.find(e=>String(e.material||'').toLowerCase()===m&&e.unidade&&Number(e.qtd)>0)||null;}
 function emQtdTxt(n){return Number(n).toLocaleString('pt-BR');}
 function emQtdUn(n,u){u=u||'un';return emQtdTxt(n)+' '+(Number(n)>1&&['saco','fardo','rolo'].includes(u)?u+'s':u);}
-// O que mais chega primeiro, depois as sugestões
+// Lista fixa primeiro; o que foi digitado à mão vem no fim, o mais usado antes
 function emRapidos(){
   const cont={};emPassadas.forEach(e=>{cont[e.material]=(cont[e.material]||0)+1;});
   const usados=Object.keys(cont).sort((x,y)=>cont[y]-cont[x]);
-  return [...new Set([...usados,...EM_SUGESTOES])];
+  return [...new Set([...EM_SUGESTOES,...usados])];
 }
 // Lista de materiais que abre ao tocar na caixa "Material" (filtra pelo que digitar)
 function emRenderChips(){
