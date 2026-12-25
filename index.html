@@ -672,7 +672,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/25-a</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/25-b</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -8637,7 +8637,7 @@ function renderMovimentos(){
 // Se o material é uma das embalagens do Estoque (em unidades), soma direto no saldo.
 let emLista=[],emMesCarregado='';
 // Ordem pedida pelo Xavier: laranja, embalagens da menor para a maior e depois o resto
-const EM_SUGESTOES=['Laranja','Copo 200ml','Garrafa 200 ml','Garrafa 300 ml','Garrafa 500 ml','Garrafa 1 L','Galão 5 L','Tampa','Açúcar','Gelo','Saco plástico','Material de limpeza'];
+const EM_SUGESTOES=['Laranja','Copo 200ml','Garrafa 200 ml','Garrafa 300 ml','Garrafa 500 ml','Garrafa 1 L','Galão 5 L','Açúcar','Gelo','Saco plástico','Material de limpeza'];
 function emEsc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function emGestao(){return perfilAtual==='admin'||perfilAtual==='gerente';}
 // "Garrafa 300 ml" -> '300ml'; só reconhece as embalagens do Estoque
