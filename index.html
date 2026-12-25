@@ -672,7 +672,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/25-d</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/25-e</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1384,11 +1384,6 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     .em-item input.em-rs{flex:none;width:76px}
     .em-x{flex:none;width:36px;height:36px;background:none;color:var(--red);border:0;font-size:16px;cursor:pointer}
     .em-igual{margin-top:8px;height:40px;padding:0 16px;border:1px solid var(--orange);background:var(--white);color:var(--orange-dark);border-radius:999px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer}
-    .em-add{display:block;width:100%;max-width:440px;margin-top:10px;height:48px;font-size:15px}
-    .em-junto{margin:14px 0 0;font-size:12px;font-weight:600;color:var(--text3)}
-    .em-linha{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
-    .em-linha-txt{flex:1;min-width:0;border:0;background:none;padding:4px 0;text-align:left;font-family:'DM Sans',sans-serif;font-size:15px;color:var(--text);cursor:pointer}
-    .em-linha-txt small{display:block;font-size:12px;color:var(--text3)}
     .em-cx{width:100%;height:48px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:16px;color:var(--text);background:var(--white)}
     .em-mais-btn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:6px;padding:0 2px;border:0;background:none;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;color:var(--text2);text-align:left;cursor:pointer}
     .em-feito{background:var(--green-bg);border:1px solid var(--green-b);color:var(--green);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.5}
@@ -8662,8 +8657,8 @@ function emTamDe(mat){
   return null;
 }
 // Itens da entrega que está sendo lançada (vários materiais de uma vez, mesmo fornecedor/nota)
-// Item com ok=true já entrou na entrega pelo botão "Adicionar"; o escolhido e ainda não adicionado é trocado quando se escolhe outro
-let emItens=[],emAberto=null,emFoto=null;
+// Um material por lançamento (pedido do Xavier): escolher outro troca o que estava escolhido
+let emItens=[],emFoto=null;
 const EM_COLS='id,data,hora,material,qtd,unidade,fornecedor,nf,valor,obs,quem,no_estoque,tem_foto';
 // Foto da nota/mercadoria: maior que a do entregador (1280 px) para dar pra ler a nota
 function emFotoSelecionada(inp){
@@ -8732,7 +8727,7 @@ function emRenderChips(){
   const el=document.getElementById('em-chips');if(!el)return;
   const inp=document.getElementById('em-material');const t=(inp&&inp.value||'').trim();
   const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  const tem=new Set(emItens.filter(i=>i.ok).map(i=>i.material));
+  const tem=new Set(emItens.map(i=>i.material));
   const todas=emRapidos();const ja=todas.some(m=>norm(m)===norm(t));
   const ops=ja?todas:todas.filter(m=>!t||norm(m).includes(norm(t)));
   let h=ops.map(m=>`<button type="button" class="em-op${tem.has(m)?' em-tem':''}" data-m="${emEsc(m)}" onmousedown="event.preventDefault()" onclick="emEscolher(this.dataset.m)">${tem.has(m)?'✓ ':''}${emEsc(m)}</button>`).join('');
@@ -8745,24 +8740,12 @@ function emEscolher(m){const e=document.getElementById('em-material');if(e)e.val
 function emAddItem(mat){
   mat=String(mat||'').trim();if(!mat)return;
   emMostrarFeito(null);
-  let it=emItens.find(x=>x.material.toLowerCase()===mat.toLowerCase());
-  const sai=emItens.find(x=>!x.ok&&x!==it);
-  if(sai){
-    emItens=emItens.filter(x=>x!==sai);
-    if(emNum(sai.qtd)>0)toast(sai.material+' saiu. Para lançar os dois, toque em "Adicionar" antes de escolher outro.');
-  }
-  if(!it){it={material:mat,qtd:'',unidade:emUnidadePadrao(mat),valor:'',fornecedor:emFornPadrao(mat),fornOutro:false,ok:false};emItens.push(it);}
-  emAberto=it;const i=emItens.indexOf(it);
+  const sai=emItens.find(x=>x.material.toLowerCase()!==mat.toLowerCase());
+  if(sai&&emNum(sai.qtd)>0)toast(sai.material+' não foi lançado. Para lançar, confirme a entrega antes de escolher outro.');
+  if(sai||!emItens.length)emItens=[{material:mat,qtd:'',unidade:emUnidadePadrao(mat),valor:'',fornecedor:emFornPadrao(mat),fornOutro:false}];
   emRenderItens();
-  const q=document.getElementById('em-q-'+i);if(q){q.focus();q.select&&q.select();}
+  const q=document.getElementById('em-q-0');if(q){q.focus();q.select&&q.select();}
 }
-// Botão "Adicionar": o material escolhido entra na entrega e a caixa fica livre para o próximo
-function emAdicionar(){
-  const it=emAberto;if(!it)return;
-  if(!(emNum(it.qtd)>0)){toast('Falta a quantidade de '+it.material+'.');const q=document.getElementById('em-q-'+emItens.indexOf(it));if(q)q.focus();return;}
-  it.ok=true;emAberto=null;document.getElementById('em-material').value='';emRenderItens();
-}
-function emAlterar(i){const it=emItens[i];if(it)emEscolher(it.material);}
 function emAddOutro(){const e=document.getElementById('em-material');if(!e)return;const m=e.value.trim();e.value=m;emFecharLista();emAddItem(m);}
 function emNum(v){let t=String(v==null?'':v).trim();if(t.includes(',')||/^[1-9]\d{0,2}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'').replace(',','.');const n=parseFloat(t);return isNaN(n)?0:n;} // "4.500" = quatro mil e quinhentos
 function emSetItem(i,campo,val){if(!emItens[i])return;emItens[i][campo]=val;if(campo==='unidade')emRenderItens();else{emAtualizarDica();emAtualizarBotao();}}
@@ -8779,7 +8762,7 @@ function emMais(i,d){
   const q=document.getElementById('em-q-'+i);if(q)q.value=it.qtd;
   emAtualizarDica();emAtualizarBotao();
 }
-function emTirar(i){const e=document.getElementById('em-material'),it=emItens[i];if(e&&it&&e.value.trim().toLowerCase()===it.material.toLowerCase())e.value='';if(it===emAberto)emAberto=null;emItens.splice(i,1);emRenderItens();}
+function emTirar(i){const e=document.getElementById('em-material'),it=emItens[i];if(e&&it&&e.value.trim().toLowerCase()===it.material.toLowerCase())e.value='';emItens.splice(i,1);emRenderItens();}
 function emIgualUltima(i){
   const it=emItens[i],u=it&&emUltima(it.material);if(!u)return;
   it.qtd=String(u.qtd).replace('.',',');it.unidade=u.unidade;emRenderItens();
@@ -8788,7 +8771,7 @@ const EM_UNIDADES=['un','cx','pct','fardo','kg','saco','L','rolo'];
 function emRenderItens(){
   const el=document.getElementById('em-itens');if(!el)return;
   const gest=emGestao(),forn=emTodosFornecedores();
-  const aberto=emItens.map((it,i)=>{if(it!==emAberto)return '';const ult=emUltima(it.material);return`<div class="em-item">
+  el.innerHTML=emItens.map((it,i)=>{const ult=emUltima(it.material);return`<div class="em-item">
     <div class="em-item-topo"><div class="em-item-nome">${emEsc(it.material)}</div><button type="button" class="em-x" onclick="emTirar(${i})" title="Tirar" aria-label="Tirar ${emEsc(it.material)}">✕</button></div>
     <select class="em-forn" aria-label="Fornecedor" onchange="emSetForn(${i},this.value)"><option value="">Escolher fornecedor</option>${forn.map(f=>`<option value="${emEsc(f)}"${!it.fornOutro&&f===it.fornecedor?' selected':''}>${emEsc(f)}</option>`).join('')}<option value="__outro"${it.fornOutro?' selected':''}>Outro fornecedor...</option></select>
     ${it.fornOutro?`<input type="text" id="em-f-${i}" class="em-forn" placeholder="Nome do fornecedor" autocomplete="off" value="${emEsc(it.fornecedor)}" oninput="emSetItem(${i},'fornecedor',this.value)">`:''}
@@ -8800,13 +8783,7 @@ function emRenderItens(){
       ${gest?`<input type="text" class="em-rs" inputmode="decimal" placeholder="R$" value="${emEsc(it.valor)}" oninput="emSetItem(${i},'valor',this.value)" title="Valor (R$)">`:''}
     </div>
     ${ult?`<button type="button" class="em-igual" onclick="emIgualUltima(${i})">Igual à última vez: ${emEsc(emQtdUn(ult.qtd,ult.unidade))}</button>`:''}
-    <button type="button" class="btn btn-outline em-add" onclick="emAdicionar()">${it.ok?'✓ Pronto':'＋ Adicionar e escolher outro material'}</button>
   </div>`;}).join('');
-  const juntos=emItens.map((it,i)=>it===emAberto?'':`<div class="em-linha">
-    <button type="button" class="em-linha-txt" onclick="emAlterar(${i})" title="Tocar para alterar"><b>${emEsc(it.material)}</b> · ${emEsc(emQtdUn(emNum(it.qtd),it.unidade))}<small>${emEsc(it.fornecedor||'Sem fornecedor')} · tocar para alterar</small></button>
-    <button type="button" class="em-x" onclick="emTirar(${i})" title="Tirar" aria-label="Tirar ${emEsc(it.material)}">✕</button>
-  </div>`).join('');
-  el.innerHTML=aberto+(juntos?'<div class="em-junto">Já nesta entrega</div>'+juntos:'');
   emRenderChips();emAtualizarDica();emAtualizarBotao();
 }
 function emAtualizarBotao(){
@@ -8898,7 +8875,7 @@ async function emLancar(){
   else if(pend&&!emItens.some(i=>i.material.toLowerCase()===pend.toLowerCase())){toast('Escolha "'+pend+'" na lista ou apague o que digitou em Material.');return;}
   const itens=emItens.filter(i=>emNum(i.qtd)>0);
   if(!emItens.length){toast('Toque no material que chegou.');return;}
-  if(itens.length<emItens.length){const f=emItens.find(i=>!(emNum(i.qtd)>0));if(f===emAberto||!emAberto)emEscolher(f.material);toast('Falta a quantidade de '+f.material+'.');return;}
+  if(itens.length<emItens.length){const f=emItens.find(i=>!(emNum(i.qtd)>0));emEscolher(f.material);toast('Falta a quantidade de '+f.material+'.');return;}
   const btn=document.getElementById('em-btn');if(btn){btn.disabled=true;btn.textContent='Salvando...';}
   emDataHoje();
   const base={data:v('em-data')||hojeKey,hora:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),
@@ -8916,7 +8893,7 @@ async function emLancar(){
         try{await emAplicarEstoque(sv,tam);somados++;}catch(err){console.warn('estoque',err);falhou++;}
       }
     }
-    emItens=[];emAberto=null;emFoto=null;emMostrarFoto();['em-material','em-nf','em-obs'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+    emItens=[];emFoto=null;emMostrarFoto();['em-material','em-nf','em-obs'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
     emDataMexida=false;emPassadas=[...salvos.slice().reverse(),...emPassadas];emMostrarFeito(salvos);
     if(document.getElementById('em-mais').style.display!=='none')emAlternarMais();
     const n=salvos.length;
