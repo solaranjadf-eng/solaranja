@@ -672,7 +672,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/25-b</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/25-c</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1373,6 +1373,9 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     .em-item{padding:12px 0;border-bottom:1px solid var(--border)}
     .em-item-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
     .em-item-nome{flex:1;min-width:0;font-size:16px;font-weight:700;color:var(--text)}
+    .em-item .em-forn{display:block;width:100%;max-width:440px;margin-bottom:8px;padding:0 12px}
+    .em-item select{appearance:none;-webkit-appearance:none;background:var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2319532B' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center!important}
+    .em-item select.em-forn{padding-right:32px;text-overflow:ellipsis}
     .em-item-qtd{display:flex;align-items:center;gap:8px;max-width:440px}
     .em-pm{flex:none;width:48px;height:48px;border:1px solid var(--border2);background:var(--white);border-radius:var(--radius-sm);font-size:24px;font-weight:700;cursor:pointer;color:var(--text);line-height:1}
     .em-item input,.em-item select{height:48px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:16px;color:var(--text);background:var(--white);padding:0 6px}
@@ -1403,9 +1406,8 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
         <button type="button" onclick="emTirarFoto()" style="position:absolute;top:6px;right:6px;background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);border-radius:var(--radius-sm);padding:4px 10px;font-size:12px;cursor:pointer">✕ Tirar foto</button>
       </div>
     </div>
-    <button type="button" class="em-mais-btn" id="em-mais-btn" aria-expanded="false" aria-controls="em-mais" onclick="emAlternarMais()"><span id="em-mais-txt">Fornecedor, nota, data e observação</span><span id="em-mais-seta">▾</span></button>
+    <button type="button" class="em-mais-btn" id="em-mais-btn" aria-expanded="false" aria-controls="em-mais" onclick="emAlternarMais()"><span id="em-mais-txt">Nota, data e observação</span><span id="em-mais-seta">▾</span></button>
     <div id="em-mais" style="display:none;padding-bottom:4px">
-      <div class="form-group" style="margin:0 0 10px"><label>Fornecedor</label><input type="text" id="em-fornecedor" class="em-cx" list="em-fornecedores" placeholder="Quem entregou" autocomplete="off" oninput="emResumoMais()"><datalist id="em-fornecedores"></datalist></div>
       <div style="display:flex;gap:8px;margin-bottom:10px">
         <div class="form-group" style="flex:1;min-width:0;margin:0"><label>Nº da nota</label><input type="text" id="em-nf" class="em-cx" placeholder="Número" oninput="emResumoMais()"></div>
         <div class="form-group" style="flex:1;min-width:0;margin:0"><label>Data</label><input type="date" id="em-data" class="em-cx" onchange="emDataMexida=!!this.value;emResumoMais()"></div>
@@ -8639,6 +8641,10 @@ let emLista=[],emMesCarregado='';
 // Ordem pedida pelo Xavier: laranja, embalagens da menor para a maior e depois o resto
 const EM_SUGESTOES=['Laranja','Copo 200ml','Garrafa 200 ml','Garrafa 300 ml','Garrafa 500 ml','Garrafa 1 L','Galão 5 L','Açúcar','Gelo','Saco plástico','Material de limpeza'];
 function emEsc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+// Fornecedor que já vem escolhido em cada material (pedido do Xavier); dá para trocar na tela
+const EM_FORN_TAM={'200ml':'PSR Plástico Santa Rita Embalagens','300ml':'Globex Embalagens','500ml':'PSR Plástico Santa Rita Embalagens','1L':'PSR Plástico Santa Rita Embalagens','5L':'JC Frascos'};
+const EM_FORN_LARANJA='Jorge da Laranja - Ceasa';
+function emFornPadrao(mat){return /^laranja/i.test(String(mat).trim())?EM_FORN_LARANJA:(EM_FORN_TAM[emTamDe(mat)]||'');}
 function emGestao(){return perfilAtual==='admin'||perfilAtual==='gerente';}
 // "Garrafa 300 ml" -> '300ml'; só reconhece as embalagens do Estoque
 function emTamDe(mat){
@@ -8703,7 +8709,7 @@ async function emCarregarPassadas(){
     const doEstoque=(mov||[]).filter(m=>!/^Entrada de material/.test(m.obs||'')).map(m=>({material:EM_SUGESTOES.find(x=>emTamDe(x)===m.tam),qtd:m.qtd,unidade:'un',data:m.data,hora:m.hora})).filter(m=>m.material);
     const quando=e=>(e.data||'')+' '+(e.hora||'');
     emPassadas=[...(ent||[]),...doEstoque].sort((x,y)=>quando(y).localeCompare(quando(x)));
-    emRenderFornecedores();emRenderItens();
+    emRenderItens();
   }catch(e){emPassadasOk=false;console.warn('entregas passadas',e);}
 }
 function emUltima(mat){const m=String(mat).toLowerCase();return emPassadas.find(e=>String(e.material||'').toLowerCase()===m&&e.unidade&&Number(e.qtd)>0)||null;}
@@ -8734,13 +8740,20 @@ function emAddItem(mat){
   mat=String(mat||'').trim();if(!mat)return;
   emMostrarFeito(null);
   let i=emItens.findIndex(x=>x.material.toLowerCase()===mat.toLowerCase());
-  if(i<0){emItens.push({material:mat,qtd:'',unidade:emUnidadePadrao(mat),valor:''});i=emItens.length-1;}
+  if(i<0){emItens.push({material:mat,qtd:'',unidade:emUnidadePadrao(mat),valor:'',fornecedor:emFornPadrao(mat),fornOutro:false});i=emItens.length-1;}
   emRenderItens();
   const q=document.getElementById('em-q-'+i);if(q){q.focus();q.select&&q.select();}
 }
 function emAddOutro(){const e=document.getElementById('em-material');if(!e)return;const m=e.value.trim();e.value=m;emFecharLista();emAddItem(m);}
 function emNum(v){let t=String(v==null?'':v).trim();if(t.includes(',')||/^[1-9]\d{0,2}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'').replace(',','.');const n=parseFloat(t);return isNaN(n)?0:n;} // "4.500" = quatro mil e quinhentos
-function emSetItem(i,campo,val){if(!emItens[i])return;emItens[i][campo]=val;if(campo!=='qtd'&&campo!=='valor')emRenderItens();else{emAtualizarDica();emAtualizarBotao();}}
+function emSetItem(i,campo,val){if(!emItens[i])return;emItens[i][campo]=val;if(campo==='unidade')emRenderItens();else{emAtualizarDica();emAtualizarBotao();}}
+function emTodosFornecedores(){return [...new Set([EM_FORN_LARANJA,...Object.values(EM_FORN_TAM),...[...emLista,...emPassadas].map(e=>e.fornecedor).filter(Boolean)])];}
+// "Outro" abre uma caixa para digitar o nome
+function emSetForn(i,val){
+  const it=emItens[i];if(!it)return;
+  it.fornOutro=val==='__outro';it.fornecedor=it.fornOutro?'':val;emRenderItens();
+  if(it.fornOutro){const e=document.getElementById('em-f-'+i);if(e)e.focus();}
+}
 function emMais(i,d){
   const it=emItens[i];if(!it)return;
   const n=Math.max(0,Math.round((emNum(it.qtd)+d)*100)/100);it.qtd=n?String(n).replace('.',','):'';
@@ -8755,9 +8768,11 @@ function emIgualUltima(i){
 const EM_UNIDADES=['un','cx','pct','fardo','kg','saco','L','rolo'];
 function emRenderItens(){
   const el=document.getElementById('em-itens');if(!el)return;
-  const gest=emGestao();
+  const gest=emGestao(),forn=emTodosFornecedores();
   el.innerHTML=emItens.map((it,i)=>{const ult=emUltima(it.material);return`<div class="em-item">
     <div class="em-item-topo"><div class="em-item-nome">${emEsc(it.material)}</div><button type="button" class="em-x" onclick="emTirar(${i})" title="Tirar" aria-label="Tirar ${emEsc(it.material)}">✕</button></div>
+    <select class="em-forn" aria-label="Fornecedor" onchange="emSetForn(${i},this.value)"><option value="">Escolher fornecedor</option>${forn.map(f=>`<option value="${emEsc(f)}"${!it.fornOutro&&f===it.fornecedor?' selected':''}>${emEsc(f)}</option>`).join('')}<option value="__outro"${it.fornOutro?' selected':''}>Outro fornecedor...</option></select>
+    ${it.fornOutro?`<input type="text" id="em-f-${i}" class="em-forn" placeholder="Nome do fornecedor" autocomplete="off" value="${emEsc(it.fornecedor)}" oninput="emSetItem(${i},'fornecedor',this.value)">`:''}
     <div class="em-item-qtd">
       <button type="button" class="em-pm" onclick="emMais(${i},-1)" aria-label="Menos um">−</button>
       <input id="em-q-${i}" class="em-q" type="text" inputmode="decimal" placeholder="Qtd" aria-label="Quantidade" value="${emEsc(it.qtd)}" oninput="emSetItem(${i},'qtd',this.value)">
@@ -8788,14 +8803,10 @@ function renderEntradas(){
   document.querySelectorAll('#page-entradas .em-so-gestao').forEach(e=>e.style.display=emGestao()?'':'none');
   const dl=document.getElementById('em-materiais');
   if(dl){const usados=[...new Set(emLista.map(e=>e.material))];dl.innerHTML=[...new Set([...EM_SUGESTOES,...usados])].map(m=>`<option value="${emEsc(m)}">`).join('');}
-  emRenderFornecedores();emResumoMais();
+  emResumoMais();
   emRenderLista();emRenderItens();
   if(emMesCarregado!==(mes&&mes.value))emCarregar();
   emCarregarPassadas();
-}
-function emRenderFornecedores(){
-  const df=document.getElementById('em-fornecedores');
-  if(df)df.innerHTML=[...new Set([...emLista,...emPassadas].map(e=>e.fornecedor).filter(Boolean))].map(m=>`<option value="${emEsc(m)}">`).join('');
 }
 // A data acompanha o dia de hoje, mesmo com a tela aberta desde ontem, até alguém escolher outra
 let emDataMexida=false;
@@ -8812,8 +8823,8 @@ function emAlternarMais(){
 // Com os campos fechados, a linha mostra o que já foi preenchido
 function emResumoMais(){
   const v=id=>(document.getElementById(id)?.value||'').trim(),t=document.getElementById('em-mais-txt');if(!t)return;
-  const p=[v('em-fornecedor'),v('em-nf')&&'NF '+v('em-nf'),emDataMexida&&v('em-data')&&v('em-data').split('-').reverse().join('/'),v('em-obs')].filter(Boolean);
-  t.textContent=p.length?p.join(' · '):'Fornecedor, nota, data e observação';
+  const p=[v('em-nf')&&'NF '+v('em-nf'),emDataMexida&&v('em-data')&&v('em-data').split('-').reverse().join('/'),v('em-obs')].filter(Boolean);
+  t.textContent=p.length?p.join(' · '):'Nota, data e observação';
 }
 // Aviso verde que fica na tela depois de lançar, até começar a próxima entrega
 function emMostrarFeito(salvos){
@@ -8864,8 +8875,8 @@ async function emLancar(){
   const btn=document.getElementById('em-btn');if(btn){btn.disabled=true;btn.textContent='Salvando...';}
   emDataHoje();
   const base={data:v('em-data')||hojeKey,hora:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),
-    fornecedor:v('em-fornecedor')||null,nf:v('em-nf')||null,obs:v('em-obs')||null,quem:(typeof sbNomeUsuario==='function'&&sbNomeUsuario())||perfilAtual||null,no_estoque:false};
-  const regs=itens.map(it=>{const val=emGestao()?emNum(it.valor):0;return {...base,material:it.material,qtd:emNum(it.qtd),unidade:it.unidade||'un',valor:val>0?val:null,foto:null,tem_foto:false};});
+    nf:v('em-nf')||null,obs:v('em-obs')||null,quem:(typeof sbNomeUsuario==='function'&&sbNomeUsuario())||perfilAtual||null,no_estoque:false};
+  const regs=itens.map(it=>{const val=emGestao()?emNum(it.valor):0;return {...base,fornecedor:it.fornecedor.trim()||null,material:it.material,qtd:emNum(it.qtd),unidade:it.unidade||'un',valor:val>0?val:null,foto:null,tem_foto:false};});
   if(emFoto){regs[0].foto=emFoto;regs[0].tem_foto=true;}
   try{
     const r=await sbPost('entradas_materiais',regs);
@@ -8878,7 +8889,7 @@ async function emLancar(){
         try{await emAplicarEstoque(sv,tam);somados++;}catch(err){console.warn('estoque',err);falhou++;}
       }
     }
-    emItens=[];emFoto=null;emMostrarFoto();['em-material','em-fornecedor','em-nf','em-obs'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+    emItens=[];emFoto=null;emMostrarFoto();['em-material','em-nf','em-obs'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
     emDataMexida=false;emPassadas=[...salvos.slice().reverse(),...emPassadas];emMostrarFeito(salvos);
     if(document.getElementById('em-mais').style.display!=='none')emAlternarMais();
     const n=salvos.length;
