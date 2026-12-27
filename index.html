@@ -672,7 +672,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/25-f</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/27-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -16309,6 +16309,13 @@ async function bbCancelar(nosso){
     }
   }catch(e){const msg=document.getElementById('bbd-msg');if(msg)msg.innerHTML='<div style="margin-top:14px;color:#7F1D1D;font-size:12px">Erro ao cancelar: '+escLoc(e.message||String(e))+'</div>';}
 }
+// Escolher a data e ver quanto vence nela. Só redesenha a lista, para não perder o que está sendo digitado no campo.
+function bbFiltrarData(iso){
+  if(iso&&!/^20\d\d-/.test(iso))return; // ano ainda sendo digitado
+  window._bbData=iso||'';
+  const inp=document.getElementById('bb-data');if(inp&&inp.value!==window._bbData)inp.value=window._bbData;
+  const el=document.getElementById('bb-avencer');if(el&&window._bbAvHtml)el.innerHTML=window._bbAvHtml();
+}
 function bbFiltrarCli(v){window._bbCli=v;bbAbrirLista(window._bbD,window._bbAviso,true);}
 async function bbCobrarEmail(nosso,btn){
   const f=bbAcharBoleto(nosso),x=f&&f.x;if(!x){toast('Boleto não encontrado na lista.');return;}
@@ -16325,7 +16332,7 @@ async function bbCobrarEmail(nosso,btn){
   finally{if(btn){btn.disabled=false;btn.textContent=txt;}}
 }
 function bbAbrirLista(d,aviso,mantem){
-  window._bbD=d;window._bbAviso=aviso;if(!mantem)window._bbCli='';const secF=window._bbSec||'';
+  window._bbD=d;window._bbAviso=aviso;if(!mantem){window._bbCli='';window._bbData='';}const secF=window._bbSec||'';
   let m=document.getElementById('modal-bb');
   if(!m){m=document.createElement('div');m.id='modal-bb';document.body.appendChild(m);}
   m.style.cssText='display:flex;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:12px';
@@ -16341,7 +16348,19 @@ function bbAbrirLista(d,aviso,mantem){
   const venc=fc?vencTodos.filter(x=>x.cliente===fc):vencTodos,av=fc?avTodos.filter(x=>x.cliente===fc):avTodos;
   const seletor='<select onchange="bbFiltrarCli(this.value)" style="width:100%;margin-top:10px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--white,#fff);color:var(--text)"><option value="">👥 Todos os clientes ('+nomes.length+')</option>'+nomes.map(n=>'<option value="'+escLoc(n)+'"'+(n===fc?' selected':'')+'>'+escLoc(n)+'</option>').join('')+'</select>';
   const sec=(tit,cor,arr,v)=>'<div style="margin-top:12px"><div style="font-size:13px;font-weight:700;color:'+cor+'">'+tit+' · '+arr.length+' boleto(s) · '+moeda(soma(arr))+'</div>'+(arr.length?arr.map(x=>linha(x,v)).join(''):'<div style="font-size:12px;color:var(--text3);padding:6px 0">Nenhum.</div>')+'</div>';
-  m.innerHTML='<div style="background:var(--white,#fff);border-radius:14px;padding:16px;max-width:640px;width:100%;max-height:90vh;overflow:auto"><div style="font-size:15px;font-weight:700">'+(secF==='v'?'🔴 Boletos vencidos':secF==='a'?'🟢 Boletos a vencer':'🔄 Boletos em aberto no BB')+'</div>'+(aviso?'<div style="font-size:12px;color:#067647;margin-top:4px">'+escLoc(aviso)+'</div>':'')+'<div style="font-size:12px;color:var(--text3);margin-top:2px">'+(fc?'Total em aberto deste cliente':'Total em aberto')+': <strong>'+moeda(secF==='v'?soma(venc):secF==='a'?soma(av):soma(venc)+soma(av))+'</strong></div>'+seletor+(secF!=='a'?sec('🔴 Vencidos','#b42318',venc,true):'')+(secF!=='v'?sec('🟢 A vencer','#067647',av,false):'')+'<div style="text-align:right;margin-top:12px"><button class="btn btn-outline" onclick="document.getElementById(\'modal-bb\').style.display=\'none\'">Fechar</button></div></div>';
+  const seletorData='<label style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--text)">📅 Quanto vai cair no dia <input type="date" id="bb-data" value="'+(window._bbData||'')+'" onchange="bbFiltrarData(this.value)" style="flex:1;min-width:150px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--white,#fff);color:var(--text)"></label>';
+  window._bbAvHtml=()=>{
+    const dt=window._bbData||'',porDia={};
+    av.forEach(x=>{const k=cobBrParaIso(x.vencimento);if(k)(porDia[k]=porDia[k]||[]).push(x);});
+    const br=k=>k.split('-').reverse().join('/');
+    const botao=(k,txt)=>'<button type="button" onclick="bbFiltrarData(\''+k+'\')" style="font-size:12px;border-radius:999px;padding:6px 11px;cursor:pointer;border:1px solid '+(k===dt?'#067647':'var(--border)')+';background:'+(k===dt?'#067647':'var(--white,#fff)')+';color:'+(k===dt?'#fff':'var(--text)')+'">'+txt+'</button>';
+    const dias=Object.keys(porDia).sort();
+    const botoes=dias.length?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+botao('','Todas as datas')+dias.map(k=>botao(k,br(k).slice(0,5)+' · <b>'+moeda(soma(porDia[k]))+'</b>')).join('')+'</div>':'';
+    if(!dt)return botoes+sec('🟢 A vencer','#067647',av,false);
+    const doDia=porDia[dt]||[];
+    return botoes+'<div style="margin-top:12px;background:#ECFDF3;border:1px solid #86EFAC;border-radius:10px;padding:12px 14px;color:#067647"><div style="font-size:12px">Previsto para '+br(dt)+(fc?' · '+escLoc(fc):'')+'</div><div style="font-size:24px;font-weight:800">'+moeda(soma(doDia))+'</div><div style="font-size:12px">'+(doDia.length?doDia.length+' boleto'+(doDia.length===1?'':'s')+' com vencimento neste dia':'Nenhum boleto a vencer nesta data')+'</div></div>'+doDia.map(x=>linha(x,false)).join('');
+  };
+  m.innerHTML='<div style="background:var(--white,#fff);border-radius:14px;padding:16px;max-width:640px;width:100%;max-height:90vh;overflow:auto"><div style="font-size:15px;font-weight:700">'+(secF==='v'?'🔴 Boletos vencidos':secF==='a'?'🟢 Boletos a vencer':'🔄 Boletos em aberto no BB')+'</div>'+(aviso?'<div style="font-size:12px;color:#067647;margin-top:4px">'+escLoc(aviso)+'</div>':'')+'<div style="font-size:12px;color:var(--text3);margin-top:2px">'+(fc?'Total em aberto deste cliente':'Total em aberto')+': <strong>'+moeda(secF==='v'?soma(venc):secF==='a'?soma(av):soma(venc)+soma(av))+'</strong></div>'+seletor+(secF!=='a'?sec('🔴 Vencidos','#b42318',venc,true):'')+(secF!=='v'?seletorData+'<div id="bb-avencer">'+window._bbAvHtml()+'</div>':'')+'<div style="text-align:right;margin-top:12px"><button class="btn btn-outline" onclick="document.getElementById(\'modal-bb\').style.display=\'none\'">Fechar</button></div></div>';
 }
 function concParseExtrato(txt){
   const out=[];
