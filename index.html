@@ -733,7 +733,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-y</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-z</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -987,6 +987,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
   </div>
 
   <!-- Alertas -->
+  <div id="dash-aviso-nota"></div>
   <div id="dash-alerta-cobranca"></div>
   <div id="dash-alertas"></div>
 
@@ -2050,6 +2051,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
         <div id="edit-cob-venc" style="font-size:12px;color:var(--text3)">Preencha os dias acima.</div>
         <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;text-transform:none;letter-spacing:0;font-weight:500;cursor:pointer"><input type="checkbox" id="edit-cob-periodo" style="width:16px;height:16px;accent-color:var(--orange)"> Cobrar só os pedidos do período de cada ciclo (ex.: dia 15 = pedidos do dia 1 ao 15; dia 30 = do dia 16 ao fim do mês)</label>
       </div>
+      <div class="form-group"><label>🔔 Avisar para gerar nota e boleto</label><select id="edit-cob-aviso" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"><option value="">— não avisar —</option><option value="vespera">Um dia antes da entrega (imprimir)</option><option value="dia">No dia da entrega (e-mail)</option></select><div style="font-size:11px;color:var(--text3);margin-top:4px">Avisa no Início e no seu WhatsApp a cada pedido deste cliente.</div></div>
       <div class="form-group"><label>Cliente vinculado (abre os pedidos)</label><select id="edit-cob-cli" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px"></select></div>
       <div class="form-group"><label>Observação</label><input type="text" id="edit-cob-obs" placeholder="Observação..." style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px"></div>
       <button class="btn btn-primary btn-full" onclick="salvarEdicaoCobranca()">Salvar</button>
@@ -5090,6 +5092,7 @@ function renderDash(){
   try{dashNotasFiscais();}catch(e){}
   try{renderAlertaBoletos();}catch(e){}
   try{renderAlertaCobranca();}catch(e){}
+  try{renderAvisoNota();}catch(e){}
   try{dashCarregarAntigos();}catch(e){}
   try{dashReceberInit();}catch(e){}
   try{dashAtualizarRotulos();}catch(e){}
@@ -10744,6 +10747,7 @@ async function bolBaixarNumero(a){
 async function cobCarregarCobrados(forcar){
   if(!forcar&&Date.now()-cobradosTs<60000)return;
   cobradosTs=Date.now();
+  if(forcar)try{renderAvisoNota(true);}catch(e){}
   try{
     const env=await sbGetAll('cobranca_envios','?order=created_at.asc,id&select=id,pedidos_ids,nfe_numero,boleto_nosso_numero,status,created_at,enviado_em,pago_em,erro');
     if(!env)return; // sem resposta: mantém as etiquetas que já estão na tela
@@ -12363,6 +12367,8 @@ const FUNCOES_SO_ADMIN=[
   'avTrocar',
   // aviso de cliente que parou de pedir
   'parouDispensar',
+  // aviso de gerar nota e boleto conforme a entrega
+  'avisoNotaFeito',
   // dia e hora da mensagem da Kélita
   'msgSucoEditar','msgSucoDia','msgSucoSalvar','msgSucoLigar','msgSucoRemover',
   // notas mensais da higienização de caixas
@@ -12377,7 +12383,7 @@ function podeAlterar(){return perfilAtual!=='gerente';}
   st.textContent=FUNCOES_SO_ADMIN.map(n=>'body.so-consulta [onclick*="'+n+'("]').join(',')+'{display:none!important}'
     +'body.so-consulta .custo-card input,body.so-consulta .fm-card input,body.so-consulta .fm-card select{pointer-events:none;background:var(--bg2)}'
     +'body.so-consulta [onchange*="toggleBoleto("],body.so-consulta [onchange*="toggleParcelaCC("]{pointer-events:none;opacity:.5}'
-    +'body.so-consulta #lar-btn-pago,body.so-consulta #dash-alerta-cobranca{display:none!important}';
+    +'body.so-consulta #lar-btn-pago,body.so-consulta #dash-alerta-cobranca,body.so-consulta #dash-aviso-nota{display:none!important}';
   document.head.appendChild(st);
 })();
 
@@ -13917,6 +13923,109 @@ async function renderAlertaCobranca(){
       return '<div onclick="setTab(\'cobrancas\')" style="cursor:pointer;background:'+bg+';border:1px solid '+border+';border-radius:var(--radius);padding:10px 14px;margin-bottom:6px;font-size:13px;color:'+cor+'">'+msg+'</div>';
     }).join('');
   }catch(e){console.warn('[alerta cobranca]',e);}
+}
+
+// ── Início: gerar nota e boleto conforme a entrega (um dia antes, para imprimir, ou no dia, por e-mail) ──
+// app_kv aviso_nota_regras: {clienteId:'vespera'|'dia'}; aviso_nota_feitos: {pedidoId:data}, marcados em "Já fiz".
+// O WhatsApp sai da função aviso-nota-entrega (Supabase), com a mesma conta (logica.ts): mudou aqui, mude lá.
+const AVN_REGRAS='aviso_nota_regras',AVN_FEITOS='aviso_nota_feitos',AVN_ATRASO=7; // depois da entrega, fica até 7 dias no Início
+let avnTs=0,avnSeq=0;
+const avnSoma=(iso,n)=>new Date(Date.parse(iso+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
+async function avnLer(chave){
+  const r=await sbGet('app_kv','?chave=eq.'+chave+'&select=valor');
+  if(!r)throw new Error('sem resposta do banco');
+  const v=r[0]&&r[0].valor;
+  return v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+}
+function avisoNotaCalcular(peds,envios,regras,feitos,hoje){
+  const nota=new Set(),boleto=new Set();
+  envios.forEach(e=>{
+    if(e.status==='whatsapp')return;
+    (e.pedidos_ids||[]).forEach(i=>{
+      const k=String(i);
+      if(e.status==='manual'){nota.add(k);boleto.add(k);return;}
+      if(e.nfe_numero)nota.add(k);
+      if(e.boleto_nosso_numero&&e.status!=='cancelado')boleto.add(k);
+    });
+  });
+  const r=[];
+  peds.forEach(p=>{
+    const quando=regras[String(p.cliente_id)],id=String(p.id);
+    if((quando!=='vespera'&&quando!=='dia')||feitos[id])return;
+    if(p.troca||p.parceria||p.brinde||p.propaganda||p.perda||!(Number(p.total)>0))return;
+    if(p.data>(quando==='vespera'?avnSoma(hoje,1):hoje))return;
+    const fn=!nota.has(id),fb=!boleto.has(id)&&!p.pago; // já pago não precisa de boleto
+    if(!fn&&!fb)return;
+    r.push({id,cliente:String(p.cliente_id),data:p.data,total:Number(p.total),quando,falta:fn&&fb?'nota e boleto':fn?'nota':'boleto'});
+  });
+  return r.sort((a,b)=>a.data.localeCompare(b.data)||a.id.localeCompare(b.id));
+}
+async function renderAvisoNota(forcar){
+  const el=document.getElementById('dash-aviso-nota');if(!el||document.body.classList.contains('so-consulta'))return;
+  if(!forcar&&Date.now()-avnTs<60000)return;
+  avnTs=Date.now();const seq=++avnSeq;
+  try{
+    const hoje=parouHoje();
+    const regras=await avnLer(AVN_REGRAS),ids=Object.keys(regras).filter(i=>/^\d+$/.test(i));
+    let lista=[];
+    if(ids.length){
+      const [peds,envios,feitos]=await Promise.all([
+        sbGet('pedidos','?cliente_id=in.('+ids.join(',')+')&data=gte.'+avnSoma(hoje,-AVN_ATRASO)+'&data=lte.'+avnSoma(hoje,1)+'&select=id,cliente_id,data,total,pago,troca,parceria,brinde,propaganda,perda'),
+        sbGetAll('cobranca_envios','?created_at=gte.'+avnSoma(hoje,-30)+'&select=pedidos_ids,nfe_numero,boleto_nosso_numero,status&order=created_at.asc,id'),
+        avnLer(AVN_FEITOS)]);
+      if(!peds||!envios)return; // sem resposta: mantém o que já está na tela
+      lista=avisoNotaCalcular(peds,envios,regras,feitos,hoje);
+    }
+    if(seq!==avnSeq)return; // já saiu uma busca mais nova
+    if(!lista.length){el.innerHTML='';return;}
+    const sem=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+    el.innerHTML='<div style="background:#FFF7ED;border:1px solid #FDBA74;border-radius:12px;padding:12px 14px;margin-bottom:10px">'
+      +'<div style="font-size:14px;font-weight:700;color:#9A3412;margin-bottom:4px">🧾 Gerar nota e boleto</div>'
+      +lista.map(x=>{
+        const cob=(cobrancas||[]).find(c=>String(c.clienteId)===x.cliente),cli=clientes.find(c=>String(c.id)===x.cliente)||{};
+        const dia=sem[new Date(x.data+'T12:00:00Z').getUTCDay()]+', '+x.data.slice(8)+'/'+x.data.slice(5,7);
+        const ent=x.data>hoje?'Entrega <b>amanhã</b> ('+dia+')':x.data===hoje?'<b style="color:var(--red)">Entrega HOJE</b> ('+dia+')':'<b style="color:var(--red)">Entrega já passou</b> ('+dia+')';
+        return '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:8px 0;border-top:1px solid #FED7AA">'
+          +'<div style="flex:1 1 220px;min-width:0"><b>'+escLoc((cob&&cob.nome)||cli.apelido||cli.nome||'Cliente')+'</b>'
+          +'<div style="font-size:12px;margin-top:2px">'+ent+' · '+moeda(x.total)+' · Falta: <b>'+x.falta+'</b></div>'
+          +'<div style="font-size:12px;color:var(--text3)">'+(x.quando==='vespera'?'🖨️ Imprimir e deixar na loja para o entregador levar':'📧 Enviar por e-mail')+'</div></div>'
+          +'<div style="display:flex;gap:6px;flex-shrink:0"><a class="btn btn-outline" style="font-size:12px;padding:6px 10px;text-decoration:none" href="'+location.pathname+'?cliente='+encodeURIComponent(x.cliente)+'" target="_blank" rel="noopener">Abrir cliente</a>'
+          +'<button class="btn btn-outline" style="font-size:12px;padding:6px 10px" title="Tirar este aviso (nota e boleto feitos por fora)" onclick="avisoNotaFeito(\''+x.id+'\',\''+x.data+'\')">Já fiz</button></div></div>';
+      }).join('')+'</div>';
+  }catch(e){console.warn('[aviso nota]',e);}
+}
+async function avisoNotaFeito(id,data){
+  if(!confirm('Tirar este aviso? Use quando a nota e o boleto já foram feitos por fora do sistema.'))return;
+  try{
+    const v=await avnLer(AVN_FEITOS),corte=avnSoma(parouHoje(),-30); // lê de novo para não apagar o de outro aparelho
+    Object.keys(v).forEach(k=>{if(v[k]<corte)delete v[k];});
+    v[id]=data;
+    await sbUps('app_kv',[{chave:AVN_FEITOS,valor:v,atualizado_em:new Date().toISOString()}]);
+    renderAvisoNota(true);
+  }catch(e){toast('Não consegui salvar. Tente de novo.');}
+}
+// Campo "Avisar para gerar nota e boleto" do Editar estabelecimento
+let avnCampo=null; // {cliente, antes}: null enquanto não carregou, para não gravar por cima
+async function avisoNotaAbrirCampo(c){
+  const sel=document.getElementById('edit-cob-aviso');avnCampo=null;sel.value='';sel.disabled=true;
+  const cli=cobAcharCliente(c.nome,c.clienteId),chave=cli?String(cli.id):'';
+  try{
+    const v=await avnLer(AVN_REGRAS);
+    if(document.getElementById('edit-cob-id').value!==String(c.id))return; // já abriu outro
+    sel.value=v[chave]||'';avnCampo={cliente:chave,antes:sel.value};sel.disabled=false;
+  }catch(e){console.warn('[aviso nota]',e);}
+}
+async function avisoNotaSalvarCampo(clienteId){
+  const st=avnCampo,novo=document.getElementById('edit-cob-aviso').value,cli=String(clienteId||'');avnCampo=null;
+  if(!st||(novo===st.antes&&cli===st.cliente)||(!novo&&!st.antes))return;
+  if(novo&&!cli){toast('Vincule o cliente para o aviso de nota e boleto funcionar.');return;}
+  try{
+    const v=await avnLer(AVN_REGRAS);
+    if(st.cliente)delete v[st.cliente];
+    if(novo)v[cli]=novo;
+    await sbUps('app_kv',[{chave:AVN_REGRAS,valor:v,atualizado_em:new Date().toISOString()}]);
+    renderAvisoNota(true);
+  }catch(e){toast('Não consegui salvar o aviso de nota e boleto. Tente de novo.');}
 }
 
 // ── Aviso no topo da aba Clientes: cliente que comprava com frequência e parou de pedir ──
@@ -19279,6 +19388,7 @@ function editarClienteCobranca(id){
   document.getElementById('edit-cob-periodo').checked=!!c.periodoCiclo;
   document.getElementById('edit-cob-prazo').value=c.prazoDias||'';
   document.getElementById('edit-cob-grupo').value=c.grupo||'';
+  avisoNotaAbrirCampo(c);
   document.getElementById('edit-cob-semana').value=cobDiaSemana(c)==null?'':String(cobDiaSemana(c));
   renderEditCobVenc();
   document.getElementById('modal-editar-cob').style.display='flex';
@@ -19301,6 +19411,7 @@ function salvarEdicaoCobranca(){
   c.grupo=document.getElementById('edit-cob-grupo').value.trim().slice(0,60);
   {const ws=document.getElementById('edit-cob-semana').value;c.diaSemana=ws===''?null:Number(ws);}
   c.clienteId=document.getElementById('edit-cob-cli').value||null;
+  avisoNotaSalvarCampo(c.clienteId);
   salvarCobrancasExtra();
   sbUps('cobrancas',[{id:c.id,nome:c.nome,email:c.email,ativo:true,cliente_id:c.clienteId}]).catch(()=>{});
   document.getElementById('modal-editar-cob').style.display='none';
