@@ -569,6 +569,18 @@ label{color:var(--text3);font-weight:800}
 .odo-linha:last-child{border-bottom:0}
 .odo-linha small{display:block;color:var(--text3);font-size:12px}
 .odo-linha b{white-space:nowrap}
+#ponto-botoes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#ponto-botoes .btn{height:56px;font-size:15px}
+#ponto-feito{background:var(--green-bg);border:1px solid var(--green-b);color:var(--green);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.5}
+.ponto-sub{font-size:12px;font-weight:700;color:var(--text2);margin:14px 0 2px}
+#modal-ponto{font-size:13px}
+#modal-ponto details{margin-top:10px;border-top:1px solid var(--border);padding-top:10px}
+#modal-ponto summary{cursor:pointer;font-weight:700;color:var(--verde)}
+#modal-ponto details input,.ponto-form input,.ponto-form select{width:100%;box-sizing:border-box;height:44px;font-size:16px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 10px;margin-bottom:8px;background:var(--white);color:var(--text)}
+.ponto-acoes,.ponto-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ponto-form input,.ponto-form select{flex:1 1 220px;width:auto;margin:0}
+.ponto-tab .ponto-ob{white-space:normal;text-align:left;min-width:160px}
+.ponto-aviso{font-size:12px;color:var(--text3);line-height:1.5}
 .fbtn{border-radius:999px;height:32px;padding:0 14px;font-weight:800;font-size:12px;background:#fff;border:1.5px solid var(--border2);color:var(--verde)}
 .fbtn:hover{border-color:var(--verde);background:#fff;color:var(--verde)}
 .fbtn.active{background:var(--verde);border-color:var(--verde);color:var(--creme)}
@@ -672,7 +684,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/27-b</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -685,6 +697,10 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
     <button class="sidebar-item" onclick="setTab('pedido')">
       <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
       <span>Novo Pedido</span>
+    </button>
+    <button class="sidebar-item ponto-abrir" onclick="pontoAbrir()" style="display:none">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span>Bater Ponto</span>
     </button>
     <button class="sidebar-item" id="tab-dia" onclick="setTab('dia')">
       <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
@@ -1509,6 +1525,39 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
   </div>
 </div>
 
+<!-- PONTO: janela do funcionário (botão Bater Ponto no menu) -->
+<div class="modal-bg" id="modal-ponto">
+  <div class="modal-box" style="max-width:480px">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🕐 Ponto <span id="ponto-nome" style="font-size:14px;font-weight:600;color:var(--text3)"></span></div>
+    <div id="ponto-feito" role="status" style="display:none"></div>
+    <div id="ponto-botoes"></div>
+    <div class="ponto-sub">Hoje</div>
+    <div id="ponto-hoje"></div>
+    <details><summary>Meu mês</summary><div id="ponto-mes-lista"></div></details>
+    <details><summary>Esqueci de bater ou errei</summary>
+      <p>A marcação não muda. Escreva o que aconteceu e o horário certo.</p>
+      <input type="date" id="ponto-obs-data" aria-label="Dia">
+      <input type="text" id="ponto-obs-texto" maxlength="300" placeholder="Ex.: esqueci a saída, saí às 17:05" aria-label="O que aconteceu">
+      <button type="button" class="btn btn-outline btn-full" onclick="pontoAnotarMeu()">Salvar observação</button>
+    </details>
+    <button type="button" class="btn btn-outline btn-full" onclick="fecharModal('ponto')" style="margin-top:14px">Fechar</button>
+  </div>
+</div>
+
+<!-- PONTO (só administrador; abre pelo botão da aba Colaboradores) -->
+<main class="page" id="page-ponto">
+  <div class="km-topo">
+    <button type="button" class="fbtn" onclick="setTab('colaboradores')">← Voltar para Colaboradores</button>
+    <span class="km-mes">
+      <button type="button" class="fbtn" onclick="pontoMudarMes(-1)" aria-label="Mês anterior">‹</button>
+      <input type="month" id="ponto-mes" onchange="pontoEscolherMes(this.value)" aria-label="Mês">
+      <button type="button" class="fbtn" onclick="pontoMudarMes(1)" aria-label="Próximo mês">›</button>
+    </span>
+  </div>
+  <div id="ponto-corpo"></div>
+</main>
+
 <!-- QUILOMETRAGEM (só administrador; abre pelo botão da aba Rota) -->
 <main class="page" id="page-quilometragem">
   <div class="km-topo">
@@ -2114,6 +2163,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 
 <!-- COLABORADORES -->
 <main class="page" id="page-colaboradores">
+  <button type="button" class="btn btn-primary" onclick="setTab('ponto')" style="margin-bottom:12px">🕐 Ponto dos funcionários</button>
   <!-- Adicionar Diarista -->
   <div class="card" style="margin-bottom:12px">
     <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px">👤 Adicionar Diarista</div>
@@ -3987,7 +4037,7 @@ async function sincronizar(){
 function mapPedido(p){return{id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,tel:p.tel||'',hora:p.hora,obs:p.obs,itens:p.itens||[],itensTroca:p.itens_troca||[],total:p.total,precos:p.precos||{},entregue:p.entregue||false,horaEntrega:p.hora_entrega,data:p.data,pago:p.pago||false,pagoAuto:!!p.pago_auto,foto:p.foto||null,numeroPedido:p.numero_pedido||null,troca:p.troca||false,parceria:p.parceria||false,brinde:p.brinde||false,propaganda:p.propaganda||false,perda:p.perda||false,localEntrega:p.local_entrega||''};}
 
 // ── TABS ───────────────────────────────────────────────────────────────────
-const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','quilometragem':'Quilometragem','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','mensagens':'Mensagens','nfse':'Nota Caixas','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
+const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','quilometragem':'Quilometragem','ponto':'Ponto dos funcionários','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','mensagens':'Mensagens','nfse':'Nota Caixas','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
 
 function setTab(t){
   if(perfilAtual==='entregador')t='rota';
@@ -3997,7 +4047,7 @@ function setTab(t){
   document.querySelectorAll('.sidebar-item').forEach(b=>b.classList.remove('active'));
   document.querySelectorAll('.mobile-tab').forEach(b=>b.classList.remove('active'));
   const pg=document.getElementById('page-'+t);if(pg)pg.classList.add('active');
-  const tMenu=t==='quilometragem'?'rota':t; // a página de quilometragem fica dentro da Rota
+  const tMenu={quilometragem:'rota',ponto:'colaboradores'}[t]||t; // páginas que ficam dentro de outra aba
   document.querySelectorAll('.sidebar-item').forEach(b=>{
     if((b.getAttribute('onclick')||'').includes("'"+tMenu+"'"))b.classList.add('active');
   });
@@ -4015,6 +4065,8 @@ function setTab(t){
   if(t==='dia')      {renderDia();fecharModal('edit');}
   if(t==='rota')     {odoDiaFixo='';renderRota();}
   if(t==='quilometragem')kmAbrir();
+  if(t==='ponto')pontoPagina();
+  if(t==='rota'||t==='entradas')pontoBotao();
   if(t==='entradas') renderEntradas();
   if(t==='resumo')   {renderResumo();atualizarMeta();}
   if(t==='producao') {renderProducao();try{renderBlingConfigTabela();}catch(e){}}
@@ -7102,6 +7154,171 @@ async function odoSalvar(c){
     toast(/odometro_chegada_maior/.test(m)?'A chegada não pode ser menor que a saída.':/row-level security/.test(m)?'Esse dia só o administrador pode mudar.':'Não salvou. Confira a internet e toque de novo.');
     odoCarregar();
   }finally{odoSalvando=false;odoPintar();}
+}
+
+// ── PONTO DOS FUNCIONÁRIOS ─────────────────────────────────────────────────
+// banco/ponto.sql. A hora é a do servidor e nenhuma marcação muda depois de gravada. É registro auxiliar:
+// o oficial é a folha anotada à mão (Portaria MTP 671/2021, arts. 75 e 93).
+const PONTO_TIPOS={entrada:'Entrada',saida_intervalo:'Saída p/ intervalo',volta_intervalo:'Volta do intervalo',saida:'Saída'};
+const PONTO_LOGINS={entregador:'Entregador',estoquista:'Recebimento',gerente:'Gerente'};
+let pontoFuncs=[],pontoMarcas=[],pontoObs=[],pontoMes='',pontoBatendo=false,pontoErro=false,pontoProblema=null,pontoFeito='',pontoEditando=null;
+const pontoFuso={timeZone:'America/Sao_Paulo'};
+const pontoDia=q=>new Date(q).toLocaleDateString('en-CA',pontoFuso);
+const pontoHora=(q,seg)=>new Date(q).toLocaleTimeString('pt-BR',{...pontoFuso,hour:'2-digit',minute:'2-digit',...(seg?{second:'2-digit'}:{})});
+const pontoHoje=()=>pontoDia(Date.now());
+const pontoHm=min=>Math.floor(min/60)+'h'+String(min%60).padStart(2,'0');
+const pontoUltimoDia=m=>new Date(Number(m.slice(0,4)),Number(m.slice(5)),0).getDate();
+const pontoMesNome=m=>new Date(m+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+const pontoDoDia=(f,dia)=>pontoMarcas.filter(m=>m.funcionario_id===f&&pontoDia(m.quando)===dia);
+// Minutos trabalhados no dia; null quando falta alguma marcação ou a ordem não fecha
+function pontoMinutos(l){
+  if(!l.length||l.length%2)return null;
+  let t=0;
+  for(let i=0;i<l.length;i+=2){
+    if(!['entrada','volta_intervalo'].includes(l[i].tipo)||!['saida_intervalo','saida'].includes(l[i+1].tipo))return null;
+    t+=Math.floor(new Date(l[i+1].quando)/60000)-Math.floor(new Date(l[i].quando)/60000);
+  }
+  return l[0].tipo==='entrada'&&l[l.length-1].tipo==='saida'?t:null;
+}
+// Botão no menu do funcionário: só aparece se o login dele estiver ligado a um funcionário
+async function pontoBotao(){
+  if(perfilAtual==='admin'||!sbSessao){pontoFuncs=[];document.querySelectorAll('.ponto-abrir').forEach(b=>b.style.display='none');return;}
+  try{pontoFuncs=await sbGet('ponto_funcionarios','?select=*&ativo=eq.true')||[];}catch(e){return;}
+  document.querySelectorAll('.ponto-abrir').forEach(b=>b.style.display=pontoFuncs.length?'':'none');
+}
+async function pontoCarregar(mes){
+  const ult=pontoUltimoDia(mes);
+  try{
+    const q=[sbGet('ponto_funcionarios','?select=*&order=nome'),
+      sbGetAll('ponto_marcacoes','?select=*&order=id&quando=gte.'+mes+'-01T00:00:00-03:00&quando=lte.'+mes+'-'+ult+'T23:59:59-03:00'),
+      sbGetAll('ponto_observacoes','?select=*&order=id&data=gte.'+mes+'-01&data=lte.'+mes+'-'+ult)];
+    if(perfilAtual==='admin')q.push(sb('POST','rpc/ponto_conferir',{}));
+    const [f,m,o,p]=await Promise.all(q);
+    pontoFuncs=f||[];pontoMarcas=m||[];pontoObs=o||[];pontoProblema=p||null;pontoErro=false;
+  }catch(e){pontoErro=true;}
+}
+async function pontoAbrir(){
+  pontoFeito='';
+  document.getElementById('modal-ponto').classList.add('open');
+  pontoPintar();
+  await pontoCarregar(pontoHoje().slice(0,7));
+  pontoPintar();
+}
+function pontoProximo(l){
+  const u=l.length?l[l.length-1].tipo:'';
+  return {'':'entrada',entrada:'saida_intervalo',saida_intervalo:'volta_intervalo',volta_intervalo:'saida',saida:'entrada'}[u];
+}
+function pontoPintar(){
+  const f=pontoFuncs.find(x=>x.ativo&&x.papel===perfilAtual),hj=pontoHoje(),l=f?pontoDoDia(f.id,hj):[];
+  document.getElementById('ponto-nome').textContent=f?f.nome:'';
+  const prox=pontoProximo(l);
+  document.getElementById('ponto-botoes').innerHTML=Object.keys(PONTO_TIPOS).map(t=>
+    '<button type="button" class="btn '+(t===prox?'btn-primary':'btn-outline')+'" '+(pontoBatendo||!f?'disabled ':'')+'onclick="pontoBater(\''+t+'\')">'+PONTO_TIPOS[t]+'</button>').join('');
+  const fe=document.getElementById('ponto-feito');fe.innerHTML=pontoFeito;fe.style.display=pontoFeito?'':'none';
+  document.getElementById('ponto-hoje').innerHTML=pontoErro?'Não consegui buscar suas marcações agora. Confira a internet.'
+    :l.length?l.map(m=>'<div class="odo-linha"><span>'+PONTO_TIPOS[m.tipo]+'</span><b>'+pontoHora(m.quando)+'</b></div>').join(''):'Nenhuma marcação hoje.';
+  const dias=f?[...new Set([...pontoMarcas.map(m=>pontoDia(m.quando)),...pontoObs.map(o=>o.data)])].sort().reverse():[];
+  document.getElementById('ponto-mes-lista').innerHTML=dias.map(d=>{
+    const ms=pontoDoDia(f.id,d),t=pontoMinutos(ms),ob=pontoObs.filter(o=>o.data===d);
+    return '<div class="odo-linha"><span>'+odoData(d)+' · '+(ms.map(m=>pontoHora(m.quando)).join(' · ')||'sem marcação')+ob.map(o=>'<small>'+emEsc(o.autor)+': '+emEsc(o.texto)+'</small>').join('')+'</span><b>'+(t===null?'':pontoHm(t))+'</b></div>';
+  }).join('')||'Nada neste mês ainda.';
+  const inp=document.getElementById('ponto-obs-data');inp.max=hj;if(!inp.value)inp.value=hj;
+}
+async function pontoBater(tipo){
+  if(pontoBatendo)return;
+  pontoBatendo=true;pontoFeito='';pontoPintar();
+  try{
+    const r=await sb('POST','rpc/ponto_bater',{p_tipo:tipo});
+    if(!pontoMarcas.some(m=>m.id===r.id))pontoMarcas.push(r);
+    pontoErro=false;
+    pontoFeito='<b>✓ '+PONTO_TIPOS[r.tipo]+' às '+pontoHora(r.quando,true)+'</b><br>'+odoData(pontoDia(r.quando))+' · Marcação nº '+r.id+' · Código '+r.hash.slice(0,12)+'<br>Anote esse horário na sua folha.';
+  }catch(e){
+    toast(/ponto liberado/.test(String(e&&e.message))?'Este login não tem ponto liberado. Fale com o Xavier.':'NÃO registrou. Confira a internet e toque de novo.');
+  }finally{pontoBatendo=false;pontoPintar();}
+}
+async function pontoAnotar(func,data,texto){
+  texto=(texto||'').trim();
+  if(!data||texto.length<2){toast('Escolha o dia e escreva o que aconteceu.');return false;}
+  try{await sb('POST','rpc/ponto_anotar',{p_funcionario:func,p_data:data,p_texto:texto});}
+  catch(e){toast('Não salvou. Confira a internet e tente de novo.');return false;}
+  toast('Observação salva.');return true;
+}
+async function pontoAnotarMeu(){
+  const f=pontoFuncs.find(x=>x.ativo&&x.papel===perfilAtual),t=document.getElementById('ponto-obs-texto');
+  if(!f||!await pontoAnotar(f.id,document.getElementById('ponto-obs-data').value,t.value))return;
+  t.value='';await pontoCarregar(pontoHoje().slice(0,7));pontoPintar();
+}
+// Página do administrador
+async function pontoPagina(){if(!pontoMes)pontoMes=pontoHoje().slice(0,7);pontoPintarPagina();await pontoCarregar(pontoMes);pontoPintarPagina();}
+function pontoEscolherMes(m){pontoMes=/^\d{4}-\d{2}$/.test(m||'')?m:pontoHoje().slice(0,7);pontoPagina();}
+function pontoMudarMes(n){const d=new Date(pontoMes+'-15T12:00:00');d.setMonth(d.getMonth()+n);pontoEscolherMes(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));}
+function pontoLinhas(f){
+  const dias=[...new Set([...pontoMarcas.filter(m=>m.funcionario_id===f.id).map(m=>pontoDia(m.quando)),...pontoObs.filter(o=>o.funcionario_id===f.id).map(o=>o.data)])].sort();
+  return dias.map(d=>{const l=pontoDoDia(f.id,d);return {d,l,min:pontoMinutos(l),obs:pontoObs.filter(o=>o.funcionario_id===f.id&&o.data===d)};});
+}
+function pontoTabela(f,acao){
+  const ls=pontoLinhas(f);
+  const cel=(l,t)=>l.filter(m=>m.tipo===t).map(m=>pontoHora(m.quando)).join('<br>')||'—';
+  return '<table class="km-tab ponto-tab"><thead><tr><th>Dia</th>'+Object.values(PONTO_TIPOS).map(t=>'<th>'+t+'</th>').join('')+'<th>Horas</th><th>Observação</th></tr></thead><tbody>'
+    +ls.map(x=>'<tr'+(acao?' onclick="pontoAnotarAdmin('+f.id+',\''+x.d+'\')"':'')+'><td>'+odoData(x.d)+'<small>'+kmDiaSem(x.d)+'</small></td>'+Object.keys(PONTO_TIPOS).map(t=>'<td>'+cel(x.l,t)+'</td>').join('')
+      +'<td>'+(x.min===null?(x.d===pontoHoje()?'—':'<span class="km-falta">Incompleto</span>'):'<b>'+pontoHm(x.min)+'</b>')+'</td><td class="ponto-ob">'+x.obs.map(o=>emEsc(o.autor)+': '+emEsc(o.texto)).join('<br>')+'</td></tr>').join('')
+    +'</tbody></table><p><b>Total dos dias completos: '+pontoHm(ls.reduce((s,x)=>s+(x.min||0),0))+'</b></p>';
+}
+function pontoPintarPagina(){
+  const el=document.getElementById('ponto-corpo');
+  document.getElementById('ponto-mes').value=pontoMes;
+  if(pontoErro){el.innerHTML='<div class="empty"><p>Não consegui buscar o ponto agora. Confira a internet.</p></div>';return;}
+  let h=pontoProblema?'<div class="card km-quadro"><span style="color:var(--red);font-weight:700">⚠️ A marcação nº '+Number(pontoProblema)+' não confere com o código gravado. Alguém mexeu direto no banco.</span></div>':'';
+  h+=pontoFuncs.filter(f=>f.ativo||pontoLinhas(f).length).map(f=>'<div class="card km-quadro"><h3>'+emEsc(f.nome)+'</h3><p>Login '+PONTO_LOGINS[f.papel]+(f.horario?' · '+emEsc(f.horario):'')+(f.ativo?'':' · desligado')+'</p>'
+    +(pontoLinhas(f).length?'<div class="km-rola">'+pontoTabela(f,true)+'</div>':'<p>Nenhuma marcação neste mês.</p>')
+    +'<div class="ponto-acoes"><button type="button" class="btn btn-primary" onclick="pontoImprimir('+f.id+',true)">Folha para anotar à mão</button>'
+    +'<button type="button" class="btn btn-outline" onclick="pontoImprimir('+f.id+',false)">Relatório do sistema</button>'
+    +'<button type="button" class="btn btn-outline" onclick="pontoAnotarAdmin('+f.id+',\'\')">Observação</button>'
+    +'<button type="button" class="btn btn-outline" onclick="pontoEditar('+f.id+')">Editar</button></div></div>').join('');
+  const e=pontoFuncs.find(f=>f.id===pontoEditando);
+  h+='<div class="card km-quadro"><h3>'+(e?'Editar '+emEsc(e.nome):'Adicionar funcionário')+'</h3><p>Cada funcionário usa um login só dele. Não divida o código com outra pessoa.</p><div class="ponto-form">'
+    +'<input type="text" id="ponto-f-nome" maxlength="80" placeholder="Nome completo" aria-label="Nome completo" value="'+emEsc(e?e.nome:'')+'">'
+    +'<select id="ponto-f-papel" aria-label="Login que ele usa">'+Object.keys(PONTO_LOGINS).map(p=>'<option value="'+p+'"'+(e&&e.papel===p?' selected':'')+'>Login '+PONTO_LOGINS[p]+'</option>').join('')+'</select>'
+    +'<input type="text" id="ponto-f-horario" maxlength="120" placeholder="Horário do contrato (ex.: seg a sex, 8h às 17h)" aria-label="Horário do contrato" value="'+emEsc(e?e.horario:'')+'">'
+    +'<button type="button" class="btn btn-primary" onclick="pontoSalvarFunc()">Salvar</button>'
+    +(e?'<button type="button" class="btn btn-outline" onclick="pontoSalvarFunc('+!e.ativo+')">'+(e.ativo?'Desligar do ponto':'Religar')+'</button><button type="button" class="btn btn-outline" onclick="pontoEditar(null)">Cancelar</button>':'')+'</div></div>'
+    +'<p class="ponto-aviso">Este registro é auxiliar: ajuda a confirmar os horários, mas não é o ponto eletrônico oficial da Portaria 671. O documento oficial é a folha que cada funcionário anota à mão e assina. Guarde as folhas.</p>';
+  el.innerHTML=h;
+}
+function pontoEditar(id){pontoEditando=id;pontoPintarPagina();if(id)document.getElementById('ponto-f-nome').focus();}
+async function pontoSalvarFunc(ativo){
+  const nome=document.getElementById('ponto-f-nome').value.trim();
+  if(nome.length<2){toast('Escreva o nome do funcionário.');return;}
+  const b={nome,papel:document.getElementById('ponto-f-papel').value,horario:document.getElementById('ponto-f-horario').value.trim()};
+  if(typeof ativo==='boolean')b.ativo=ativo;
+  try{
+    if(pontoEditando)await sbPatch('ponto_funcionarios','?id=eq.'+pontoEditando,b);else await sbPost('ponto_funcionarios',b);
+    pontoEditando=null;toast('Salvo.');pontoPagina();
+  }catch(e){toast(/ponto_um_por_login/.test(String(e&&e.message))?'Esse login já é de outro funcionário.':'Não salvou. Confira a internet e tente de novo.');}
+}
+async function pontoAnotarAdmin(id,dia){
+  if(!dia){
+    const d=(prompt('Dia (exemplo: '+odoData(pontoHoje())+'):',odoData(pontoHoje()))||'').match(/^(\d{1,2})\/(\d{1,2})$/);
+    if(!d)return;
+    dia=pontoMes.slice(0,4)+'-'+d[2].padStart(2,'0')+'-'+d[1].padStart(2,'0');
+    if(!dia.startsWith(pontoMes)){toast('Escolha um dia do mês que está na tela.');return;}
+  }
+  const t=prompt('Observação de '+odoData(dia)+' (esqueceu de bater, falta, atestado). Depois de salva não dá para apagar:');
+  if(t&&await pontoAnotar(id,dia,t))pontoPagina();
+}
+function pontoImprimir(id,manual){
+  const f=pontoFuncs.find(x=>x.id===id),w=window.open('','_blank');if(!f)return;
+  if(!w){toast('O navegador bloqueou a janela. Libere os pop-ups.');return;}
+  const nome=pontoMesNome(pontoMes),cx=(t,v,c)=>'<span'+(c?' class="'+c+'"':'')+'>'+t+'<b>'+emEsc(v||'')+'</b></span>';
+  let corpo='';
+  if(manual){
+    for(let d=1;d<=pontoUltimoDia(pontoMes);d++){const k=pontoMes+'-'+String(d).padStart(2,'0'),s=kmDiaSem(k);corpo+='<tr'+(s==='dom'?' class="dom"':'')+'><td>'+String(d).padStart(2,'0')+'</td><td>'+s+'</td>'+'<td></td>'.repeat(7)+'</tr>';}
+    corpo='<table class="man"><thead><tr><th>Dia</th><th>Sem.</th><th>Entrada</th><th>Saída<br>intervalo</th><th>Volta<br>intervalo</th><th>Saída</th><th>Horas<br>extras</th><th class="ob">Observação (falta, atestado, correção)</th><th>Rubrica do<br>funcionário</th></tr></thead><tbody>'+corpo+'</tbody></table>'
+      +'<p><b>Como preencher:</b> o próprio funcionário anota à mão, na hora, o horário real com os minutos (ex.: 07:56). Não arredonde e não repita o horário do contrato. Se errar, passe um risco simples, deixe o valor antigo legível e explique em Observação.</p><p>Declaro que os horários acima foram anotados por mim e correspondem ao que trabalhei.</p>';
+  }else corpo=pontoTabela(f,false)+'<p>Registro auxiliar com a hora do servidor, emitido em '+odoData(pontoHoje())+' às '+pontoHora(Date.now())+'. Não substitui a folha de ponto anotada à mão. Marcações do mês: '+(pontoMarcas.filter(m=>m.funcionario_id===id).map(m=>'nº '+m.id+' '+m.hash.slice(0,8)).join('; ')||'nenhuma')+'.</p>';
+  w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Ponto '+emEsc(f.nome)+' '+nome+'</title><style>@page{size:A4;margin:9mm 11mm}*{box-sizing:border-box}body{margin:0;font:9pt Arial,sans-serif;color:#111}h1{font-size:15pt;margin:0 0 1mm}h2{font-size:11pt;font-weight:400;margin:0 0 2mm}.id{display:grid;grid-template-columns:repeat(3,1fr);border:solid #333;border-width:1px 0 0 1px;margin-bottom:2.5mm}.id span{border:solid #333;border-width:0 1px 1px 0;min-height:9mm;padding:.6mm 1.2mm;font-size:7pt;color:#444}.id b{display:block;font-size:9pt;color:#111}.id .w{grid-column:span 2}.id .t{grid-column:span 3}table{width:100%;border-collapse:collapse}td,th{border:1px solid #333;text-align:center;font-size:8pt;padding:1mm}th{background:#eee;font-size:7pt}.man{table-layout:fixed}.man td{height:5.75mm;padding:0}.man th:nth-child(-n+2){width:9mm}.man .ob{width:52mm}.dom td{background:#f0f0f0}td small{display:block;color:#555}p{margin:1.8mm 0 0;font-size:7.8pt;line-height:1.3}.as{display:grid;grid-template-columns:1fr 2fr 2fr;gap:6mm;margin-top:11mm}.as span{border-top:1px solid #111;padding-top:1mm;font-size:7.5pt;text-align:center}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{button{display:none}}</style></head><body><button onclick="window.print()">🖨 Imprimir</button><h1>'+(manual?'Folha de ponto individual':'Relatório auxiliar de ponto')+'</h1><h2>'+nome+'</h2><div class="id">'
+    +cx('Empresa','','w')+cx('CNPJ')+cx('Funcionário(a)',f.nome,'w')+cx('CPF')+cx('Função')+cx('Data de admissão','','w')+cx('Horário do contrato',f.horario,'t')+'</div>'+corpo+'<div class="as"><span>Data</span><span>Assinatura do(a) funcionário(a)</span><span>Assinatura da empresa</span></div></body></html>');
+  w.document.close();
 }
 
 function renderRota(){
@@ -11491,6 +11708,7 @@ function aplicarPerfil(perfil){
   }else{
     document.querySelectorAll('#perfil-badge,#perfil-badge-mobile').forEach(el=>{el.textContent='Admin';});
   }
+  pontoBotao();
 }
 
 async function entrarComLogin(){
