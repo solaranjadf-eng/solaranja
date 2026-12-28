@@ -209,6 +209,10 @@ label{font-size:11px;font-weight:600;color:var(--text3);display:block;margin-bot
 .gratis-gr span{font-size:12px;font-weight:600}
 .gratis-gr.gb{color:#cc4a08}.gratis-gr.gp{color:#19532b}.gratis-gr.gd{color:#677900}.gratis-gr.gx{color:#7a2e0e}.gratis-gr.gt{color:var(--text)}
 .gratis-gr i{font-style:normal}
+.gratis-gr{cursor:pointer;border-radius:6px}
+.gratis-gr::after{content:'›';font-size:1.15em;line-height:1;color:var(--od)}
+.gratis-gr:hover b,.gratis-gr:focus-visible b{text-decoration:underline;text-underline-offset:3px}
+.gratis-gr:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 .gratis-media{font-size:11px;color:var(--text3);white-space:nowrap}
 @media(min-width:769px) and (max-width:1780px){.gratis-gr i{display:none}} /* telas menores: só litros, para caber em uma linha */
 @media(max-width:1450px){.stat-card.brinde-faixa{padding:8px 12px;column-gap:10px}.gratis-gr{font-size:11px;gap:4px}.gratis-gr b{font-size:12.5px}.gratis-gr span{font-size:10.5px}.gratis-media{font-size:10px}}
@@ -729,7 +733,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-w</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-x</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1046,11 +1050,11 @@ html.ja-logado .loading-overlay{background:var(--creme)}
   <!-- Entregas sem cobrança: faixa de uma linha logo abaixo dos cards -->
   <div id="dash-brinde-row" style="display:none;margin-bottom:12px">
     <div class="stat-card brinde-faixa">
-      <div class="gratis-gr gb">🎁 Brindes <b id="dash-gratis-brinde-val"></b><span id="dash-gratis-brinde-qtd"></span></div>
-      <div class="gratis-gr gp" id="dash-gratis-parceria" onclick="dashAbrirParcerias()" title="Clique para ver os pedidos de parceria no Financeiro (nova aba)">🤝 Parcerias <b id="dash-gratis-parceria-val"></b><span id="dash-gratis-parceria-qtd"></span></div>
-      <div class="gratis-gr gd">📣 Propaganda <b id="dash-gratis-propaganda-val"></b><span id="dash-gratis-propaganda-qtd"></span></div>
-      <div class="gratis-gr gx">🗑️ Perdas <b id="dash-gratis-perda-val"></b><span id="dash-gratis-perda-qtd"></span></div>
-      <div class="gratis-gr gt" title="Brindes + Parcerias + Propaganda + Perdas">Total <b id="dash-gratis-total-val"></b><span id="dash-gratis-total-qtd"></span></div>
+      <div class="gratis-gr gb" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('g-brinde')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('g-brinde');}">🎁 Brindes <b id="dash-gratis-brinde-val"></b><span id="dash-gratis-brinde-qtd"></span></div>
+      <div class="gratis-gr gp" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('g-parceria')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('g-parceria');}">🤝 Parcerias <b id="dash-gratis-parceria-val"></b><span id="dash-gratis-parceria-qtd"></span></div>
+      <div class="gratis-gr gd" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('g-propaganda')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('g-propaganda');}">📣 Propaganda <b id="dash-gratis-propaganda-val"></b><span id="dash-gratis-propaganda-qtd"></span></div>
+      <div class="gratis-gr gx" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('g-perda')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('g-perda');}">🗑️ Perdas <b id="dash-gratis-perda-val"></b><span id="dash-gratis-perda-qtd"></span></div>
+      <div class="gratis-gr gt" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('g-total')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('g-total');}">Total <b id="dash-gratis-total-val"></b><span id="dash-gratis-total-qtd"></span></div>
       <div class="gratis-media" id="dash-gratis-media" title="Valor vendido ÷ litros vendidos no período (sem contar o que saiu de graça)"></div>
     </div>
   </div>
@@ -4820,7 +4824,7 @@ async function semCustoSalvar(){
 var _detCtx=null,_detCardAberto=null; // var: o renderDash pode rodar antes desta linha
 const DET_TITULOS={laranja:'🍊 Laranjas',frutas:'🍓 Frutas e polpas',garrafas:'🫙 Garrafas',adesivos:'🏷️ Adesivos',residuo:'♻️ Resíduo',aleatorio:'💰 Gastos aleatórios',parcelas:'💳 Compras parceladas',gas:'⛽ Gasolina',colab:'👤 Colaboradores',entregador:'🚚 Entregador',aluguel:'🏠 Aluguel',energia:'⚡ Energia',fixo:'📌 Outros custos fixos'};
 function detCardAbrir(k){
-  if(!_detCtx)return;
+  if(!(k.startsWith('g-')?_detGratis:_detCtx))return;
   _detCardAberto=k;detCardRender();
   const m=document.getElementById('modal-det-card');
   m.classList.add('open');m.querySelector('.modal-box').scrollTop=0;
@@ -4892,7 +4896,34 @@ function detCardCorpo(k){
   if(k==='aleatorio')return [...c.aleatorios].sort(detPorData).map(detCusto).join('');
   return op(x=>x.cat===k).sort((a,b)=>k==='fixo'?b.valor-a.valor:0).map(detCusto).join(''); // aluguel, energia e fixo
 }
+// Brindes, parcerias, propaganda, perdas e total: um item por pedido, com os litros × o litro médio da faixa
+var _detGratis=null;
+const DET_GRATIS={brinde:'🎁 Brindes',parceria:'🤝 Parcerias',propaganda:'📣 Propaganda',perda:'🗑️ Perdas'};
+const detLitros=l=>l.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2})+' L';
+function detGratisLinhas(t){
+  const {lista,media}=_detGratis;let litros=0,soma=0;
+  return lista.filter(p=>!p.troca).sort(detPorData).map(p=>{
+    const its=(p.itens||[]).filter(it=>tipoGratis(p,it)===t);if(!its.length)return '';
+    const l=its.reduce((x,it)=>x+(LITROS[it.tam]||0)*it.qtd,0);
+    // arredonda pelo acumulado, para a soma das linhas bater com o total
+    litros+=l;const ate=Math.round(litros*media*100)/100,v=ate-soma;soma=ate;
+    return detLinha(escLoc(p.clienteNome||'Cliente'),detData(p.data)+' · '+detLitros(l)+(p.entregue?'':' · ainda não entregue')
+      +'<br>'+its.map(it=>it.qtd+' × '+escLoc(itemLabel(it,true))).join(', ')+(p.obs?'<br>'+escLoc(p.obs):''),moeda(v));
+  }).join('');
+}
+function detGratisRender(t){
+  const {g,media}=_detGratis,o=g[t],custom=document.getElementById('dash-data-custom')?.value||hojeKey,m=getMesDashKey();
+  const per=dashPeriodo==='hoje'?'Hoje, '+detData(hojeKey):dashPeriodo==='custom'?detData(custom):dashPeriodo==='ano'?'Ano de '+hojeKey.slice(0,4):mesNome(m).replace(/^./,l=>l.toUpperCase())+' de '+m.slice(0,4);
+  document.getElementById('det-card-titulo').textContent=t==='total'?'Total sem cobrança':DET_GRATIS[t];
+  document.getElementById('det-card-corpo').innerHTML=`<div style="font-size:12px;color:var(--text3)">${per}</div>
+    <div id="det-card-total" style="font-size:24px;font-weight:800;color:var(--verde);margin:2px 0">${moeda(o.v)}</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:6px">${o.u} un · ${detLitros(o.l)} × litro médio ${moeda(media)}</div>`
+    +((t==='total'?Object.keys(DET_GRATIS).filter(k=>g[k].u).map(k=>detGrupo(DET_GRATIS[k]+' · '+g[k].u+' un · '+detLitros(g[k].l),moeda(g[k].v))+detGratisLinhas(k)).join(''):detGratisLinhas(t))
+      ||'<div style="font-size:13px;color:var(--text3);padding:10px 0">Nenhum pedido neste período.</div>')
+    +(t==='parceria'&&o.u?'<button class="btn btn-outline btn-full" onclick="dashAbrirParcerias()" style="margin-top:14px">Ver no Financeiro</button>':'');
+}
 function detCardRender(){
+  if(_detCardAberto.startsWith('g-')){detGratisRender(_detCardAberto.slice(2));return;}
   const k=_detCardAberto,ano=_detCtx.mes.length===4;
   document.getElementById('det-card-titulo').textContent=DET_TITULOS[k];
   document.getElementById('det-card-corpo').innerHTML=
@@ -5130,7 +5161,7 @@ function renderDash(){
       if(el('dash-gratis-'+t+'-val'))el('dash-gratis-'+t+'-val').textContent=moeda(o.v);
       if(el('dash-gratis-'+t+'-qtd'))el('dash-gratis-'+t+'-qtd').innerHTML='<i>'+o.u+' un · </i>'+o.l.toFixed(1).replace('.',',')+' L';
     });
-    if(el('dash-gratis-parceria'))el('dash-gratis-parceria').style.cursor=listaParceria.length?'pointer':'';
+    _detGratis={lista,media,g:{...g,total:tot}}; // janela que abre ao clicar em cada um
     if(el('dash-gratis-media'))el('dash-gratis-media').textContent='Litro médio '+moeda(media);
   }
 
