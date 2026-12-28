@@ -6,8 +6,9 @@
 <title>Só Laranja - Sistema de Pedidos</title>
 <link rel="icon" href="marca/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
-<link rel="preçonnect" href="https://fonts.googleapis.com">
-<link rel="preçonnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://sbqzoljcohzaokkdtsaq.supabase.co" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -689,7 +690,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-f</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-g</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -3431,7 +3432,15 @@ function sbSair(expirou){
   if(expirou){try{toast('Sua sessão terminou. Entre de novo.');}catch(_){}try{if(perfilAtual)fazerLogout();}catch(_){}}
 }
 function sbHdr(){return {'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+sbToken()};}
+let _sbGravacoes=0; // aumenta no começo e no fim de cada gravação no banco (ver sbAdiantar)
 async function sbFetch(url,opts){
+  // registro de acesso e consulta de boletos também são POST, mas não mudam o que a sincronização lê
+  const grava=!!(opts&&opts.method&&opts.method!=='GET')&&!/\/(log_acesso|boletos-abertos)$/.test(url);
+  if(!grava)return _sbFetch(url,opts);
+  _sbGravacoes++;
+  try{return await _sbFetch(url,opts);}finally{_sbGravacoes++;}
+}
+async function _sbFetch(url,opts){
   await sbGarantirToken();
   const montar=()=>({...opts,headers:{...(opts&&opts.headers||{}),'Authorization':'Bearer '+sbToken()}});
   let r=await fetch(url,montar());
@@ -3445,6 +3454,22 @@ async function sb(m,t,b,q=''){
 }
 const sbGet=(t,q)=>sb('GET',t,null,q);
 const sbGetAll=async(t,q)=>{let out=[],off=0;for(let i=0;i<20;i++){const r=await sbGet(t,q+'&limit=1000&offset='+off);if(!r)return out.length?out:r;out=out.concat(r);if(r.length<1000)break;off+=1000;}return out;};
+// Faz várias buscas ao mesmo tempo, em vez de uma esperar a outra. Devolve a função que entrega cada resultado:
+// pega(tabela,filtro) funciona igual ao sbGet. Se algo foi gravado no banco depois que as buscas saíram,
+// o resultado adiantado pode estar velho, então busca de novo na hora.
+function sbAdiantar(buscas){
+  const gravacoes=_sbGravacoes,prontas=new Map();
+  buscas.forEach(([t,q,todas])=>{
+    const p=(todas?sbGetAll:sbGet)(t,q);
+    p.catch(()=>{}); // o erro aparece para quem chamar pega()
+    prontas.set(t+q,p);
+  });
+  return async(t,q,todas)=>{
+    const p=prontas.get(t+q);
+    if(p&&gravacoes===_sbGravacoes){const r=await p;if(gravacoes===_sbGravacoes)return r;}
+    return (todas?sbGetAll:sbGet)(t,q);
+  };
+}
 const sbPost=(t,b)=>sb('POST',t,b);
 const sbPatch=(t,q,b)=>sb('PATCH',t,b,q);
 const sbDel=async(t,q)=>{if(!podeAlterar())throw new Error(MSG_SO_ADMIN);return sb('DELETE',t,null,q);};
@@ -3549,6 +3574,8 @@ const amanha=new Date(hoje);amanha.setDate(amanha.getDate()+1);
 const amanhaKey=amanha.toLocaleDateString('pt-BR',{year:'numeric',month:'2-digit',day:'2-digit'}).split('/').reverse().join('-');
 // Pedidos da rota = lançados ontem (entregues hoje)
 // Pedidos do dia admin = lançados hoje
+// Para usar em .filter(): deixa passar só o primeiro de cada id (rápido mesmo com milhares de pedidos)
+const semIdRepetido=(chave=x=>x)=>{const vistos=new Set();return p=>{const k=chave(p.id);if(vistos.has(k))return false;vistos.add(k);return true;};};
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}};
 const lsave=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 
@@ -3652,10 +3679,39 @@ async function sincronizar(){
   if(!pedidos.length)  pedidos=load('slj_ped_bk',[]);
   document.getElementById('loading').classList.add('hidden');
   try{
-    // Teste rápido de conectividade primeiro
-    const teste=await sbFetch(SB_URL+'/pedidos?limit=1',{headers:{'apikey':SB_KEY}});
-    if(!teste.ok) throw new Error('HTTP '+teste.status);
-    const dbC=await sbGet('clientes','?order=nome');
+    // Histórico — sempre na primeira carga, depois a cada 10 minutos
+    const agora2=Date.now();
+    const ultimaHistSync=parseInt(localStorage.getItem('slj_hist_sync')||'0');
+    // histórico guardado no aparelho por versão antiga do sistema (sem o campo perda): busca de novo já
+    const cacheAntigo=Object.values(historico).flat().some(p=>p.perda===undefined);
+    const primeiraVez=ultimaHistSync===0||cacheAntigo||Object.keys(historico).length===0;
+    const buscarHist=primeiraVez||agora2-ultimaHistSync>600000;
+    const d90=new Date(hoje);d90.setDate(d90.getDate()-120);
+    const noventaDiasAtras=d90.toLocaleDateString('pt-BR',{year:'numeric',month:'2-digit',day:'2-digit'}).split('/').reverse().join('-');
+    const selectP='id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca';
+    const qPedidos=dia=>`?data=eq.${dia}&order=id&select=${selectP}`;
+    // Buscar histórico em partes para superar limite de 1000 do Supabase
+    const qHist=[0,500,1000,1500,2000].map(off=>`?data=lt.${ontemKey}&data=gte.${noventaDiasAtras}&order=data.desc,id.desc&limit=500&select=${selectP}&offset=${off}`);
+    const tIniAcomp=Date.now();
+    // Todas as buscas saem juntas; daqui para baixo cada uma é só aplicada, na mesma ordem de sempre
+    const pega=sbAdiantar([
+      ['clientes','?order=nome'],
+      ['pedidos',qPedidos(hojeKey)],['pedidos',qPedidos(ontemKey)],['pedidos',qPedidos(amanhaKey)],
+      ...(buscarHist?qHist.map(q=>['pedidos',q]):[]),
+      ['estoque',''],['est_minimos',''],['movimentos','?order=id.desc&limit=100'],
+      ['bling_tokens','?id=eq.2&refresh_token=eq.rota_ordem'],
+      ['custos_op','?order=data.desc&limit=1000'],
+      ['acompanhamento_semanal','?order=created_at'],['acompanhamento_marcados','?order=semana,id',true],
+      ['cobrancas','?order=created_at'],['cobrancas_datas','?order=data&limit=2000'],
+      ['bling_tokens','?id=eq.3&refresh_token=eq.cobrancas_datas_mes'],
+      ['bling_tokens','?id=eq.4&refresh_token=eq.custos_producao'],
+      ['bling_tokens','?id=eq.5&refresh_token=eq.cobrancas_extra'],
+      ['colaboradores','?order=nome'],['pagamentos_colaborador','?order=data_semana.desc&limit=1000'],
+      ['fornecedores_laranja','?order=nome'],['compras_laranja','?order=data.desc&limit=500'],
+      ['compras_cartao','?order=created_at'],['pagamentos_semanais','?order=created_at'],
+      ['boletos','?order=created_at'],['notas','?order=created_at&limit=200'],
+    ]);
+    const dbC=await pega('clientes','?order=nome');
     if(dbC&&dbC.length>0){
       // Só atualizar clientes se banco retornou dados válidos
       clientes=dbC.map(c=>{
@@ -3680,9 +3736,9 @@ async function sincronizar(){
       clientes=[...CLIENTES_PADRAO];
       lsave('slj_cli_bk',clientes);
     }
-    const dbP=await sbGet('pedidos',`?data=eq.${hojeKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca`);
-    const dbPOntem=await sbGet('pedidos',`?data=eq.${ontemKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca`);
-    const dbPAmanha=await sbGet('pedidos',`?data=eq.${amanhaKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca`);
+    const dbP=await pega('pedidos',qPedidos(hojeKey));
+    const dbPOntem=await pega('pedidos',qPedidos(ontemKey));
+    const dbPAmanha=await pega('pedidos',qPedidos(amanhaKey));
     // Capturar estado local ANTES de sobrescrever — timestamp para saber qual é mais recente
     const localState={};
     const agora=Date.now();
@@ -3719,25 +3775,8 @@ async function sincronizar(){
     lsave('slj_ped_bk',pedidos);
     lsave('slj_ped_ontem_bk',pedidosOntem);
     lsave('slj_ped_amanha_bk',pedidosAmanha);
-    // Buscar histórico — sempre na primeira carga, depois a cada 10 minutos
-    const agora2=Date.now();
-    const ultimaHistSync=parseInt(localStorage.getItem('slj_hist_sync')||'0');
-    // histórico guardado no aparelho por versão antiga do sistema (sem o campo perda): busca de novo já
-    const cacheAntigo=Object.values(historico).flat().some(p=>p.perda===undefined);
-    const primeiraVez=ultimaHistSync===0||cacheAntigo||Object.keys(historico).length===0;
-    const d90=new Date(hoje);d90.setDate(d90.getDate()-120);
-    const noventaDiasAtras=d90.toLocaleDateString('pt-BR',{year:'numeric',month:'2-digit',day:'2-digit'}).split('/').reverse().join('-');
-    if(primeiraVez||agora2-ultimaHistSync>600000){
-      // Buscar histórico em partes para superar limite de 1000 do Supabase
-      const selectH='id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca';
-      const baseQ=`?data=lt.${ontemKey}&data=gte.${noventaDiasAtras}&order=data.desc,id.desc&limit=500&select=${selectH}`;
-      const [dbH1,dbH2,dbH3,dbH4,dbH5]=await Promise.all([
-        sbGet('pedidos',baseQ+'&offset=0'),
-        sbGet('pedidos',baseQ+'&offset=500'),
-        sbGet('pedidos',baseQ+'&offset=1000'),
-        sbGet('pedidos',baseQ+'&offset=1500'),
-        sbGet('pedidos',baseQ+'&offset=2000'),
-      ]);
+    if(buscarHist){
+      const [dbH1,dbH2,dbH3,dbH4,dbH5]=await Promise.all(qHist.map(q=>pega('pedidos',q)));
       const dbH=[...(dbH1||[]),...(dbH2||[]),...(dbH3||[]),...(dbH4||[]),...(dbH5||[])];
       localStorage.setItem('slj_hist_sync',agora2.toString());
       if(dbH!==null&&dbH.length>0){
@@ -3750,16 +3789,16 @@ async function sincronizar(){
       // Limpeza de fotos antigas — roda só 1x por dia, junto com a sync de histórico (economiza egress)
       limparFotosAntigas();
     }
-    const dbE=await sbGet('estoque','');
+    const dbE=await pega('estoque','');
     if(dbE&&dbE.length){dbE.forEach(e=>estoque[e.tam]=e.qty||0);estoqueCarregado=true;}
-    const dbM=await sbGet('est_minimos','');
+    const dbM=await pega('est_minimos','');
     if(dbM&&dbM.length)dbM.forEach(e=>estMinimos[e.tam]=e.qty||0);
-    const dbMov=await sbGet('movimentos','?order=id.desc&limit=100');
+    const dbMov=await pega('movimentos','?order=id.desc&limit=100');
     movimentos=(dbMov||[]).map(m=>({tipo:m.tipo,tam:m.tam,qtd:m.qtd,obs:m.obs,data:m.data,hora:m.hora}));
     // Restaurar rotaOrdem — buscar do bling_tokens id=2 (não fatal se falhar)
     const listaRotaIds=pedidos.filter(p=>p.data===hojeKey).map(p=>p.id);
     try{
-      const dbRota=await sbGet('bling_tokens','?id=eq.2&refresh_token=eq.rota_ordem');
+      const dbRota=await pega('bling_tokens','?id=eq.2&refresh_token=eq.rota_ordem');
       if(dbRota&&dbRota.length){
         const parsed=JSON.parse(dbRota[0].access_token||'{}');
         const ordemBanco=Array.isArray(parsed)?parsed:(parsed.ordem||[]);
@@ -3783,7 +3822,7 @@ async function sincronizar(){
     // Migrar dados locais para o banco se existirem e banco estiver vazio
     try{
       // Custos operacionais
-      const dbCustos=await sbGet('custos_op','?order=data.desc&limit=1000');
+      const dbCustos=await pega('custos_op','?order=data.desc&limit=1000');
       if(dbCustos&&dbCustos.length>0){
         custosOp=dbCustos.map(c=>({id:c.id,cat:c.cat,label:c.label||c.cat,valor:c.valor,data:c.data,desc:c.descricao||''}));
         lsave('slj_custos_op2',custosOp);
@@ -3793,7 +3832,7 @@ async function sincronizar(){
       }
 
       // Acompanhamento semanal
-      const dbAcomp=await sbGet('acompanhamento_semanal','?order=created_at');
+      const dbAcomp=await pega('acompanhamento_semanal','?order=created_at');
       if(dbAcomp&&dbAcomp.length>0){
         dbAcomp.forEach(a=>{
           const local=acompanhamentos.find(x=>x.id===a.id);
@@ -3817,8 +3856,7 @@ async function sincronizar(){
         });
         lsave('slj_acomp',acompanhamentos);
       }
-      const tIniAcomp=Date.now();
-      const dbAcompMarcados=await sbGetAll('acompanhamento_marcados','?order=semana,id');
+      const dbAcompMarcados=await pega('acompanhamento_marcados','?order=semana,id',true);
       if(dbAcompMarcados){
         // O banco é a fonte da verdade; só prevalece o local o que ainda não foi gravado (pendente) ou foi clicado durante esta sync
         const mapa={};
@@ -3842,14 +3880,14 @@ async function sincronizar(){
       }
 
       // Cobranças
-      const dbCob=await sbGet('cobrancas','?order=created_at');
+      const dbCob=await pega('cobrancas','?order=created_at');
       if(dbCob&&dbCob.length>0){
         cobrancas=dbCob.map(c=>({id:c.id,nome:c.nome||'',email:c.email||'',ativo:c.ativo!==false,clienteId:c.cliente_id||null}));
         lsave('slj_cobrancas',cobrancas);
       } else if(cobrancas.length>0){
         await sbUps('cobrancas',cobrancas.map(c=>({id:c.id,nome:c.nome,email:c.email,ativo:true})));
       }
-      const dbCobMarcados=await sbGet('cobrancas_datas','?order=data&limit=2000');
+      const dbCobMarcados=await pega('cobrancas_datas','?order=data&limit=2000');
       if(dbCobMarcados&&dbCobMarcados.length>0){
         // Mesclar: estado local tem prioridade para evitar sobrescrever cliques recentes não sincronizados
         const dbArr=dbCobMarcados.map(d=>({id:d.id,cobrancaId:d.cobranca_id,data:d.data,cobrado:d.cobrado||false}));
@@ -3862,19 +3900,19 @@ async function sincronizar(){
         lsave('slj_cobrancas_marcados',cobrancasMarcados);
       }
       try{
-        const dbDatasMes=await sbGet('bling_tokens','?id=eq.3&refresh_token=eq.cobrancas_datas_mes');
+        const dbDatasMes=await pega('bling_tokens','?id=eq.3&refresh_token=eq.cobrancas_datas_mes');
         if(dbDatasMes&&dbDatasMes.length){
           cobrancasDatasMes=JSON.parse(dbDatasMes[0].access_token||'{}');
           lsave('slj_cobrancas_datas_mes',cobrancasDatasMes);
         }
         // Carregar custos de produção do banco
-        const dbCustosProd=await sbGet('bling_tokens','?id=eq.4&refresh_token=eq.custos_producao');
+        const dbCustosProd=await pega('bling_tokens','?id=eq.4&refresh_token=eq.custos_producao');
         if(dbCustosProd&&dbCustosProd.length){
           custos=JSON.parse(dbCustosProd[0].access_token||'{}');
           lsave('slj_custos',custos);
         }
         // Carregar dados extras de cobranças (dias, obs, ordem)
-        const dbCobExtra=await sbGet('bling_tokens','?id=eq.5&refresh_token=eq.cobrancas_extra');
+        const dbCobExtra=await pega('bling_tokens','?id=eq.5&refresh_token=eq.cobrancas_extra');
         if(dbCobExtra&&dbCobExtra.length){
           const extras=JSON.parse(dbCobExtra[0].access_token||'[]');
           if(Array.isArray(extras)&&extras.length){
@@ -3899,14 +3937,14 @@ async function sincronizar(){
       }catch(e){}
 
       // Colaboradores
-      const dbColab=await sbGet('colaboradores','?order=nome');
+      const dbColab=await pega('colaboradores','?order=nome');
       if(dbColab&&dbColab.length>0){
         colaboradores=dbColab.map(c=>({id:c.id,nome:c.nome,ativo:c.ativo!==false}));
         lsave('slj_colaboradores',colaboradores);
       } else if(colaboradores.length>0){
         await sbUps('colaboradores',colaboradores.map(c=>({id:c.id,nome:c.nome,ativo:c.ativo!==false})));
       }
-      const dbPagColab=await sbGet('pagamentos_colaborador','?order=data_semana.desc&limit=1000');
+      const dbPagColab=await pega('pagamentos_colaborador','?order=data_semana.desc&limit=1000');
       if(dbPagColab&&dbPagColab.length>0){
         pagamentosColab=dbPagColab.map(p=>({id:p.id,colabId:p.colab_id,dataSemana:p.data_semana,valorBase:p.valor_base||0,valorDomingo:p.valor_domingo||0,residuo:p.residuo||0,total:p.total||0,pago:p.pago||false}));
         lsave('slj_pagamentos_colab',pagamentosColab);
@@ -3914,16 +3952,15 @@ async function sincronizar(){
         await sbUps('pagamentos_colaborador',pagamentosColab.map(p=>({id:p.id,colab_id:p.colabId,data_semana:p.dataSemana,valor_base:p.valorBase,valor_domingo:p.valorDomingo,residuo:p.residuo,total:p.total,pago:p.pago})));
       }
 
-      try{await kvPull();}catch(e){}
-      try{await saboresSync();}catch(e){}
-      const dbForn=await sbGet('fornecedores_laranja','?order=nome');      if(dbForn&&dbForn.length>0){
+      await Promise.all([kvPull().catch(()=>{}),saboresSync().catch(()=>{})]);
+      const dbForn=await pega('fornecedores_laranja','?order=nome');      if(dbForn&&dbForn.length>0){
         fornecedores=dbForn.map(f=>({id:f.id,nome:f.nome,tel:f.tel||'',local:f.local||'',precoRef:f.preco_ref||0,obs:f.obs||''}));
         lsave('slj_fornecedores',fornecedores);
       } else if(fornecedores.length>0){
         // Migrar do localStorage para o banco
         await sbUps('fornecedores_laranja',fornecedores.map(f=>({id:f.id,nome:f.nome,tel:f.tel||'',local:f.local||'',preco_ref:f.precoRef||0,obs:f.obs||''})));
       }
-      const dbCompras=await sbGet('compras_laranja','?order=data.desc&limit=500');
+      const dbCompras=await pega('compras_laranja','?order=data.desc&limit=500');
       if(dbCompras&&dbCompras.length>0){
         // Mescla: usa localStorage como fonte de bonif/qtdTotal (mais confiável),
         // e Supabase para pago/valorPago (status de pagamento atualizado)
@@ -3961,20 +3998,20 @@ async function sincronizar(){
     setTimeout(()=>validarDebitosNoBanco(true),2000);
     // Carregar compras, boletos e notas do banco
     try{
-      const dbCC=await sbGet('compras_cartao','?order=created_at');
+      const dbCC=await pega('compras_cartao','?order=created_at');
       if(dbCC&&dbCC.length){
         comprasCartao=dbCC.map(c=>({id:c.id,nome:c.nome,total:c.total,nParcelas:c.n_parcelas,valorParcela:c.valor_parcela,mesInicio:c.mes_inicio,diaVenc:c.dia_venc,cartao:c.cartao||'',parcelas:c.parcelas||[]}));
         corrigirMesesCC();
         localStorage.setItem('slj_compras_cartao',JSON.stringify(comprasCartao));
       }
-      await carregarSemanaisDoBanco();
-      const dbBol=await sbGet('boletos','?order=created_at');
+      await carregarSemanaisDoBanco(pega);
+      const dbBol=await pega('boletos','?order=created_at');
       if(dbBol&&dbBol.length){
         boletos=dbBol.map(b=>({id:b.id,desc:b.descricao,valor:b.valor,vencimento:b.vencimento,fornecedor:b.fornecedor||'',pago:b.pago||false}));
         localStorage.setItem('slj_boletos',JSON.stringify(boletos));
       }
       try{renderComprasCartao();renderBoletos();renderSemanais();}catch(e){}
-      const dbNotas=await sbGet('notas','?order=created_at&limit=200');
+      const dbNotas=await pega('notas','?order=created_at&limit=200');
       if(dbNotas&&dbNotas.length){
         notas=dbNotas.map(n=>({id:n.id,texto:n.texto,prioridade:n.prioridade,feita:n.feita||false,criada:n.criada||''}));
         localStorage.setItem('slj_notas',JSON.stringify(notas));
@@ -4088,7 +4125,7 @@ function dashCarregarAntigos(){
     .catch(()=>{dashExtraTs=Date.now();dashExtraBusy=false;});
 }
 function getDashPedidos(){
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat(),...dashExtra].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat(),...dashExtra].filter(semIdRepetido());
   const anoAtual=hojeKey.slice(0,4);
   if(dashPeriodo==='hoje') return todos.filter(p=>p.data===hojeKey);
   if(dashPeriodo==='ano')  return todos.filter(p=>p.data&&p.data.startsWith(anoAtual));
@@ -4345,7 +4382,7 @@ function dashAbrirParcerias(){
 }
 function finParcMostrar(){
   const el=document.getElementById('fin-list');if(!el||!finParcIds)return;
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>String(x.id)===String(p.id))===i);
+  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido(String));
   const ps=todos.filter(p=>finParcIds.includes(String(p.id))).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
   const un=ps.reduce((s,p)=>p.itens.reduce((ss,it)=>ss+it.qtd,s),0);
   el.innerHTML=`<div style="background:#EFF6FF;border:1px solid #93C5FD;border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
@@ -4645,7 +4682,7 @@ function renderDash(){
   const metaMes=load('slj_meta_mes',0);
   const metaMesInp=document.getElementById('meta-mes-input');
   if(metaMesInp&&document.activeElement!==metaMesInp&&metaMes>0) metaMesInp.value=metaMes;
-  const todosM2=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todosM2=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido());
   const fatMesAtual=todosM2.filter(p=>p.data&&p.data.startsWith(mesAtual)&&!p.parceria).reduce((s,p)=>s+p.total,0);
   const pctMeta=metaMes>0?Math.min(100,Math.round(fatMesAtual/metaMes*100)):0;
   const faltaMeta=metaMes>0?Math.max(0,metaMes-fatMesAtual):0;
@@ -4699,7 +4736,7 @@ function renderDash(){
   const totalEntregador=gastoEntregador+gastoFabio;
 
   // Custo de produção (custo unitário do sabor × qtd vendida)
-  const todosM=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todosM=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido());
   const pedidosMes=todosM.filter(p=>p.data&&p.data.startsWith(mesAtual));
   const prodMes=custoProducao(pedidosMes);
   const custoProdMes=prodMes.total;
@@ -5015,7 +5052,7 @@ function renderDash(){
 }
 
 function renderGraficoDash(lista){
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido());
 
   // Gráfico 1: Faturamento todos os dias do mês selecionado
   try{
@@ -5739,12 +5776,7 @@ function clienteDebitoTotal(id){
   const todos=[...pedidos];Object.values(historico).forEach(d=>d.forEach(p=>todos.push(p)));
   return todos.filter(p=>p.clienteId===id&&devendo(p)).reduce((s,p)=>s+p.total,0);
 }
-function ultimoPedidoData(id){
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha];
-  Object.values(historico).forEach(d=>d.forEach(p=>{if(!todos.find(x=>x.id===p.id))todos.push(p);}));
-  const doPedido=todos.filter(p=>p.clienteId===id&&p.data).sort((a,b)=>b.data.localeCompare(a.data));
-  return doPedido[0]?doPedido[0].data:null;
-}
+function ultimoPedidoData(id){const p=ultimoPedidoCliente(id);return p?p.data:null;}
 
 function isInativo(id){
   const ult=ultimoPedidoData(id);
@@ -5792,9 +5824,9 @@ function renderClienteList(q=''){
 
 // ── PEDIDO ─────────────────────────────────────────────────────────────────
 function ultimoPedidoCliente(id){
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha];
-  Object.values(historico).forEach(d=>d.forEach(p=>{if(!todos.find(x=>x.id===p.id))todos.push(p);}));
-  return todos.filter(p=>p.clienteId===id&&p.data).sort((a,b)=>b.data.localeCompare(a.data))[0]||null;
+  // separa os do cliente antes de tirar os repetidos: a lista de clientes chama isto para cada um deles
+  return [...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()]
+    .filter(p=>p.clienteId===id&&p.data).filter(semIdRepetido()).sort((a,b)=>b.data.localeCompare(a.data))[0]||null;
 }
 function trocarCliente(){
   sel=null;
@@ -8073,7 +8105,7 @@ async function importarDevedoresCobranca(){
   }catch(e){}
   if(!dbDebitos){
     const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()]
-      .filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+      .filter(semIdRepetido());
     dbDebitos=todos.filter(p=>devendo(p)).map(p=>({cliente_id:p.clienteId,cliente_nome:p.clienteNome}));
   }
   if(!dbDebitos.length){toast('Nenhum cliente com débito em aberto.');return;}
@@ -8338,7 +8370,7 @@ async function importarDevedores(){
   // fallback para dados locais se banco falhar
   if(!dbDebitos){
     const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()]
-      .filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+      .filter(semIdRepetido());
     dbDebitos=todos.filter(p=>devendo(p)).map(p=>({cliente_id:p.clienteId,cliente_nome:p.clienteNome}));
   }
 
@@ -8420,7 +8452,7 @@ function renderAcompanhamento(){
   // Separar em dia vs com débito — baseado em pedidos entregues e não pagos
   const emDia=[];
   const comDebito=[];
-  const todosPedidos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todosPedidos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido());
   acompFiltrado.forEach(a=>{
     // Buscar cliente pelo nome ou clienteId
     const cliente=clientes.find(c=>String(c.id)===String(a.clienteId)||(c.apelido||c.nome)===a.nome||c.nome===a.nome);
@@ -9318,7 +9350,7 @@ function getProdDataKey(){
 }
 
 function getPedidosParaProducao(dataKey){
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido());
   if(prodDataSel==='todos'){
     // Combina: entrega hoje + entrega amanhã
     const amanha=new Date(hoje);amanha.setDate(amanha.getDate()+1);
@@ -12565,7 +12597,7 @@ function registrarLog(perfil){
 function verificarClientesSemPagar(){
   const diasAlerta=parseInt(localStorage.getItem('slj_dias_sem_pagar')||'7');
   const hoje2=new Date();
-  const todos=[...pedidos,...pedidosOntem,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todos=[...pedidos,...pedidosOntem,...Object.values(historico).flat()].filter(semIdRepetido());
   const emAberto=todos.filter(p=>devendo(p)&&p.data);
   const alertas=[];
   emAberto.forEach(p=>{
@@ -12602,7 +12634,7 @@ function verificarClientesSemPagar(){
 
 async function quitarDebitoAlerta(clienteId){
   if(!confirm('Marcar todos os pedidos em aberto deste cliente como PAGOS?'))return;
-  const todos=[...pedidos,...pedidosOntem,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todos=[...pedidos,...pedidosOntem,...Object.values(historico).flat()].filter(semIdRepetido());
   const abertos=todos.filter(p=>p.clienteId===clienteId&&devendo(p));
   for(const p of abertos){
     p.pago=true;p.pagoAuto=false;
@@ -12628,7 +12660,7 @@ async function validarDebitosNoBanco(silencioso){
     }
     const idsReais=new Set(dbAbertos.map(p=>p.id));
     // Todos os pedidos carregados localmente (hoje + ontem + histórico)
-    const todos=[...pedidos,...pedidosOntem,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+    const todos=[...pedidos,...pedidosOntem,...Object.values(historico).flat()].filter(semIdRepetido());
     let corrigidos=0;
     // Remove localmente pedidos marcados como não-pagos que o banco confirma como pagos (ou inexistentes)
     todos.filter(p=>devendo(p)&&!idsReais.has(p.id)).forEach(p=>{
@@ -12654,7 +12686,7 @@ function gerarRelatorioMensal(){
   const meses=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   const mesNome=meses[dashMesNav.getMonth()]+' '+dashMesNav.getFullYear();
   const prefixo=getMesDashKey();
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido());
   const lista=todos.filter(p=>p.data&&p.data.startsWith(prefixo));
   const fat=lista.reduce((s,p)=>s+(p.total||0),0);
   const receber=lista.filter(p=>devendo(p)).reduce((s,p)=>s+(p.total||0),0);
@@ -12710,7 +12742,7 @@ function renderGraficoComparativo(){
   const ctx=el.getContext('2d');
   if(!ctx) return;
   if(window._chartComp){try{window._chartComp.destroy();}catch(e){}}
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido());
   const meses=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   const anoAtual=hoje.getFullYear();
   const labels=[];const data1=[];const data2=[];
@@ -12727,7 +12759,7 @@ function renderRankingClientes(){
   const el=document.getElementById('ranking-clientes-lista');
   if(!el) return;
   const prefixo=getMesDashKey();
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido());
   const lista=todos.filter(p=>p.data&&p.data.startsWith(prefixo));
   const rank={};
   lista.forEach(p=>{
@@ -12757,7 +12789,7 @@ function renderRankingClientes(){
 function verHistoricoPrecos(clienteId){
   const c=clientes.find(x=>x.id===clienteId);
   if(!c) return;
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido());
   const pedsCli=todos.filter(p=>p.clienteId===clienteId).sort((a,b)=>b.data.localeCompare(a.data)).slice(0,30);
   const precosPorData={};
   pedsCli.forEach(p=>{
@@ -13706,9 +13738,9 @@ function salvarSemanais(){
   localStorage.setItem('slj_pag_semanais',JSON.stringify(pagSemanais));
   pagSemanais.forEach(x=>{sbUps('pagamentos_semanais',[{id:x.id,nome:x.nome,valor:x.valor,dia_semana:x.dia,inicio:x.inicio,fim:x.fim||null,ativo:x.ativo!==false,pagos:x.pagos||{}}]).catch(()=>{});});
 }
-async function carregarSemanaisDoBanco(){
+async function carregarSemanaisDoBanco(busca=sbGet){
   try{
-    const db=await sbGet('pagamentos_semanais','?order=created_at');
+    const db=await busca('pagamentos_semanais','?order=created_at');
     if(db&&db.length){
       pagSemanais=db.map(x=>({id:x.id,nome:x.nome,valor:Number(x.valor)||0,dia:x.dia_semana,inicio:x.inicio,fim:x.fim||'',ativo:x.ativo!==false,pagos:x.pagos||{}}));
       localStorage.setItem('slj_pag_semanais',JSON.stringify(pagSemanais));
@@ -14188,7 +14220,7 @@ function cobHdr(){return sbHdr();}
 function cobPedidosSel(){
   const cli=finCliSelecionado;
   const cbs=[...document.querySelectorAll('.fin-sel-ped:checked')];
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido());
   const ids=new Set(cbs.map(c=>String(c.dataset.id)));
   let base=cbs.length?todos.filter(p=>ids.has(String(p.id))):todos.filter(p=>devendo(p));
   if(!cbs.length){const cc=cobCicloAtual(cli);if(cc&&cc.periodo)base=base.filter(p=>p.data>=cc.ini&&p.data<=cc.fim);}
@@ -15102,7 +15134,7 @@ function cobAutoPeriodo(tipo,hoje){
 }
 function cobAutoCiclo(cli,hoje){const t=cobAutoTipo(cli);return t?cobAutoPeriodo(t,hoje||new Date()):null;}
 function loteTodosLocais(){
-  return [...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>String(x.id)===String(p.id))===i);
+  return [...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido(String));
 }
 // nota e boleto: segue a escolha salva do cliente na tela Cobrar (sem escolha = os dois)
 function loteDocsDe(prefs,cid){const p=(prefs||{})[String(cid)];return {nf:!p||p.nf!==false,bol:!p||p.bol!==false};}
@@ -16887,7 +16919,7 @@ function enviarEmailCliente(){
   if(!cli.email){toast('Cliente sem e-mail cadastrado. Edite o cliente e adicione o e-mail.');return;}
 
   const checkboxes=[...document.querySelectorAll('.fin-sel-ped:checked')];
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido());
   const pedsSel=checkboxes.length>0
     ? todos.filter(p=>new Set(checkboxes.map(c=>String(c.dataset.id))).has(String(p.id)))
     : todos.filter(p=>String(p.clienteId)===String(cli.id)&&devendo(p));
@@ -16913,7 +16945,7 @@ async function gerarBoletoBB(){
 
   // Pegar pedidos selecionados ou todos em aberto do cliente
   const checkboxes=[...document.querySelectorAll('.fin-sel-ped:checked')];
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido());
   const pedsSel=checkboxes.length>0
     ? todos.filter(p=>new Set(checkboxes.map(c=>String(c.dataset.id))).has(String(p.id))&&!p.troca)
     : todos.filter(p=>String(p.clienteId)===String(cli.id)&&devendo(p)&&!p.troca);
@@ -17037,7 +17069,7 @@ function gerarTextoWhatsappCliente(){
   if(!checkboxes.length){toast('Selecione ao menos um pedido.');return;}
   const idsSelecionados=new Set(checkboxes.map(c=>String(c.dataset.id)));
 
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido());
   const emAberto=todos.filter(p=>idsSelecionados.has(String(p.id))).sort((a,b)=>a.data.localeCompare(b.data));
   const nome=finCliSelecionado.apelido||finCliSelecionado.nome;
   const totalAberto=emAberto.reduce((s,p)=>s+(p.total||0),0);
@@ -17932,7 +17964,7 @@ async function emitirNFeCliente(){
   let ja;
   try{ja=await nfeDosPedidos([...idsSel]);}catch(e){toast('Não consegui conferir NF-e existentes. Nada foi emitido.');return;}
   if(ja.numeros.length&&!ja.pendente){toast('⛔ Esses pedidos já têm a NF-e nº '+ja.numeros.join(', ')+'. Não é permitido gerar outra nota para o mesmo pedido.');return;}
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
+  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido());
   const pedsSel=todos.filter(p=>idsSel.has(String(p.id)));
   const totalNF=Math.round(pedsSel.reduce((s,p)=>s+(p.total||0),0)*100)/100;
   if(!await confirmarSLJ(ja.pendente
