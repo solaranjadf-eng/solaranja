@@ -733,7 +733,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-z</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-za</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -13928,7 +13928,9 @@ async function renderAlertaCobranca(){
 // ── Início: gerar nota e boleto conforme a entrega (um dia antes, para imprimir, ou no dia, por e-mail) ──
 // app_kv aviso_nota_regras: {clienteId:'vespera'|'dia'}; aviso_nota_feitos: {pedidoId:data}, marcados em "Já fiz".
 // O WhatsApp sai da função aviso-nota-entrega (Supabase), com a mesma conta (logica.ts): mudou aqui, mude lá.
-const AVN_REGRAS='aviso_nota_regras',AVN_FEITOS='aviso_nota_feitos',AVN_ATRASO=7; // depois da entrega, fica até 7 dias no Início
+// aviso_nota_desde: {clienteId:data em que o aviso foi ligado}, para não puxar pedido antigo.
+// O aviso só sai quando a nota E o boleto forem emitidos (regra do Xavier, 28/12/2026), mesmo depois da entrega ou do pagamento.
+const AVN_REGRAS='aviso_nota_regras',AVN_FEITOS='aviso_nota_feitos',AVN_DESDE='aviso_nota_desde',AVN_INICIO='2026-12-28';
 let avnTs=0,avnSeq=0;
 const avnSoma=(iso,n)=>new Date(Date.parse(iso+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
 async function avnLer(chave){
@@ -13937,26 +13939,31 @@ async function avnLer(chave){
   const v=r[0]&&r[0].valor;
   return v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 }
-function avisoNotaCalcular(peds,envios,regras,feitos,hoje){
-  const nota=new Set(),boleto=new Set();
+// Nota só criada no Bling (com nfe_id e sem nfe_link) ainda não conta: o link só é gravado quando a Sefaz autoriza.
+function avisoNotaCalcular(peds,envios,regras,feitos,desde,hoje){
+  const nota=new Set(),boleto=new Set(),criada={};
   envios.forEach(e=>{
     if(e.status==='whatsapp')return;
     (e.pedidos_ids||[]).forEach(i=>{
       const k=String(i);
       if(e.status==='manual'){nota.add(k);boleto.add(k);return;}
-      if(e.nfe_numero)nota.add(k);
+      if(e.nfe_numero||e.nfe_id){
+        if(e.nfe_link||!e.nfe_id)nota.add(k);
+        else (criada[k]=criada[k]||[]).push({id:String(e.nfe_id),num:String(e.nfe_numero||'')});
+      }
       if(e.boleto_nosso_numero&&e.status!=='cancelado')boleto.add(k);
     });
   });
   const r=[];
   peds.forEach(p=>{
-    const quando=regras[String(p.cliente_id)],id=String(p.id);
-    if((quando!=='vespera'&&quando!=='dia')||feitos[id])return;
+    const cli=String(p.cliente_id),quando=regras[cli],id=String(p.id);
+    if((quando!=='vespera'&&quando!=='dia')||feitos[id]||p.data<(desde[cli]||AVN_INICIO))return;
     if(p.troca||p.parceria||p.brinde||p.propaganda||p.perda||!(Number(p.total)>0))return;
     if(p.data>(quando==='vespera'?avnSoma(hoje,1):hoje))return;
-    const fn=!nota.has(id),fb=!boleto.has(id)&&!p.pago; // já pago não precisa de boleto
+    const fn=!nota.has(id),fb=!boleto.has(id);
     if(!fn&&!fb)return;
-    r.push({id,cliente:String(p.cliente_id),data:p.data,total:Number(p.total),quando,falta:fn&&fb?'nota e boleto':fn?'nota':'boleto'});
+    const cr=fn?criada[id]||[]:[],tn=cr.length?'emissão da nota nº '+cr[cr.length-1].num:'nota';
+    r.push({id,cliente:cli,data:p.data,total:Number(p.total),quando,falta:fn&&fb?tn+' e boleto':fn?tn:'boleto',confirmar:cr.map(x=>x.id)});
   });
   return r.sort((a,b)=>a.data.localeCompare(b.data)||a.id.localeCompare(b.id));
 }
@@ -13969,12 +13976,24 @@ async function renderAvisoNota(forcar){
     const regras=await avnLer(AVN_REGRAS),ids=Object.keys(regras).filter(i=>/^\d+$/.test(i));
     let lista=[];
     if(ids.length){
-      const [peds,envios,feitos]=await Promise.all([
-        sbGet('pedidos','?cliente_id=in.('+ids.join(',')+')&data=gte.'+avnSoma(hoje,-AVN_ATRASO)+'&data=lte.'+avnSoma(hoje,1)+'&select=id,cliente_id,data,total,pago,troca,parceria,brinde,propaganda,perda'),
-        sbGetAll('cobranca_envios','?created_at=gte.'+avnSoma(hoje,-30)+'&select=pedidos_ids,nfe_numero,boleto_nosso_numero,status&order=created_at.asc,id'),
-        avnLer(AVN_FEITOS)]);
+      const [peds,envios,feitos,desde]=await Promise.all([
+        sbGetAll('pedidos','?cliente_id=in.('+ids.join(',')+')&data=gte.'+AVN_INICIO+'&data=lte.'+avnSoma(hoje,1)+'&order=id&select=id,cliente_id,data,total,troca,parceria,brinde,propaganda,perda'),
+        sbGetAll('cobranca_envios','?created_at=gte.'+avnSoma(AVN_INICIO,-30)+'&select=pedidos_ids,nfe_id,nfe_numero,nfe_link,boleto_nosso_numero,status&order=created_at.asc,id'),
+        avnLer(AVN_FEITOS),avnLer(AVN_DESDE)]);
       if(!peds||!envios)return; // sem resposta: mantém o que já está na tela
-      lista=avisoNotaCalcular(peds,envios,regras,feitos,hoje);
+      const calc=()=>avisoNotaCalcular(peds,envios,regras,feitos,desde,hoje);
+      lista=calc();
+      // nota criada sem link: confere no Bling se a Sefaz já autorizou
+      const nfs=[...new Set(lista.flatMap(x=>x.confirmar))].slice(0,10),token=nfs.length?await blingGetToken().catch(()=>null):null;
+      if(token){
+        for(const nid of nfs){
+          const l=await cobBuscarLinkNF(token,nid);
+          if(!l||!(l.link||[5,6,7].includes(l.sit)))continue;
+          envios.forEach(e=>{if(String(e.nfe_id)===nid)e.nfe_link=l.link||'emitida';});
+          if(l.link)sbPatch('cobranca_envios','?nfe_id=eq.'+encodeURIComponent(nid)+'&nfe_link=is.null',{nfe_link:l.link}).catch(()=>{});
+        }
+        lista=calc();
+      }
     }
     if(seq!==avnSeq)return; // já saiu uma busca mais nova
     if(!lista.length){el.innerHTML='';return;}
@@ -13987,7 +14006,7 @@ async function renderAvisoNota(forcar){
         const ent=x.data>hoje?'Entrega <b>amanhã</b> ('+dia+')':x.data===hoje?'<b style="color:var(--red)">Entrega HOJE</b> ('+dia+')':'<b style="color:var(--red)">Entrega já passou</b> ('+dia+')';
         return '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:8px 0;border-top:1px solid #FED7AA">'
           +'<div style="flex:1 1 220px;min-width:0"><b>'+escLoc((cob&&cob.nome)||cli.apelido||cli.nome||'Cliente')+'</b>'
-          +'<div style="font-size:12px;margin-top:2px">'+ent+' · '+moeda(x.total)+' · Falta: <b>'+x.falta+'</b></div>'
+          +'<div style="font-size:12px;margin-top:2px">'+ent+' · '+moeda(x.total)+' · Falta: <b>'+escLoc(x.falta)+'</b></div>'
           +'<div style="font-size:12px;color:var(--text3)">'+(x.quando==='vespera'?'🖨️ Imprimir e deixar na loja para o entregador levar':'📧 Enviar por e-mail')+'</div></div>'
           +'<div style="display:flex;gap:6px;flex-shrink:0"><a class="btn btn-outline" style="font-size:12px;padding:6px 10px;text-decoration:none" href="'+location.pathname+'?cliente='+encodeURIComponent(x.cliente)+'" target="_blank" rel="noopener">Abrir cliente</a>'
           +'<button class="btn btn-outline" style="font-size:12px;padding:6px 10px" title="Tirar este aviso (nota e boleto feitos por fora)" onclick="avisoNotaFeito(\''+x.id+'\',\''+x.data+'\')">Já fiz</button></div></div>';
@@ -14023,6 +14042,10 @@ async function avisoNotaSalvarCampo(clienteId){
     const v=await avnLer(AVN_REGRAS);
     if(st.cliente)delete v[st.cliente];
     if(novo)v[cli]=novo;
+    if(novo&&(!st.antes||cli!==st.cliente)){ // ligou agora: vale para os pedidos de hoje em diante
+      const d=await avnLer(AVN_DESDE);d[cli]=parouHoje();
+      await sbUps('app_kv',[{chave:AVN_DESDE,valor:d,atualizado_em:new Date().toISOString()}]);
+    }
     await sbUps('app_kv',[{chave:AVN_REGRAS,valor:v,atualizado_em:new Date().toISOString()}]);
     renderAvisoNota(true);
   }catch(e){toast('Não consegui salvar o aviso de nota e boleto. Tente de novo.');}
