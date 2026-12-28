@@ -344,9 +344,11 @@ a{color:var(--orange);text-decoration:none}
 .fru-l{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #FDE8EC}
 .fru-l label{text-transform:none;letter-spacing:0;font-size:13px;font-weight:400;color:inherit;margin:0}
 .fru-l input{width:96px;min-height:40px;padding:8px 10px;border:1.5px solid #F9A8B8;border-radius:8px;font-size:16px;font-weight:700;text-align:right;background:#fff;color:var(--text)}
-.fru-compra{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;margin:8px 0;background:#FFF5F7;border-radius:8px}
-.fru-compra label{font-size:11px;color:var(--text3);text-transform:none;letter-spacing:0;margin:0;min-width:0}
-.fru-compra input{display:block;width:100%;height:40px;margin-top:3px;padding:0 8px;border:1px solid var(--border2);border-radius:var(--radius-sm);font-size:14px;color:var(--text);background:#fff;box-sizing:border-box}
+.fru-compra{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.fru-compra label{font-size:12px;color:var(--text2);text-transform:none;letter-spacing:0;margin:0;min-width:0}
+.fru-compra input,.fru-compra select{display:block;width:100%;height:42px;margin-top:4px;padding:0 10px;border:1px solid var(--border2);border-radius:var(--radius-sm);font-size:14px;color:var(--text);background:#fff;box-sizing:border-box}
+#fru-form .btn.on{background:var(--green);border-color:var(--green);color:#fff}
+@media(max-width:600px){.fru-compra{grid-template-columns:1fr 1fr}.fru-topo{grid-template-columns:1fr 1fr}.fru-topo .stat-card:first-child{grid-column:1/-1}}
 .fru-x{background:none;border:none;color:var(--red);cursor:pointer;padding:4px 8px;font-size:13px}
 .fru-sub{font-size:11px;color:var(--text3)}
 .fru-aviso{font-size:12px;color:#92400E;background:#FEF3C7;border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.45}
@@ -787,6 +789,10 @@ html.ja-logado .loading-overlay{background:var(--creme)}
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M3 12a9 9 0 0 1 9-9"/></svg>
       <span>Laranjas</span>
     </button>
+    <button class="sidebar-item" onclick="setTab('frutas')">
+      <svg viewBox="0 0 24 24"><path d="M12 7c4-3 9 0 8 6-1 5-5 8-8 8s-7-3-8-8c-1-6 4-9 8-6z"/><path d="M12 7c0-2 1-4 3-5"/></svg>
+      <span>Frutas e polpas</span>
+    </button>
     <button class="sidebar-item" onclick="setTab('clientes')">
       <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
       <span>Clientes</span>
@@ -901,6 +907,10 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button class="mobile-tab" onclick="setTab('laranjas')">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg>
       Laranjas
+    </button>
+    <button class="mobile-tab" onclick="setTab('frutas')">
+      <svg viewBox="0 0 24 24"><path d="M12 7c4-3 9 0 8 6-1 5-5 8-8 8s-7-3-8-8c-1-6 4-9 8-6z"/><path d="M12 7c0-2 1-4 3-5"/></svg>
+      Frutas e polpas
     </button>
     <button class="mobile-tab" onclick="setTab('clientes')">
       <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
@@ -2310,6 +2320,55 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 </main>
 
 <!-- LARANJAS -->
+<!-- FRUTAS E POLPAS: compras (PIX ou boleto) e conferência com o suco vendido -->
+<main class="page" id="page-frutas">
+  <div class="stats-row fru-topo">
+    <div class="stat-card orange"><div class="stat-label">Comprado no mês</div><div class="stat-val" id="fru-tot">R$ 0</div><div class="stat-sub" id="fru-tot-sub"></div></div>
+    <div class="stat-card" style="background:#ECFDF5;border:1px solid #6EE7B7"><div class="stat-label" style="color:#065F46">✅ Já pago no mês</div><div class="stat-val" id="fru-pago" style="color:#065F46">R$ 0</div></div>
+    <div class="stat-card" style="background:#FEF3C7;border:1px solid #FCD34D"><div class="stat-label" style="color:#92400E">⏳ Boletos em aberto</div><div class="stat-val" id="fru-aberto" style="color:#92400E">R$ 0</div><div class="stat-sub" id="fru-aberto-sub" style="color:#92400E"></div></div>
+  </div>
+
+  <div class="card" id="fru-form" style="margin-bottom:14px">
+    <div class="card-title">Registrar Compra de Fruta ou Polpa</div>
+    <div class="fru-compra">
+      <label>Fruta ou polpa<select id="fru-n-k" onchange="fruFormMuda()"></select></label>
+      <label id="fru-n-nome-l" style="display:none">Nome<input type="text" id="fru-n-nome" maxlength="60" autocomplete="off" placeholder="Ex: Polpa de uva"></label>
+      <label><span id="fru-n-q-l">Quantidade</span><input type="number" id="fru-n-q" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+      <label>Valor total (R$)<input type="number" id="fru-n-valor" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label>
+      <label>Data da compra<input type="date" id="fru-n-data"></label>
+      <label>Fornecedor<input type="text" id="fru-n-forn" maxlength="60" autocomplete="off" list="fru-forns"></label>
+      <datalist id="fru-forns"></datalist>
+    </div>
+    <div class="form-group">
+      <label>Como vai pagar?</label>
+      <div style="display:flex;gap:8px">
+        <button id="fru-pg-pix" class="btn" style="flex:1;height:42px" onclick="fruPagamento('pix')">✓ Já paguei no PIX</button>
+        <button id="fru-pg-boleto" class="btn" style="flex:1;height:42px" onclick="fruPagamento('boleto')">📄 Boleto para depois</button>
+      </div>
+    </div>
+    <div class="form-group" id="fru-n-venc-l" style="display:none">
+      <label for="fru-n-venc">Vencimento do boleto</label>
+      <input type="date" id="fru-n-venc">
+      <div class="fru-sub" style="margin-top:4px">O boleto entra sozinho em Compras → Boletos, com aviso no Início quando estiver perto de vencer.</div>
+    </div>
+    <button class="btn btn-primary btn-full" id="fru-n-ok" onclick="fruLancar()">Registrar compra</button>
+  </div>
+
+  <!-- Conferência do mês: comprado x estoque x suco vendido -->
+  <div class="card" id="fru-card" style="border:1px solid #F9A8B8;margin-bottom:14px">
+    <div class="card-title" id="fru-tit">Conferência do mês</div>
+    <div id="fru-corpo"></div>
+  </div>
+
+  <p class="sec-label" id="fru-compras">Compras registradas</p>
+  <div class="filter-bar">
+    <button class="fbtn active" onclick="fruFiltrar('mes',this)">Este mês</button>
+    <button class="fbtn" onclick="fruFiltrar('mesant',this)">Mês anterior</button>
+    <button class="fbtn" onclick="fruFiltrar('tudo',this)">Tudo</button>
+  </div>
+  <div id="fru-lista"></div>
+</main>
+
 <main class="page" id="page-laranjas">
 
   <div class="lar-topo">
@@ -2401,12 +2460,6 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <div id="lar-conf" style="margin-top:10px;line-height:1.45"></div>
   </div>
 
-  </div>
-
-  <!-- Conferência do mês das frutas e polpas: comprado x estoque x suco vendido -->
-  <div class="card" id="fru-card" style="border:1px solid #F9A8B8;margin-bottom:14px">
-    <div class="card-title" id="fru-tit">🍓 Conferência das frutas e polpas</div>
-    <div id="fru-corpo"></div>
   </div>
 
   <!-- Registrar compra -->
@@ -3615,7 +3668,7 @@ async function kvPull(){
   kvPronto=true;
   if(mudou){
     try{diaristas=JSON.parse(localStorage.getItem('slj_diaristas')||'[]');mensalistas=JSON.parse(localStorage.getItem('slj_mensalistas')||'[]');}catch(e){}
-    try{if(document.getElementById('page-colaboradores')?.classList.contains('active')){renderDiaristas();renderMensalistas();}if(document.getElementById('page-laranjas')?.classList.contains('active'))renderLaranjas();if(document.getElementById('page-custos')?.classList.contains('active'))renderCustos();renderDash();}catch(e){}
+    try{if(document.getElementById('page-colaboradores')?.classList.contains('active')){renderDiaristas();renderMensalistas();}if(document.getElementById('page-laranjas')?.classList.contains('active'))renderLaranjas();fruAtualizar();if(document.getElementById('page-custos')?.classList.contains('active'))renderCustos();renderDash();}catch(e){}
   }
 }
 
@@ -4148,7 +4201,7 @@ async function sincronizar(){
 function mapPedido(p){return{id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,tel:p.tel||'',hora:p.hora,obs:p.obs,itens:p.itens||[],itensTroca:p.itens_troca||[],total:p.total,precos:p.precos||{},entregue:p.entregue||false,horaEntrega:p.hora_entrega,data:p.data,pago:p.pago||false,pagoAuto:!!p.pago_auto,foto:p.foto||null,numeroPedido:p.numero_pedido||null,troca:p.troca||false,parceria:p.parceria||false,brinde:p.brinde||false,propaganda:p.propaganda||false,perda:p.perda||false,localEntrega:p.local_entrega||''};}
 
 // ── TABS ───────────────────────────────────────────────────────────────────
-const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','quilometragem':'Quilometragem','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','mensagens':'Mensagens','nfse':'Nota Caixas','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
+const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','quilometragem':'Quilometragem','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','frutas':'Frutas e polpas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','mensagens':'Mensagens','nfse':'Nota Caixas','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
 
 function setTab(t){
   if(perfilAtual==='entregador')t='rota';
@@ -4189,6 +4242,7 @@ function setTab(t){
   if(t==='cobrancas') {renderCobrancas();renderAcompanhamento();verificarAlertasVencimento();}
   if(t==='colaboradores') {renderColaboradores();renderDiaristasMesLabel();renderDiaristas();renderMensalistas();}
   if(t==='laranjas') renderLaranjas();
+  if(t==='frutas') renderFrutas();
   if(t==='historico')renderHistorico();
   if(t==='ranking'){renderRanking();renderSaboresLista();renderBlingConfigTabela();}
   if(t==='clientes') renderClientes();
@@ -5576,12 +5630,12 @@ function fruConta(m,mes,vendas){
   const o=fruMes(mes),e=o.mat[m.k]||{},ant=fruMes(larMesAnterior(mes)).mat[m.k]||{};
   const contou=typeof e.fim==='number',ate=contou&&e.em?e.em:hojeKey;
   const ini=typeof e.ini==='number'?e.ini:(typeof ant.fim==='number'?ant.fim:null);
-  let comprado=0,pago=0;const itens=[];
-  fruComprasMes(mes).forEach(c=>{const l=o.compras[c.id];if(!l||l.m!==m.k||!(l.q>0))return;const conta=c.data<=ate;itens.push({c,q:l.q,conta});if(conta){comprado+=l.q;pago+=Number(c.valor)||0;}});
+  let comprado=0,pago=0;
+  fruComprasMes(mes).forEach(c=>{const l=o.compras[c.id];if(l&&l.m===m.k&&l.q>0&&c.data<=ate){comprado+=l.q;pago+=Number(c.valor)||0;}});
   const litros={};let pede=0;
   vendas.forEach(p=>{if(p.data<=ate)(p.itens||[]).forEach(it=>{const u=m.usos[it.sabor];if(!u)return;const l=(LITROS[it.tam]||0)*(Number(it.qtd)||0);litros[it.sabor]=(litros[it.sabor]||0)+l;pede+=l*u;});});
   const perda=e.perda>0?e.perda:0;
-  return {e,ant,contou,ate,ini,comprado,pago,itens,litros,pede,perda,usado:(ini||0)+comprado-(contou?e.fim:0)};
+  return {e,ant,contou,ate,ini,comprado,pago,litros,pede,perda,usado:(ini||0)+comprado-(contou?e.fim:0)};
 }
 function fruSet(k,campo,v){
   const mes=hojeKey.slice(0,7),t=String(v).trim().replace(',','.'),n=t===''?null:parseFloat(t);
@@ -5589,50 +5643,97 @@ function fruSet(k,campo,v){
   const o=fruMes(mes),e=o.mat[k]=o.mat[k]||{};e[campo]=n;
   if(campo==='fim')e.em=n===null?null:hojeKey;
   fruGravar(mes,o);
-  setTimeout(renderLaranjas,0); // espera o foco passar para o próximo campo
+  setTimeout(renderFrutas,0); // espera o foco passar para o próximo campo
 }
-// Lançar a compra ali mesmo: grava igual à fruta dos Gastos aleatórios (custos_op, categoria "fruta", fora do lucro)
-let fruNova=null; // formulário aberto: {k,data,q,valor,forn}
+// ── Compras: gravadas igual à fruta dos Gastos aleatórios (custos_op, categoria "fruta", fora do lucro) ──
+// Boleto para depois vira um boleto a pagar normal (id "fru_" + id da compra): é ele que diz se a compra está paga.
+let fruPg='pix',fruFiltro='mes',fruRasc=null; // fruRasc = ids da compra que falhou ao salvar, para não duplicar ao tentar de novo
+const fruBoleto=id=>boletos.find(b=>b.id==='fru_'+id);
+function fruAtualizar(){if(document.getElementById('page-frutas')?.classList.contains('active'))renderFrutas();}
+function fruPagamento(v){
+  fruPg=v;
+  ['pix','boleto'].forEach(x=>{const b=document.getElementById('fru-pg-'+x);b.classList.toggle('on',x===v);b.setAttribute('aria-pressed',x===v);});
+  document.getElementById('fru-n-venc-l').style.display=v==='boleto'?'':'none';
+}
+function fruFormMuda(){
+  const k=document.getElementById('fru-n-k').value,m=fruMateriais()[k];
+  document.getElementById('fru-n-nome-l').style.display=k==='outra'?'':'none';
+  document.getElementById('fru-n-q-l').textContent='Quantidade'+(m?' ('+m.un+')':k==='outra'?' (kg)':'');
+}
 function fruAbrirCompra(k){
-  fruNova=fruNova&&fruNova.k===k?null:{k,data:hojeKey,q:'',valor:'',forn:''};
-  renderLaranjas();
-  if(fruNova){const e=document.getElementById('fru-n-q');if(e)e.focus();}
-}
-function fruFormCompra(m){
-  const n=fruNova,c=(cp,rot,at)=>'<label>'+rot+'<input id="fru-n-'+cp+'" '+at+' value="'+escLoc(n[cp])+'" oninput="fruNova.'+cp+'=this.value"></label>',num='type="number" min="0" step="any" inputmode="decimal" placeholder="0"';
-  return '<div class="fru-compra">'+c('q','Quantidade ('+m.un+')',num)+c('valor','Valor total (R$)',num)
-    +c('data','Data da compra','type="date" max="'+hojeKey+'"')+c('forn','Fornecedor','type="text" maxlength="60" autocomplete="off"')
-    +'<button class="btn btn-outline" onclick="fruAbrirCompra(\''+escLoc(m.k)+'\')">Cancelar</button><button class="btn btn-primary" id="fru-n-ok" onclick="fruLancar()">Salvar compra</button></div>';
+  document.getElementById('fru-n-k').value=k;fruFormMuda();
+  document.getElementById('fru-form').scrollIntoView({behavior:'smooth',block:'center'});
+  document.getElementById('fru-n-q').focus({preventScroll:true});
 }
 async function fruLancar(){
-  const n=fruNova,m=n&&fruMateriais()[n.k];if(!m||n.salvando)return;
-  const q=parseFloat(String(n.q).replace(',','.')),v=avCent(parseFloat(String(n.valor).replace(',','.'))||0),forn=avLimpo(n.forn);
+  const g=i=>document.getElementById('fru-n-'+i),mats=fruMateriais(),k=g('k').value,m=mats[k],nome=m?avLimpo(m.nome):avLimpo(g('nome').value);
+  const q=parseFloat(g('q').value),v=avCent(parseFloat(g('valor').value)||0),data=g('data').value,forn=avLimpo(g('forn').value),venc=g('venc').value,bol=fruPg==='boleto';
+  if(!k){toast('Escolha a fruta ou polpa.');return;}
+  if(!nome){toast('Escreva o nome da fruta.');return;}
   if(!(q>0)){toast('Informe a quantidade.');return;}
   if(!(v>0)){toast('Informe o valor da compra.');return;}
-  if(!n.data||n.data>hojeKey){toast('Confira a data.');return;}
-  const b=document.getElementById('fru-n-ok');b.disabled=true;b.textContent='Salvando...';n.salvando=true;
-  const id=n.id||(n.id='av_'+Date.now()+'_1');
-  const c={id,cat:AV_FRUTA,label:AV_FRUTA_LABEL,valor:v,data:n.data,desc:m.nome+' ('+String(q).replace('.',',')+' '+m.un+')'+(forn?' · '+forn:'')};
-  try{await sbUps('custos_op',[{id:c.id,cat:c.cat,label:c.label,valor:c.valor,data:c.data,descricao:c.desc}]);}
-  catch(e){console.warn('Compra de fruta:',e);n.salvando=false;renderLaranjas();toast('⚠ Não consegui salvar. Confira a internet e tente de novo.');return;}
-  const mes=c.data.slice(0,7),o=fruMes(mes);o.compras[id]={m:m.k,q};fruGravar(mes,o);
+  if(!data||data>hojeKey){toast('Confira a data da compra.');return;}
+  if(bol&&!venc){toast('Informe o vencimento do boleto.');return;}
+  if(bol&&venc<data){toast('O vencimento está antes da data da compra.');return;}
+  const b=g('ok');b.disabled=true;b.textContent='Salvando...';
+  const id=fruRasc||(fruRasc='av_'+Date.now()+'_1');
+  const c={id,cat:AV_FRUTA,label:AV_FRUTA_LABEL,valor:v,data,desc:nome+' ('+String(q).replace('.',',')+' '+(m?m.un:'kg')+')'+(forn?' · '+forn:'')};
+  const nb=bol?{id:'fru_'+id,desc:c.desc.split(' · ')[0],valor:v,vencimento:venc,fornecedor:forn,pago:false,criada:new Date().toISOString()}:null;
+  try{
+    // o boleto vai primeiro: se a segunda gravação falhar, a compra não fica no sistema parecendo paga
+    if(nb)await sbUps('boletos',[{id:nb.id,descricao:nb.desc,valor:nb.valor,vencimento:nb.vencimento,fornecedor:nb.fornecedor,pago:false}]);
+    await sbUps('custos_op',[{id:c.id,cat:c.cat,label:c.label,valor:c.valor,data:c.data,descricao:c.desc}]);
+  }catch(e){console.warn('Compra de fruta:',e);toast('⚠ Não consegui salvar. Confira a internet e toque de novo.');return;}
+  finally{b.disabled=false;b.textContent='Registrar compra';}
+  fruRasc=null;
+  const mes=data.slice(0,7),o=fruMes(mes);o.compras[id]={m:k,q,pg:fruPg};fruGravar(mes,o);
   custosOp=[c,...custosOp.filter(x=>x.id!==id)];lsave('slj_custos_op2',custosOp);
-  if(fruNova===n)fruNova=null;
-  renderLaranjas();
-  toast(mes===hojeKey.slice(0,7)?'✓ Compra lançada: '+fruQ(q,m.un)+' · '+moeda(v):'✓ Compra lançada em '+mes.split('-').reverse().join('/')+'. Ela não entra na conta deste mês.');
+  if(nb){boletos=[nb,...boletos.filter(x=>x.id!==nb.id)];localStorage.setItem('slj_boletos',JSON.stringify(boletos));}
+  ['nome','q','valor','forn','venc'].forEach(i=>{g(i).value='';});
+  renderFrutas();
+  toast('✓ Compra registrada'+(nb?'. Boleto para '+venc.split('-').reverse().join('/'):' e paga')+'.');
+}
+function fruPagar(id){toggleBoleto('fru_'+id);renderFrutas();}
+function fruFiltrar(f,btn){fruFiltro=f;document.querySelectorAll('#page-frutas .fbtn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderFrutas();}
+function fruResumoELista(mats){
+  const mes=hojeKey.slice(0,7),set=(i,v)=>{document.getElementById(i).textContent=v;},soma=l=>l.reduce((s,x)=>s+(Number(x.valor)||0),0),br=d=>d.split('-').reverse().join('/');
+  const doMes=fruComprasMes(mes),todas=custosOp.filter(c=>c.cat===AV_FRUTA);
+  const abertos=boletos.filter(b=>String(b.id).startsWith('fru_')&&!b.pago).sort((a,b)=>String(a.vencimento).localeCompare(String(b.vencimento)));
+  set('fru-tot',moeda(soma(doMes)));set('fru-tot-sub',doMes.length+(doMes.length===1?' compra':' compras'));
+  set('fru-pago',moeda(soma(doMes.filter(c=>{const b=fruBoleto(c.id);return !b||b.pago;}))));
+  set('fru-aberto',moeda(soma(abertos)));set('fru-aberto-sub',abertos.length?'Próximo vence em '+br(abertos[0].vencimento):'Nenhum boleto em aberto');
+  // formulário: só as opções mudam; o que já foi digitado fica
+  const sel=document.getElementById('fru-n-k'),cur=sel.value,dt=document.getElementById('fru-n-data');
+  sel.innerHTML='<option value="">Escolha...</option>'+Object.values(mats).sort((a,b)=>a.nome.localeCompare(b.nome)).map(m=>'<option value="'+escLoc(m.k)+'">'+escLoc(m.nome)+'</option>').join('')+'<option value="outra">Outra (não está na fórmula)</option>';
+  sel.value=cur;if(sel.selectedIndex<0)sel.value='';fruFormMuda();
+  dt.max=hojeKey;if(!dt.value)dt.value=hojeKey;fruPagamento(fruPg);
+  document.getElementById('fru-forns').innerHTML=[...new Set(todas.map(c=>String(c.desc||'').split(' · ')).filter(p=>p.length>1).map(p=>p.pop()))].map(f=>'<option value="'+escLoc(f)+'">').join('');
+  const lista=(fruFiltro==='tudo'?todas:fruComprasMes(fruFiltro==='mes'?mes:larMesAnterior(mes))).slice().sort((a,b)=>String(b.data).localeCompare(String(a.data))||String(b.id).localeCompare(String(a.id)));
+  const cache={},tag=(t,f,c)=>'<span style="background:'+f+';color:'+c+';font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;white-space:nowrap">'+t+'</span>';
+  document.getElementById('fru-lista').innerHTML=lista.length?'<div class="card">'+lista.map(c=>{
+    const mc=String(c.data).slice(0,7),o=cache[mc]||(cache[mc]=fruMes(mc)),l=o.compras[c.id]||{},b=fruBoleto(c.id),p=String(c.desc||'').split(' · '),loja=p.length>1?p.pop():'',id=escLoc(c.id);
+    const st=b?(b.pago?tag('✓ Boleto pago','var(--green-bg)','var(--green)'):b.vencimento<hojeKey?tag('⚠ Boleto venceu em '+br(b.vencimento),'var(--red-bg)','var(--red)'):tag('⏳ Boleto vence em '+br(b.vencimento),'#FEF3C7','#92400E'))
+      :l.pg==='boleto'?tag('Boleto apagado em Compras','var(--bg2)','var(--text2)'):tag(l.pg==='pix'?'✓ Pago no PIX':'✓ Pago','var(--green-bg)','var(--green)');
+    return '<div class="fixo-item" style="flex-wrap:wrap"><div style="flex:1;min-width:150px"><div style="font-size:14px;font-weight:600;overflow-wrap:anywhere">'+escLoc(p.join(' · '))+'</div><div style="font-size:12px;color:var(--text3)">'+br(c.data)+(loja?' · '+escLoc(loja):'')+'</div></div>'
+      +st+'<span style="font-size:14px;font-weight:700;white-space:nowrap">'+moeda(c.valor)+'</span>'
+      +(b?'<button class="btn btn-outline" style="font-size:12px" onclick="fruPagar(\''+id+'\')">'+(b.pago?'Desmarcar':'✓ Paguei')+'</button>':'')
+      +'<button class="fru-x" aria-label="Apagar compra" title="Apagar compra" onclick="delCusto(\''+id+'\')">✕</button></div>'
+      +(l.pg&&fruLigada(o,c,mats)?'':fruLinhaCompra(c,o,mats));
+  }).join('')+'</div>':'<div class="empty"><span class="empty-icon">○</span><p>Nenhuma compra registrada.</p></div>';
 }
 function fruIr(sabor){
-  if(sabor){setTab('producao');setProdSabor(sabor);const f=document.getElementById('formula-card');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});return;}
-  setTab('compras');setComprasTab('avulsa',document.getElementById('compras-tab-avulsa'));
-  const a=document.getElementById('av-mes');a.value=hojeKey.slice(0,7);renderAvulsas();
+  if(!sabor){document.getElementById('fru-compras').scrollIntoView({behavior:'smooth'});return;}
+  setTab('producao');setProdSabor(sabor);const f=document.getElementById('formula-card');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});
 }
-function renderFrutas(todosP){
+function renderFrutas(){
   const el=document.getElementById('fru-corpo');if(!el)return;
+  const vistos=new Set(),todosP=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(p=>p&&!vistos.has(String(p.id))&&vistos.add(String(p.id)));
   // Quem está digitando não perde o número quando os dados sincronizam
-  const foco=el.contains(document.activeElement)?document.activeElement:null;
+  const foco=[el,document.getElementById('fru-lista')].some(x=>x.contains(document.activeElement))?document.activeElement:null;
   if(foco&&foco.tagName==='INPUT'&&foco.value!==foco.defaultValue)return;
   const mes=hojeKey.slice(0,7),mats=fruMateriais(),o=fruMes(mes),dm=k=>k.slice(8,10)+'/'+k.slice(5,7);
-  document.getElementById('fru-tit').textContent='🍓 Conferência das frutas e polpas — '+hoje.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  fruResumoELista(mats);
+  document.getElementById('fru-tit').textContent='Conferência — '+hoje.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
   const vendas=todosP.filter(p=>p.data&&p.data.startsWith(mes)&&p.data<=hojeKey&&!p.naoEntregue);
   // sabores vendidos cuja fórmula não diz quanto de fruta vai: não dá para conferir
   const comFormula=new Set(Object.values(mats).flatMap(m=>Object.keys(m.usos))),sem={};
@@ -5660,8 +5761,7 @@ function renderFrutas(todosP){
     return '<div class="fru-bloco"><h4>'+escLoc(m.nome)+'</h4>'
       +campo('ini','Sobrou do mês passado ('+m.un+')',typeof c.e.ini==='number'?'':c.ini!==null?'Veio da contagem de '+dm(c.ant.em||mes+'-01'):'Deixe vazio se não sobrou nada',c.ini,'0')
       +linha('+ Comprado no mês',q(c.comprado),c.comprado>0?moeda(c.pago)+' · '+moeda(c.pago/c.comprado)+' por '+m.un+(m.preco>0?' (na fórmula, '+moeda(m.preco)+')':''):'')
-      +c.itens.sort((a,b)=>b.c.data.localeCompare(a.c.data)).map(i=>'<div class="fru-sub" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>'+dm(i.c.data)+' · '+q(i.q)+' · '+moeda(i.c.valor)+(i.conta?'':' · depois da contagem, não entra na conta')+'</span><button class="fru-x" id="fru-x-'+escLoc(i.c.id)+'" aria-label="Apagar compra" title="Apagar compra" onclick="delCusto(\''+escLoc(i.c.id)+'\')">✕</button></div>').join('')
-      +(fruNova&&fruNova.k===m.k?fruFormCompra(m):'<button id="'+escLoc(id+'-comprar')+'" class="btn btn-primary btn-full" style="margin:8px 0" onclick="fruAbrirCompra(\''+k+'\')">＋ Lançar compra</button>')
+      +'<button id="'+escLoc(id+'-comprar')+'" class="btn btn-outline btn-full" style="margin:8px 0" onclick="fruAbrirCompra(\''+k+'\')">＋ Lançar compra</button>'
       +campo('fim','− Estoque agora ('+m.un+')',c.contou?'Contado em '+dm(c.ate)+'. A conta vai até esse dia':'Conte e digite aqui',c.contou?c.e.fim:null,'Contar')
       +(c.contou&&c.ate!==hojeKey?'<div style="padding:6px 0;text-align:right"><button type="button" class="btn" style="font-size:12px" onclick="fruSet(\''+k+'\',\'fim\','+c.e.fim+')">Contei hoje e deu o mesmo</button></div>':'')
       +linha('<b>= Usado</b>',temDado?q(c.usado):'—')
@@ -5674,7 +5774,7 @@ function renderFrutas(todosP){
   el.innerHTML=h;
   if(foco&&foco.id){const n=document.getElementById(foco.id);if(n)n.focus({preventScroll:true});}
 }
-// ── Quantidade de cada compra de fruta (Compras → Gastos aleatórios) ──
+// ── Quantidade de cada compra (as que vêm dos Gastos aleatórios chegam sem ela) ──
 function fruLigada(o,c,mats){const l=o.compras[c.id];return !!l&&(l.m==='outra'||(!!mats[l.m]&&l.q>0));}
 // Palpite da fruta pelo nome do produto; só vale depois que a quantidade é informada
 function fruPalpite(nome,mats){
@@ -5693,11 +5793,12 @@ function fruLinhaCompra(c,o,mats){
 function fruLigar(id){
   const c=custosOp.find(x=>String(x.id)===id);if(!c)return;
   const mes=String(c.data).slice(0,7),o=fruMes(mes),m=document.getElementById('fru-m-'+id).value,iq=document.getElementById('fru-q-'+id),q=parseFloat(iq.value);
-  if(m)o.compras[id]={m,q:q>0?q:null};else delete o.compras[id];
+  if(m)o.compras[id]={...o.compras[id],m,q:q>0?q:null};else delete o.compras[id];
   fruGravar(mes,o);
   iq.style.display=m==='outra'?'none':'';
   const ok=fruLigada(o,c,fruMateriais()),s=document.getElementById('fru-s-'+id);
   s.textContent=ok?'✓':m?'Falta a quantidade':'Escolha a fruta';s.style.color=ok?'var(--green)':'#B45309';
+  setTimeout(renderFrutas,0);
 }
 function renderLaranjas(){
   // Garantir data padrão = hoje
@@ -5817,7 +5918,6 @@ function renderLaranjas(){
       }
     }
     const ri=document.getElementById('lar-rend');if(ri&&document.activeElement!==ri)ri.value=larRend();
-    renderFrutas(todosP);
   }
   let lista=doFiltro;
   lista=[...lista].sort((a,b)=>{const n=x=>{const v=parseFloat(String(x.nf||'').replace(/\D/g,''));return isNaN(v)?null:v;};const na=n(a),nb=n(b);if(na!=null&&nb!=null&&na!==nb)return nb-na;const d=(b.data||'').localeCompare(a.data||'');if(d)return d;if(na!=null&&nb==null)return -1;if(na==null&&nb!=null)return 1;return 0;}); // com nota: ordem do nº (maior em cima); sem nota: entra na posição da sua data
@@ -8361,13 +8461,15 @@ function registrarCusto(){
 }
 
 function delCusto(id){
-  if(!confirm('Remover este lançamento?'))return;
+  const bol=fruBoleto(id);
+  if(!confirm(bol?'Remover esta compra e o boleto dela ('+moeda(bol.valor)+(bol.pago?', já pago':'')+')?':'Remover este lançamento?'))return;
+  if(bol){boletos=boletos.filter(b=>b!==bol);localStorage.setItem('slj_boletos',JSON.stringify(boletos));sbDel('boletos',`?id=eq.${bol.id}`).catch(()=>{});}
   custosOp=custosOp.filter(c=>c.id!==id);
   lsave('slj_custos_op2',custosOp);
   sbDel('custos_op',`?id=eq.${id}`).catch(()=>{});
   toast('Custo removido.');
   renderCustos();renderAvulsas();
-  if(document.getElementById('page-laranjas').classList.contains('active'))renderLaranjas();
+  fruAtualizar();
 }
 
 // ── COLABORADORES ──────────────────────────────────────────────────────────
@@ -14698,16 +14800,15 @@ function renderAvulsas(){
   const l=doMes.filter(c=>c.cat===AV_CAT),fr=doMes.filter(c=>c.cat===AV_FRUTA),soma=x=>x.reduce((s,c)=>s+(Number(c.valor)||0),0);
   document.getElementById('av-total').textContent=moeda(soma(l));
   const bt='border-radius:3px;padding:2px 8px;font-size:11px;cursor:pointer';
-  const fo=fruMes(mes.value),fm=fr.length?fruMateriais():{};
   const linhas=x=>'<div class="card">'+x.map(c=>{
     const p=String(c.desc||'').split(' · '),loja=p.length>1?p.pop():'',f=c.cat===AV_FRUTA,ir=f?'Passar para Gastos aleatórios':'Passar para Frutas e polpas';
     return '<div class="fixo-item"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;overflow-wrap:anywhere">'+escLoc(p.join(' · '))+'</div><div style="font-size:11px;color:var(--text3)">'+c.data.split('-').reverse().join('/')+(loja?' · '+escLoc(loja):'')+'</div></div>'
       +'<span style="font-size:14px;font-weight:700;color:var(--red);white-space:nowrap">'+moeda(c.valor)+'</span>'
       +'<button onclick="avTrocar(\''+escLoc(c.id)+'\')" aria-label="'+ir+'" title="'+ir+'" style="background:var(--bg2);border:1px solid var(--border2);'+bt+'">→ '+(f?'💰':'🍓')+'</button>'
-      +'<button onclick="delCusto(\''+escLoc(c.id)+'\')" aria-label="Apagar" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);'+bt+'">✕</button></div>'+(f?fruLinhaCompra(c,fo,fm):'');
+      +'<button onclick="delCusto(\''+escLoc(c.id)+'\')" aria-label="Apagar" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);'+bt+'">✕</button></div>';
   }).join('')+'</div>';
   el.innerHTML=(l.length?linhas(l):'<p style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center">Nenhum gasto aleatório neste mês.</p>')
-    +(fr.length?'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:18px 0 8px"><span style="font-size:13px;font-weight:700">🍓 Frutas e polpas compradas</span><b style="font-size:15px">'+moeda(soma(fr))+'</b></div><p style="font-size:12px;color:var(--text3);margin:0 0 8px">Diga a quantidade de cada compra para ela entrar na conferência da aba Laranja.</p>'+linhas(fr):'');
+    +(fr.length?'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:18px 0 8px"><span style="font-size:13px;font-weight:700">🍓 Frutas e polpas compradas</span><b style="font-size:15px">'+moeda(soma(fr))+'</b></div><p style="font-size:12px;color:var(--text3);margin:0 0 8px">A quantidade e a conferência ficam na aba <a href="#" onclick="setTab(\'frutas\');return false" style="color:var(--od);font-weight:700">Frutas e polpas</a>.</p>'+linhas(fr):'');
 }
 // Muda um lançamento já feito entre Gastos aleatórios e Frutas e polpas
 async function avTrocar(id){
