@@ -6150,7 +6150,7 @@ function larFotoConferir(){
     if(ruim.length)ruim.forEach(t=>linha('⚠ '+t,'#B91C1C'));else linha('✓ Tudo preenchido e a conta fecha.','#166534').style.fontWeight='700';
     linha('Confira com a foto, veja se já foi paga e toque em Registrar Compra.');
   }
-  const b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.style.cssText='padding:5px 10px;font-size:12px';b.textContent='Tirar a foto';b.onclick=larFotoFechar;el.appendChild(b);
+  const b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.style.cssText='padding:5px 10px;font-size:12px';b.textContent='Remover foto';b.onclick=larFotoFechar;el.appendChild(b);
 }
 
 function toggleConferidoLaranja(id){
