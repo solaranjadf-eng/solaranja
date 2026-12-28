@@ -334,7 +334,7 @@ a{color:var(--orange);text-decoration:none}
 .av-topo{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:10px}
 .av-item{display:grid;grid-template-columns:minmax(0,1fr) 105px auto;gap:6px;align-items:center;margin-bottom:6px}
 .av-item input{width:100%;height:38px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 10px;font-size:14px;min-width:0}
-@media(max-width:600px){.av-topo{grid-template-columns:1fr 1fr}.av-item{grid-template-columns:minmax(0,1fr) 92px auto}}
+@media(max-width:600px){button[id^="compras-tab-"]{padding:8px 2px!important;font-size:11px!important;min-width:0}.av-topo{grid-template-columns:1fr 1fr}.av-item{grid-template-columns:minmax(0,1fr) 92px auto}}
 @media(max-width:600px){.fixo-form{grid-template-columns:1fr}}
 #custos-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .custo-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:0;overflow:hidden}
@@ -700,7 +700,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-o</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-p</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2634,7 +2634,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button id="compras-tab-cartao" onclick="setComprasTab('cartao',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:var(--orange);color:#fff;font-family:'DM Sans',sans-serif">💳 Cartão Parcelado</button>
     <button id="compras-tab-boleto" onclick="setComprasTab('boleto',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif">📄 Boletos</button>
     <button id="compras-tab-semanal" onclick="setComprasTab('semanal',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif">🔁 Semanais</button>
-    <button id="compras-tab-avulsa" onclick="setComprasTab('avulsa',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif">🧾 Avulsas</button>
+    <button id="compras-tab-avulsa" onclick="setComprasTab('avulsa',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif">💰 Gastos aleatórios</button>
     <button id="compras-tab-pagas" onclick="setComprasTab('pagas',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif">✅ Pagas<span id="compras-pagas-n"></span></button>
   </div>
 
@@ -2759,7 +2759,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <div id="sem-lista"></div>
   </div>
 
-  <!-- COMPRAS AVULSAS: lê a nota (foto, PDF ou XML) no próprio navegador; a nota não é guardada -->
+  <!-- GASTOS ALEATÓRIOS: lê a nota (foto, PDF ou XML) no próprio navegador; a nota não é guardada -->
   <div id="compras-avulsa" style="display:none">
     <div class="card" style="margin-bottom:16px">
       <div style="font-size:14px;font-weight:700;margin-bottom:4px">🧾 Lançar pela nota</div>
@@ -14099,11 +14099,11 @@ function semCard(x){
       ${hist?`<div id="sem-h-${x.id}" style="display:none;margin-top:6px;border-top:1px solid var(--border)">${hist}</div>`:''}
     </div>`;
 }
-// ── COMPRAS AVULSAS: sabão, sacola de lixo, vasilha... lidas da nota ──
+// ── GASTOS ALEATÓRIOS (Compras): sabão, sacola de lixo, vasilha... lidas da nota ──
 // Cada produto vira um lançamento em custos_op (categoria "compra-avulsa"), então já desconta do lucro do mês.
 // A leitura é toda no navegador (sem custo): XML direto, PDF pelo pdf.js e foto pelo Tesseract. O arquivo não é enviado nem guardado.
 // O id é av_<chave da nota ou data/hora>_<n>: é ele que impede lançar a mesma nota duas vezes.
-const AV_CAT='compra-avulsa',AV_LABEL='🧾 Compra avulsa';
+const AV_CAT='compra-avulsa',AV_LABEL='💰 Gastos aleatórios';
 const AV_UN='UN|UND|UNID|UNI|PC|PCS|PCT|PT|CX|KG|GR|LT|ML|FD|DZ|RL|SC|GL|FR|BD|MT|PAR|KIT|JG|EA';
 let avNota=null,avLeitura=0;
 const avLimpo=t=>String(t||'').replace(/[<>]/g,' ').replace(/\s+/g,' ').trim();
@@ -14335,7 +14335,7 @@ function avResumo(){
   let h='<div style="display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin:4px 0 8px"><span>Soma</span><span>'+moeda(s)+'</span></div>';
   const cx=(cor,fundo,m)=>'<div style="font-size:12px;color:'+cor+';background:'+fundo+';border-radius:8px;padding:8px 10px;margin-bottom:8px">'+m+'</div>';
   if(rep==='sim')h+=cx('#991B1B','#FEF2F2','Essa nota já foi lançada. Para refazer, apague antes os lançamentos dela na lista abaixo.');
-  else if(rep)h+=cx('#92400E','#FEF3C7','Já existe uma compra avulsa neste dia com esse mesmo total. Confira se não é a mesma nota.');
+  else if(rep)h+=cx('#92400E','#FEF3C7','Já existe um gasto aleatório neste dia com esse mesmo total. Confira se não é a mesma nota.');
   if(t&&Math.abs(t-s)>0.01&&!avNota.mexeu)h+=cx('#92400E','#FEF3C7','O total da nota é <b>'+moeda(t)+'</b>, mas a soma dos produtos dá <b>'+moeda(s)+'</b>. Confira os valores ou se faltou algum produto.'
     +(s>t?'<br><button class="btn btn-outline" style="font-size:12px;margin-top:8px" onclick="avDesconto()">Foi desconto de '+moeda(avCent(s-t))+'</button>':''));
   document.getElementById('av-resumo').innerHTML=h;
@@ -14355,7 +14355,7 @@ function avRender(){
       +'<button onclick="avTirar('+i+')" aria-label="Tirar produto" style="background:none;border:none;color:var(--text3);font-size:16px;cursor:pointer;padding:6px">✕</button>'
       +(it.conferir?'<div id="av-conf-'+i+'" style="grid-column:1/-1;font-size:11px;color:#B45309;margin-top:-2px">⚠ Confira este valor: a leitura ficou em dúvida</div>':'')+'</div>').join('')
     +'<button class="btn btn-outline" style="font-size:12px;margin:4px 0 10px" onclick="avMais()">+ Outro produto</button>'
-    +'<div id="av-resumo"></div><div style="display:flex;gap:8px"><button class="btn btn-outline" onclick="avCancelar()">Cancelar</button><button class="btn btn-primary" id="av-ok" style="flex:1" onclick="avLancar()">Lançar compra</button></div></div>';
+    +'<div id="av-resumo"></div><div style="display:flex;gap:8px"><button class="btn btn-outline" onclick="avCancelar()">Cancelar</button><button class="btn btn-primary" id="av-ok" style="flex:1" onclick="avLancar()">Lançar gasto</button></div></div>';
   avResumo();
 }
 async function avLancar(){
@@ -14371,12 +14371,12 @@ async function avLancar(){
   const novos=itens.map((i,k)=>({id:'av_'+base+'_'+(k+1),cat:AV_CAT,label:AV_LABEL,valor:i.valor,data:n.data,
     desc:i.nome+(i.qtd!==1?' ('+String(i.qtd).replace('.',',')+(i.un?' '+avLimpo(i.un).toLowerCase():'')+')':'')+(n.loja?' · '+n.loja:'')}));
   try{await sbUps('custos_op',novos.map(c=>({id:c.id,cat:c.cat,label:c.label,valor:c.valor,data:c.data,descricao:c.desc})));}
-  catch(e){console.warn('Compras avulsas:',e);b.disabled=false;b.textContent='Lançar compra';toast('⚠ Não consegui salvar. Confira a internet e tente de novo.');return;}
+  catch(e){console.warn('Compras avulsas:',e);b.disabled=false;b.textContent='Lançar gasto';toast('⚠ Não consegui salvar. Confira a internet e tente de novo.');return;}
   const ids=new Set(novos.map(c=>c.id));
   custosOp=[...novos,...custosOp.filter(c=>!ids.has(c.id))];lsave('slj_custos_op2',custosOp);
   if(avNota===n)avCancelar();
   document.getElementById('av-mes').value=n.data.slice(0,7);renderAvulsas();
-  toast('✓ Compra lançada: '+moeda(novos.reduce((s,c)=>s+c.valor,0)));
+  toast('✓ Gasto lançado: '+moeda(novos.reduce((s,c)=>s+c.valor,0)));
 }
 function renderAvulsas(){
   const el=document.getElementById('av-lista'),mes=document.getElementById('av-mes');if(!el)return;
@@ -14388,7 +14388,7 @@ function renderAvulsas(){
     return '<div class="fixo-item"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;overflow-wrap:anywhere">'+escLoc(p.join(' · '))+'</div><div style="font-size:11px;color:var(--text3)">'+c.data.split('-').reverse().join('/')+(loja?' · '+escLoc(loja):'')+'</div></div>'
       +'<span style="font-size:14px;font-weight:700;color:var(--red);white-space:nowrap">'+moeda(c.valor)+'</span>'
       +'<button onclick="delCusto(\''+escLoc(c.id)+'\')" aria-label="Apagar" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);border-radius:3px;padding:2px 8px;font-size:11px;cursor:pointer">✕</button></div>';
-  }).join('')+'</div>':'<p style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center">Nenhuma compra avulsa neste mês.</p>';
+  }).join('')+'</div>':'<p style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center">Nenhum gasto aleatório neste mês.</p>';
 }
 
 // ── COMPRAS PAGAS: tudo que já foi pago por completo ──
