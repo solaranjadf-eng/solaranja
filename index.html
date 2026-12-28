@@ -672,7 +672,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/27-a</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/27-b</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -3196,6 +3196,14 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 </div>
 
 <!-- MODAL ENTREGUES DO DIA -->
+<div class="modal-bg" id="modal-sem-custo">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title">⚠ Sem custo do suco</div>
+    <div id="sem-custo-corpo"></div>
+    <button class="btn btn-outline btn-full" onclick="fecharModal('sem-custo')" style="margin-top:12px">Fechar</button>
+  </div>
+</div>
 <div class="modal-bg" id="modal-entregues">
   <div class="modal-box">
     <div class="modal-handle"></div>
@@ -4370,9 +4378,9 @@ function dashLucroPctRender(){
   const suf=window._dashSuf||'',pc=v=>v.toFixed(1).replace('.',',')+'%';
   let custo=0;const semCusto={};
   lista.forEach(p=>(p.itens||[]).forEach(it=>{
-    const s=it.sabor||'laranja',c=custos[s==='laranja'?it.tam:precoKey(it.tam,s)]||{};
+    const s=it.sabor||'laranja';
     custo+=getCustoTotal(it.tam,s)*it.qtd;
-    if(!(parseFloat(s==='laranja'?c.laranja:c.materia)>0)){const n=(SL[s]||s)+' '+(TL[it.tam]||it.tam);semCusto[n]=(semCusto[n]||0)+it.qtd;}
+    if(semCustoDoSuco(it)){const n=(SL[s]||s)+' '+(TL[it.tam]||it.tam);semCusto[n]=(semCusto[n]||0)+it.qtd;}
   }));
   const bruto=fat-custo;
   const imp=_dashImpMes&&_dashImpMes.mes===mes?_dashImpMes.valor:0;
@@ -4389,7 +4397,90 @@ function dashLucroPctRender(){
   el('dash-lucro-pct-sub').innerHTML=!(fat>0||custo>0)?'Sem vendas no período':
     '<b>'+moeda(v)+'</b> '+(est?'(estimado) ':'')+(real!==null?'depois de custos e imposto':liq!==null?'sem contar imposto':'após custo de produção')
     +(real!==null?'<br>Antes do imposto: '+pc(liq/fat*100):'')
-    +(sem?'<br><span style="color:#B45309">⚠ Sem custo do suco: '+sem+'</span>':'');
+    +(sem?'<br><button type="button" onclick="semCustoAbrir()" style="border:none;background:none;padding:4px 0;margin:0;font:inherit;text-align:left;color:#B45309;text-decoration:underline;cursor:pointer">⚠ Sem custo do suco: '+sem+' ›</button>':'');
+}
+// ── Início: aviso "Sem custo do suco" → clientes que compraram → campos do custo ──
+// O custo é do sabor e tamanho (o mesmo da aba Produção → Custo de Produção), não do cliente: salvar em um vale para todos.
+let _semCustoCli=null;
+function semCustoDoSuco(it){
+  const s=it.sabor||'laranja',c=custos[s==='laranja'?it.tam:precoKey(it.tam,s)]||{};
+  return !(parseFloat(s==='laranja'?c.laranja:c.materia)>0);
+}
+function semCustoClientes(){
+  const por={};
+  ((_lucroArgs&&_lucroArgs.lista)||[]).forEach(p=>(p.itens||[]).forEach(it=>{
+    const q=Number(it.qtd)||0;
+    if(!q||!semCustoDoSuco(it))return;
+    const id=String(p.clienteId||p.clienteNome),s=it.sabor||'laranja';
+    const c=por[id]||(por[id]={id,nome:p.clienteNome||'Cliente',un:0,datas:new Set(),itens:{}});
+    const k=s==='laranja'?it.tam:precoKey(it.tam,s),i=c.itens[k]||(c.itens[k]={key:k,tam:it.tam,sabor:s,un:0});
+    c.un+=q;i.un+=q;if(p.data)c.datas.add(p.data);
+  }));
+  return Object.values(por).sort((a,b)=>b.un-a.un||a.nome.localeCompare(b.nome));
+}
+function semCustoNome(i){return (SL[i.sabor]||i.sabor)+' '+(TL[i.tam]||i.tam);}
+function semCustoAbrir(){
+  _semCustoCli=null;
+  semCustoRender();
+  document.getElementById('modal-sem-custo').classList.add('open');
+}
+function semCustoCliente(n){
+  const c=semCustoClientes()[n];
+  _semCustoCli=c&&c.id!==_semCustoCli?c.id:null;
+  semCustoRender();
+}
+function semCustoRender(){
+  const dt=d=>d.slice(8,10)+'/'+d.slice(5,7);
+  document.getElementById('sem-custo-corpo').innerHTML='<p style="font-size:12px;color:var(--text2);margin:0 0 10px">Toque no cliente para colocar os valores.</p>'
+    +semCustoClientes().map((c,n)=>{
+      const ab=c.id===_semCustoCli,itens=Object.values(c.itens),datas=[...c.datas].sort();
+      return `<div style="border:1.5px solid ${ab?'var(--orange)':'var(--border)'};border-radius:12px;margin-bottom:8px;overflow:hidden">
+        <button type="button" onclick="semCustoCliente(${n})" aria-expanded="${ab}" style="width:100%;border:none;background:none;padding:12px 14px;font:inherit;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <span><b style="font-size:14px;color:var(--text)">${escLoc(c.nome)}</b><br><span style="font-size:12px;color:var(--text2)">${itens.map(i=>i.un+' un de '+escLoc(semCustoNome(i))).join(', ')}${datas.length?' · '+datas.map(dt).join(', '):''}</span></span>
+          <span style="color:var(--od);font-size:16px">${ab?'▾':'›'}</span>
+        </button>${ab?`<div style="padding:0 14px 14px">${itens.map(semCustoCampos).join('')}
+          <button type="button" class="btn btn-full" id="sc-salvar" onclick="semCustoSalvar()" style="background:var(--orange);color:#fff">Salvar</button>
+          <p style="font-size:11px;color:var(--text3);margin:8px 0 0">O custo é do sabor: vale para todos os clientes e aparece também em Produção → Custo de Produção.</p></div>`:''}
+      </div>`;}).join('');
+}
+// Embalagem e adesivo vazios no sabor usam os da laranja, por isso já vêm preenchidos
+function semCustoAtual(i){
+  const b=custos[i.tam]||{},c=custos[i.key]||{};
+  return {emb:parseFloat(c.embalagem!==undefined?c.embalagem:b.embalagem)||0,ade:parseFloat(c.adesivo!==undefined?c.adesivo:b.adesivo)||0};
+}
+function semCustoCampos(i){
+  const v=semCustoAtual(i),campo=(id,lbl,val)=>`<div class="pfw"><label>${lbl}</label><input type="number" id="${id}-${i.key}" step="0.01" min="0" inputmode="decimal" placeholder="R$ 0,00" value="${val||''}" oninput="semCustoTotal('${i.key}')"></div>`;
+  return `<div style="border-top:1px solid var(--border);padding-top:10px;margin-bottom:12px">
+    <div style="font-size:13px;font-weight:700;margin-bottom:6px">${escLoc(semCustoNome(i))} <span style="font-weight:500;color:var(--text3)">(custo de 1 unidade)</span></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${campo('sc-mat','Suco','')}${campo('sc-emb','Embalagem',v.emb)}${campo('sc-ade','Adesivo',v.ade)}</div>
+    <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px"><span>Custo total por unidade</span><b id="sc-tot-${i.key}">${moeda(v.emb+v.ade)}</b></div>
+  </div>`;
+}
+function semCustoVal(id,key){return parseFloat(document.getElementById(id+'-'+key)?.value)||0;}
+function semCustoTotal(key){document.getElementById('sc-tot-'+key).textContent=moeda(semCustoVal('sc-mat',key)+semCustoVal('sc-emb',key)+semCustoVal('sc-ade',key));}
+async function semCustoSalvar(){
+  const c=semCustoClientes().find(x=>x.id===_semCustoCli);if(!c)return;
+  const novos=Object.values(c.itens).map(i=>({i,ant:semCustoAtual(i),mat:semCustoVal('sc-mat',i.key),emb:semCustoVal('sc-emb',i.key),ade:semCustoVal('sc-ade',i.key)})).filter(n=>n.mat>0);
+  if(!novos.length){toast('Coloque o valor do suco.');return;}
+  if(novos.some(n=>n.emb<0||n.ade<0)){toast('O valor não pode ser negativo.');return;}
+  const b=document.getElementById('sc-salvar');b.disabled=true;b.textContent='Salvando...';
+  try{
+    // parte do que está no banco agora, para não apagar custo salvo em outro aparelho
+    const db=await sbGet('bling_tokens','?id=eq.4&refresh_token=eq.custos_producao');
+    const base=db&&db.length?JSON.parse(db[0].access_token||'{}'):JSON.parse(JSON.stringify(custos));
+    novos.forEach(({i,ant,mat,emb,ade})=>{
+      const o=base[i.key]={...(base[i.key]||{})};
+      o[i.sabor==='laranja'?'laranja':'materia']=mat;
+      if(emb!==ant.emb)o.embalagem=emb;
+      if(ade!==ant.ade)o.adesivo=ade;
+    });
+    await sbUps('bling_tokens',[{id:4,access_token:JSON.stringify(base),refresh_token:'custos_producao',expires_at:Date.now(),updated_at:new Date().toISOString()}]);
+    custos=base;lsave('slj_custos',custos);
+  }catch(e){b.disabled=false;b.textContent='Salvar';toast('Não salvou. Confira a internet e tente de novo.');return;}
+  _semCustoCli=null;
+  renderDash();renderCustosForm();
+  if(semCustoClientes().length)semCustoRender();else fecharModal('sem-custo');
+  toast('✓ Custo salvo. O lucro já foi recalculado.');
 }
 let _nfeCache={t:0,rows:null};
 async function dashNotasFiscais(){
