@@ -690,7 +690,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-i</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-j</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1009,8 +1009,9 @@ html.ja-logado .loading-overlay{background:var(--creme)}
   </div>
 
   <div class="dash-2col">
-  <!-- Dinheiro a receber (boletos no BB) — só admin -->
-  <div class="card" id="dash-card-receber" style="display:none">
+  <!-- Dinheiro a receber: boletos no BB e PIX cobrado pelo WhatsApp — só admin -->
+  <div id="dash-col-receber" style="display:none;flex-direction:column;gap:12px">
+  <div class="card" id="dash-card-receber" style="margin:0">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
       <div style="font-size:13px;font-weight:700;color:var(--text)">💵 Dinheiro a receber (boletos)</div>
       <div style="display:flex;gap:6px">
@@ -1036,6 +1037,34 @@ html.ja-logado .loading-overlay{background:var(--creme)}
       </div>
     </div>
     <div style="font-size:10px;color:var(--text3);margin-top:8px" id="rec-atualizado">Ainda não consultado.</div>
+  </div>
+  <div class="card" id="dash-card-pix" style="margin:0">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+      <div style="font-size:13px;font-weight:700;color:var(--text)">💬 Cobranças no PIX (WhatsApp)</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-outline" style="height:28px;font-size:11px;padding:0 10px" onclick="dashPixLista('')">Ver lista</button>
+        <button class="btn btn-outline" style="height:28px;font-size:11px;padding:0 10px" onclick="dashPixAtualizar(true)">🔄 Atualizar</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+      <div class="rec-box" onclick="dashPixLista('')" title="Ver tudo o que foi cobrado" style="background:var(--orange-bg,#FFF7ED);border:1px solid #FED7AA;cursor:pointer">
+        <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em">📤 Total cobrado</div>
+        <div style="font-size:20px;font-weight:700;color:#C2410C;margin-top:2px" id="pix-tot-total">—</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px" id="pix-tot-sub"></div>
+      </div>
+      <div class="rec-box" onclick="dashPixLista('p')" title="Ver o que já foi pago" style="background:#EFF6FF;border:1px solid #BFDBFE;cursor:pointer">
+        <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em">✅ Já pago</div>
+        <div style="font-size:20px;font-weight:700;color:#1D4ED8;margin-top:2px" id="pix-pg-total">—</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px" id="pix-pg-sub"></div>
+      </div>
+      <div class="rec-box" onclick="dashPixLista('a')" title="Ver o que está em aberto" style="background:var(--green-bg);border:1px solid var(--green-b);cursor:pointer">
+        <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em">🕐 Em aberto</div>
+        <div style="font-size:20px;font-weight:700;color:var(--green);margin-top:2px" id="pix-ab-total">—</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px" id="pix-ab-sub"></div>
+      </div>
+    </div>
+    <div style="font-size:10px;color:var(--text3);margin-top:8px" id="pix-atualizado">Carregando...</div>
+  </div>
   </div>
 
   <!-- Meta do mês -->
@@ -4260,9 +4289,9 @@ function recalcularImpostoLucro(){
 let dashRecBusy=false;
 function dashRecVisivel(){return typeof perfilAtual==='undefined'||perfilAtual==='admin'||!perfilAtual;}
 function dashReceberRender(){
-  const c=document.getElementById('dash-card-receber');if(!c)return;
+  const c=document.getElementById('dash-col-receber');if(!c)return;
   if(!dashRecVisivel()){c.style.display='none';return;}
-  c.style.display='';
+  c.style.display='flex';
   let d=null;try{d=JSON.parse(localStorage.getItem('slj_bb_resumo')||'null');}catch(e){}
   if(!d||!d.dados)return;
   const v=d.dados.vencidos||[],a=d.dados.avencer||[];
@@ -4374,9 +4403,78 @@ function dashReceberLista(sec){
   let d=null;try{d=JSON.parse(localStorage.getItem('slj_bb_resumo')||'null');}catch(e){}
   if(d&&d.dados)bbAbrirLista(d.dados,'');else baixaConsultarBB();
 }
+// ── Início: cobranças no PIX (enviadas pelo WhatsApp, sem boleto) ──
+const PIX_DIAS=30; // mostra o que foi cobrado neste período, mais o que ficou em aberto de antes
+let dashPixDados=null,dashPixTs=0,dashPixGrav=-1,dashPixBusy=false;
+// Um item por pedido: cobrança reenviada não soma duas vezes, e pedido com boleto fica só no quadro dos boletos
+function dashPixMontar(envios,peds,agora){
+  const comBoleto=new Set(),porPed=new Map();
+  envios.forEach(e=>{
+    const ids=(e.pedidos_ids||[]).map(String);
+    if(e.status!=='whatsapp'){if(e.boleto_nosso_numero&&e.status!=='cancelado')ids.forEach(i=>comBoleto.add(i));return;}
+    const quando=e.enviado_em||e.created_at;
+    ids.forEach(i=>{const a=porPed.get(i);if(!a||quando>a.quando)porPed.set(i,{quando,conferir:e.erro||''});});
+  });
+  const limite=agora-PIX_DIAS*86400000;
+  return peds.filter(p=>porPed.has(String(p.id))&&!comBoleto.has(String(p.id))&&Number(p.total)>0&&!p.troca&&!tipoGratis(p))
+    .map(p=>{const e=porPed.get(String(p.id));return {id:String(p.id),cliId:String(p.cliente_id),cliente:p.cliente_nome||'',data:p.data,total:Number(p.total),pago:!!p.pago,auto:!!p.pago_auto,quando:e.quando,conferir:p.pago?'':e.conferir};})
+    .filter(i=>!i.pago||new Date(i.quando).getTime()>=limite);
+}
+async function dashPixAtualizar(forcar){
+  if(dashPixBusy||!dashRecVisivel()||!sbSessao)return;
+  if(!forcar&&dashPixGrav===_sbGravacoes&&Date.now()-dashPixTs<60000)return;
+  dashPixBusy=true;
+  const st=document.getElementById('pix-atualizado');if(st&&forcar)st.textContent='Atualizando...';
+  const grav=_sbGravacoes;
+  try{
+    const env=await sbGetAll('cobranca_envios','?or=(status.eq.whatsapp,boleto_nosso_numero.not.is.null)&order=created_at.asc,id&select=pedidos_ids,boleto_nosso_numero,status,created_at,enviado_em,erro');
+    if(!env)throw new Error('sem resposta do banco');
+    const ids=[...new Set(env.filter(e=>e.status==='whatsapp').flatMap(e=>(e.pedidos_ids||[]).map(String)))].filter(i=>/^\d+$/.test(i));
+    const partes=[];for(let i=0;i<ids.length;i+=200)partes.push(ids.slice(i,i+200));
+    const peds=(await Promise.all(partes.map(l=>sbGet('pedidos','?id=in.('+l.join(',')+')&select=id,cliente_id,cliente_nome,data,total,pago,pago_auto,troca,brinde,parceria,propaganda,perda')))).flatMap(l=>l||[]);
+    dashPixDados=dashPixMontar(env,peds,Date.now());dashPixTs=Date.now();dashPixGrav=grav;
+    dashPixRender();
+  }catch(e){console.warn('[pix]',e);if(st)st.textContent='⚠ Não consegui atualizar. Tente de novo.';}
+  dashPixBusy=false;
+}
+function dashPixRender(){
+  if(!dashPixDados)return;
+  const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t;};
+  const bloco=(id,l,vazio)=>{
+    set('pix-'+id+'-total',moeda(l.reduce((t,i)=>t+i.total,0)));
+    set('pix-'+id+'-sub',l.length?new Set(l.map(i=>i.cliId)).size+' cliente(s) · '+l.length+' pedido(s)':vazio);
+  };
+  bloco('tot',dashPixDados,'Nenhuma cobrança enviada');
+  bloco('pg',dashPixDados.filter(i=>i.pago),'Nada pago ainda');
+  bloco('ab',dashPixDados.filter(i=>!i.pago),'Nada em aberto 🎉');
+  set('pix-atualizado','Últimos '+PIX_DIAS+' dias, mais o que ficou em aberto de antes · sem os pedidos com boleto · '+new Date(dashPixTs).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
+}
+// f: '' = tudo, 'p' = pagos, 'a' = em aberto
+function dashPixLista(f){
+  if(!dashPixDados){toast('Ainda carregando. Tente de novo em instantes.');return;}
+  let m=document.getElementById('modal-pix');
+  if(!m){m=document.createElement('div');m.id='modal-pix';document.body.appendChild(m);}
+  m.style.cssText='display:flex;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:12px';
+  m.onclick=e=>{if(e.target===m)m.style.display='none';};
+  const it=dashPixDados.filter(i=>f===''||i.pago===(f==='p'));
+  const cli=new Map();it.forEach(i=>{if(!cli.has(i.cliId))cli.set(i.cliId,[]);cli.get(i.cliId).push(i);});
+  const soma=l=>l.reduce((t,i)=>t+i.total,0);
+  // em aberto primeiro, do maior valor para o menor
+  const grupos=[...cli.values()].sort((a,b)=>soma(b.filter(i=>!i.pago))-soma(a.filter(i=>!i.pago))||soma(b)-soma(a));
+  const aba=(k,t)=>'<button onclick="dashPixLista(\''+k+'\')" class="btn '+(k===f?'btn-primary':'btn-outline')+'" style="height:30px;font-size:12px;padding:0 12px">'+t+'</button>';
+  const linha=i=>'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;color:var(--text3)"><span>Pedido de '+cobFmtData(i.data)+' · cobrado em '+cobDiaMes(i.quando)+(i.conferir?'<br><span style="color:#92400E;font-weight:700">📎 Conferir comprovante: '+escLoc(i.conferir)+'</span>':'')+'</span>'+
+    '<span style="white-space:nowrap;font-weight:700;color:'+(i.pago?'#1D4ED8':'var(--green)')+'">'+moeda(i.total)+' · '+(i.pago?(i.auto?'pago (comprovante)':'pago'):'em aberto')+'</span></div>';
+  m.innerHTML='<div style="background:var(--white,#fff);border-radius:14px;padding:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">💬 Cobranças no PIX (WhatsApp)</div><button onclick="document.getElementById(\'modal-pix\').style.display=\'none\'" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button></div>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">'+aba('','Tudo')+aba('a','Em aberto')+aba('p','Já pago')+'</div>'+
+    '<div style="font-size:13px;font-weight:700;margin-bottom:6px">'+cli.size+' cliente(s) · '+it.length+' pedido(s) · '+moeda(soma(it))+'</div>'+
+    (grupos.length?grupos.map(l=>'<div style="border-bottom:1px solid var(--border);padding:9px 4px;font-size:12px"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+escLoc(l[0].cliente)+'</strong><strong style="white-space:nowrap">'+moeda(soma(l))+'</strong></div>'+l.sort((a,b)=>String(a.data).localeCompare(String(b.data))).map(linha).join('')+'</div>').join(''):'<div class="empty"><p>Nada aqui.</p></div>')+
+    '<div style="font-size:10px;color:var(--text3);margin-top:10px">Cobranças enviadas pelo WhatsApp e ainda sem boleto. "Pago" é o que está marcado como pago no sistema, à mão ou pelo comprovante do cliente.</div></div>';
+}
 function dashReceberInit(){
   dashReceberRender();
   if(!dashRecVisivel())return;
+  dashPixRender();dashPixAtualizar(false);
   let ts=0;try{ts=(JSON.parse(localStorage.getItem('slj_bb_resumo')||'null')||{}).ts||0;}catch(e){}
   if(Date.now()-ts>60*60*1000)dashReceberAtualizar(true);
 }
