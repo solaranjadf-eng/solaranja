@@ -331,6 +331,10 @@ a{color:var(--orange);text-decoration:none}
 .fixo-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
 .fixo-form{display:grid;grid-template-columns:2fr 1fr auto;gap:10px;align-items:end}
 .fixo-form .form-group{margin:0;min-width:0}
+.av-topo{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:10px}
+.av-item{display:grid;grid-template-columns:minmax(0,1fr) 105px auto;gap:6px;align-items:center;margin-bottom:6px}
+.av-item input{width:100%;height:38px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 10px;font-size:14px;min-width:0}
+@media(max-width:600px){.av-topo{grid-template-columns:1fr 1fr}.av-item{grid-template-columns:minmax(0,1fr) 92px auto}}
 @media(max-width:600px){.fixo-form{grid-template-columns:1fr}}
 #custos-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .custo-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:0;overflow:hidden}
@@ -696,7 +700,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-n</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-o</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2630,6 +2634,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button id="compras-tab-cartao" onclick="setComprasTab('cartao',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:var(--orange);color:#fff;font-family:'DM Sans',sans-serif">💳 Cartão Parcelado</button>
     <button id="compras-tab-boleto" onclick="setComprasTab('boleto',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif">📄 Boletos</button>
     <button id="compras-tab-semanal" onclick="setComprasTab('semanal',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif">🔁 Semanais</button>
+    <button id="compras-tab-avulsa" onclick="setComprasTab('avulsa',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif">🧾 Avulsas</button>
     <button id="compras-tab-pagas" onclick="setComprasTab('pagas',this)" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif">✅ Pagas<span id="compras-pagas-n"></span></button>
   </div>
 
@@ -2752,6 +2757,25 @@ html.ja-logado .loading-overlay{background:var(--creme)}
       </div>
     </details>
     <div id="sem-lista"></div>
+  </div>
+
+  <!-- COMPRAS AVULSAS: lê a nota (foto, PDF ou XML) no próprio navegador; a nota não é guardada -->
+  <div id="compras-avulsa" style="display:none">
+    <div class="card" style="margin-bottom:16px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:4px">🧾 Lançar pela nota</div>
+      <p style="font-size:12px;color:var(--text3);margin:0 0 12px">Envie a foto do cupom, o PDF ou o XML. O sistema pega os produtos e os valores, você confere e lança. A nota não fica guardada. Laranja, polpa e garrafa não entram aqui, porque já contam no custo de produção.</p>
+      <input type="file" id="av-arq" accept="image/*,application/pdf,.pdf,.xml,text/xml,application/xml" onchange="avLer(this)" style="display:none">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary" id="av-btn-arq" style="flex:2;min-width:170px" onclick="document.getElementById('av-arq').click()">📎 Carregar nota</button>
+        <button class="btn btn-outline" id="av-btn-mao" style="flex:1;min-width:130px" onclick="avNovaMao()">Digitar sem nota</button>
+      </div>
+      <div id="av-form" role="status" style="margin-top:12px"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+      <input type="month" id="av-mes" aria-label="Mês" onchange="renderAvulsas()" style="height:34px;font-size:13px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 8px">
+      <span style="font-size:13px;color:var(--text3)">Total: <b id="av-total" style="color:var(--red);font-size:15px">R$ 0,00</b></span>
+    </div>
+    <div id="av-lista"></div>
   </div>
 
   <!-- PAGAS: o que já foi pago por completo sai das outras abas e fica guardado aqui -->
@@ -4068,7 +4092,7 @@ async function sincronizar(){
         boletos=dbBol.map(b=>({id:b.id,desc:b.descricao,valor:b.valor,vencimento:b.vencimento,fornecedor:b.fornecedor||'',pago:b.pago||false}));
         localStorage.setItem('slj_boletos',JSON.stringify(boletos));
       }
-      try{renderComprasCartao();renderBoletos();renderSemanais();}catch(e){}
+      try{renderComprasCartao();renderBoletos();renderSemanais();renderAvulsas();}catch(e){}
       const dbNotas=await pega('notas','?order=created_at&limit=200');
       if(dbNotas&&dbNotas.length){
         notas=dbNotas.map(n=>({id:n.id,texto:n.texto,prioridade:n.prioridade,feita:n.feita||false,criada:n.criada||''}));
@@ -8154,7 +8178,7 @@ function delCusto(id){
   lsave('slj_custos_op2',custosOp);
   sbDel('custos_op',`?id=eq.${id}`).catch(()=>{});
   toast('Custo removido.');
-  renderCustos();
+  renderCustos();renderAvulsas();
 }
 
 // ── COLABORADORES ──────────────────────────────────────────────────────────
@@ -8875,7 +8899,7 @@ function renderCustos(){
       <div class="card" style="margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:10px">
         <div style="flex:1;min-width:0">
           <div style="font-size:13px;font-weight:600;color:var(--text)">${c.label}</div>
-          <div style="font-size:11px;color:var(--text3);margin-top:2px">${c.data?new Date(c.data+'T12:00:00').toLocaleDateString('pt-BR'):'—'}${c.desc?' · '+c.desc:''}</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">${c.data?new Date(c.data+'T12:00:00').toLocaleDateString('pt-BR'):'—'}${c.desc?' · '+escLoc(c.desc):''}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
           <span style="font-size:14px;font-weight:700;color:var(--red)">${moeda(c.valor)}</span>
@@ -14075,6 +14099,298 @@ function semCard(x){
       ${hist?`<div id="sem-h-${x.id}" style="display:none;margin-top:6px;border-top:1px solid var(--border)">${hist}</div>`:''}
     </div>`;
 }
+// ── COMPRAS AVULSAS: sabão, sacola de lixo, vasilha... lidas da nota ──
+// Cada produto vira um lançamento em custos_op (categoria "compra-avulsa"), então já desconta do lucro do mês.
+// A leitura é toda no navegador (sem custo): XML direto, PDF pelo pdf.js e foto pelo Tesseract. O arquivo não é enviado nem guardado.
+// O id é av_<chave da nota ou data/hora>_<n>: é ele que impede lançar a mesma nota duas vezes.
+const AV_CAT='compra-avulsa',AV_LABEL='🧾 Compra avulsa';
+const AV_UN='UN|UND|UNID|UNI|PC|PCS|PCT|PT|CX|KG|GR|LT|ML|FD|DZ|RL|SC|GL|FR|BD|MT|PAR|KIT|JG|EA';
+let avNota=null,avLeitura=0;
+const avLimpo=t=>String(t||'').replace(/[<>]/g,' ').replace(/\s+/g,' ').trim();
+const avCent=v=>Math.round(v*100)/100;
+// "1.234,56", "12,9", "2,0000" e também "12.90" (ponto no lugar da vírgula, comum em foto)
+function avNum(s){
+  s=String(s||'').replace(/[^\d.,]/g,'');
+  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
+  else if(/\.\d{3}$/.test(s))s=s.replace(/\./g,'');
+  return parseFloat(s)||0;
+}
+// Chave de acesso: 44 números com dígito verificador, então número lido errado não passa
+function avChaveOk(c){
+  if(!/^\d{44}$/.test(c)||!/^(55|65)$/.test(c.slice(20,22)))return false;
+  let s=0;for(let i=0;i<43;i++)s+=Number(c[42-i])*(2+i%8);
+  const r=s%11;return Number(c[43])===(r<2?0:11-r);
+}
+function avAcharChave(txt){
+  for(const m of String(txt).matchAll(/(?:\d[\s.]{0,3}){44,}/g)){
+    const d=m[0].replace(/\D/g,'');
+    for(let i=0;i+44<=d.length;i++)if(avChaveOk(d.substr(i,44)))return d.substr(i,44);
+  }
+  return '';
+}
+function avAcharData(txt){
+  const t=String(txt),re=/(\d{2})\/(\d{2})\/(20\d{2}|\d{2})(?!\d)/;
+  const m=(t.match(new RegExp('emiss[aã]o[\\s\\S]{0,60}?'+re.source,'i'))||[]).slice(-3);
+  const a=m.length===3?m:(t.match(re)||[]).slice(1);
+  if(a.length<3)return '';
+  const iso=(a[2].length===2?'20'+a[2]:a[2])+'-'+a[1]+'-'+a[0];
+  return !isNaN(new Date(iso+'T12:00:00'))&&iso<=hojeKey?iso:'';
+}
+function avItem(nome,qtd,un,unit,valor){
+  // qtd x preço tem que dar o valor da linha; se não der, o número pode ter sido lido errado
+  const conta=qtd>0&&unit>0?avCent(qtd*unit):0;
+  if(!valor)valor=conta;
+  return {nome:avLimpo(nome),qtd:qtd||1,un:un||'',valor:avCent(valor),conferir:!!conta&&Math.abs(conta-valor)>0.02};
+}
+function avLerXml(txt){
+  const dom=new DOMParser().parseFromString(txt,'text/xml');
+  const g=(el,t)=>{const x=el&&el.getElementsByTagNameNS('*',t)[0];return x?x.textContent.trim():'';};
+  const inf=dom.getElementsByTagNameNS('*','infNFe')[0];
+  if(!inf)throw new Error('Esse XML não é de uma nota de produto.');
+  const emit=inf.getElementsByTagNameNS('*','emit')[0],tot=inf.getElementsByTagNameNS('*','ICMSTot')[0];
+  const itens=[...inf.getElementsByTagNameNS('*','det')].map(d=>{
+    const n=t=>parseFloat(g(d,t))||0;
+    return avItem(g(d,'xProd'),n('qCom'),g(d,'uCom'),0,n('vProd')-n('vDesc')+n('vFrete')+n('vSeg')+n('vOutro')+n('vIPI')+n('vICMSST'));
+  });
+  return {chave:String(inf.getAttribute('Id')||'').replace(/\D/g,''),loja:avLimpo(g(emit,'xFant')||g(emit,'xNome')),
+    data:(g(inf,'dhEmi')||g(inf,'dEmi')).slice(0,10),total:parseFloat(g(tot,'vNF'))||0,itens};
+}
+// Nota grande (DANFE): a linha do produto tem NCM (8 números), CST, CFOP, unidade, quantidade, preço e total
+function avItensDanfe(linhas){
+  const re=new RegExp('^(.*?)\\s+(?:\\d{8}|\\d{4}\\.\\d{2}\\.\\d{2})\\s+\\d\\s?\\/?\\d{2,3}\\s+\\d\\.?\\d{3}\\s+([A-Za-zÇç]{1,6}\\d{0,3})\\s+([\\d.,]+)\\s+([\\d.,]+)\\s+([\\d.,]+)');
+  const itens=[];let x0=null,x1=null;
+  for(const l of linhas){
+    const m=l.txt.match(re);
+    if(m){
+      const temCod=l.itens.length>1&&/\d/.test(l.itens[0].str)&&!/\s/.test(l.itens[0].str.trim());
+      const nome=temCod?m[1].replace(/^\S+\s+/,''):m[1];
+      x0=l.itens[temCod?1:0].x;x1=(l.itens.find(i=>/^\s*(\d{8}|\d{4}\.\d{2}\.\d{2})/.test(i.str))||{x:x0+200}).x;
+      itens.push(avItem(nome,avNum(m[3]),m[2],avNum(m[4]),avNum(m[5])));
+    }else if(itens.length){
+      if(/DADOS ADICIONAIS|C[AÁ]LCULO DO ISSQN|INFORMA[CÇ][OÕ]ES COMPLEMENTARES|RESERVADO AO FISCO/i.test(l.txt)){x0=null;continue;}
+      // continuação do nome: só texto dentro da coluna da descrição
+      if(x0!==null&&l.itens.every(i=>i.x>=x0-3&&i.x<x1)&&l.txt.length<120)itens[itens.length-1].nome=avLimpo(itens[itens.length-1].nome+' '+l.txt);
+      else x0=null;
+    }
+  }
+  return itens;
+}
+// Cupom (NFC-e), da foto, do PDF ou da página de consulta
+function avItensCupom(linhas){
+  const din='(\\d[\\d.]*[.,]\\s?\\d{2})',fim='\\s*[A-Z]{0,2}\\d{0,2}\\W*$';
+  const reX=new RegExp('^(.*?)\\s*(\\d+(?:[.,]\\d{1,4})?)\\s*([A-Za-z]{2,4})?\\s*[xX×*]\\s*(?:R\\$\\s*)?(\\d[\\d.]*[.,]\\d{1,4})(?:\\s*=)?\\s+(?:.*\\s)?(?:R\\$\\s*)?'+din+fim);
+  const reCol=new RegExp('^(.*?)\\s*(\\d+(?:[.,]\\d{1,4})?)\\s*('+AV_UN+')\\.?\\s+(?:R\\$\\s*)?(\\d[\\d.]*[.,]\\d{1,4})\\s+(?:R\\$\\s*)?'+din+fim,'i');
+  const reQt=/^(.*?)\s*Qtde?\.?\s*:?\s*([\d.,]+)\s*UN:?\s*([A-Za-z]*)\s*Vl\.?\s*Unit\.?\s*:?\s*([\d.,]+)(?:\s*Vl\.?\s*Total)?\s*([\d.,]+)?/i;
+  const reFim=/(qtde?|quantidade)\.?\s*(total)?\s*(de)?\s*it|^\W*(sub\s*-?\s*)?total\b|valor\s*(total|a\s*pagar)|forma\s*(de)?\s*pag/i;
+  const reCab=/c[oó]digo.*descri|descri[cç][aã]o.*(qtd|vl|valor|un)|^\W*item\b.*(c[oó]d|desc)/i;
+  const nomeLimpo=t=>avLimpo(t.replace(/\(?\s*c[oó]d(igo)?\.?\s*:?\s*\d+\s*\)?/ig,' ').replace(/Vl\.?\s*Total/ig,' ')
+    .replace(/^\W*(?:\d{1,3}\s+)?(?:\d{4,14}\s+)?/,'').replace(/^[^A-Za-zÀ-ú0-9]+|[^A-Za-zÀ-ú0-9)%.]+$/g,'').replace(/\s+[^A-Za-zÀ-ú0-9]$/,''));
+  const cab=linhas.findIndex(l=>reCab.test(l));
+  const itens=[];let pend='';
+  for(const l of linhas.slice(cab+1)){
+    if(reFim.test(l)&&!/unit/i.test(l)){if(itens.length)break;pend='';continue;}
+    const m=l.match(reQt)||l.match(reX)||l.match(reCol);
+    if(m){
+      const nome=nomeLimpo(m[1])||nomeLimpo(pend);
+      const it=avItem((/[A-Za-zÀ-ú]{2}/.test(nome)?nome:nomeLimpo(pend)),avNum(m[2]),m[3],avNum(m[4]),avNum((m[5]||'').replace(/\s/g,'')));
+      pend='';
+      if(it.valor>0){if(!it.nome){it.nome='Produto '+(itens.length+1);it.conferir=true;}itens.push(it);}
+    }else if(/^\W*(desconto|acr[eé]scimo)/i.test(l))pend='';
+    else if(cab>=0||itens.length||/\(\s*c[oó]d/i.test(l)||/^\W*\d{1,3}\s+\d{4,14}\s/.test(l))pend=l;
+  }
+  return itens;
+}
+function avAcharTotal(linhas,danfe){
+  const reV=/\d[\d.]*[.,]\s?\d{2}(?!\d)/g;
+  const rot=danfe?[/VALOR TOTAL DA NOTA/i]:[/valor\s*a\s*pagar/i,/valor\s*total/i,/^\W*total\b(?!.*(it|trib))/i];
+  for(const r of rot)for(let i=0;i<linhas.length;i++){
+    if(!r.test(linhas[i])||/tribut|itens/i.test(linhas[i]))continue;
+    const v=linhas[i].match(reV)||(linhas[i+1]||'').match(reV);
+    if(v)return avNum(v[v.length-1].replace(/\s/g,''));
+  }
+  return 0;
+}
+function avAcharLoja(linhas,txt){
+  const m=txt.match(/RECEBEMOS DE\s+(.+?)\s+(?:OS PRODUTOS|A MERCADORIA|OS\s)/i);
+  if(m)return avLimpo(m[1]).slice(0,60);
+  const l=linhas.slice(0,10).find(l=>(l.match(/[A-Za-zÀ-ú]/g)||[]).length>=6&&!/cnpj|documento|danfe|nota fiscal|nfc-?e|cupom|consulta|emiss|chave|extrato/i.test(l));
+  return l?avLimpo(l.replace(/^[^A-Za-zÀ-ú0-9]+|[^A-Za-zÀ-ú0-9.]+$/g,'').replace(/\s+\S$/,'')).slice(0,60):'';
+}
+// linhas: [{txt,itens:[{str,x}]}] (a foto só tem o texto)
+function avMontar(linhas){
+  const ls=linhas.map(l=>l.txt),txt=ls.join('\n');
+  let itens=avItensDanfe(linhas);const danfe=itens.length>0;
+  if(!danfe)itens=avItensCupom(ls);
+  const chave=avAcharChave(txt),total=avAcharTotal(ls,danfe);
+  // desconto no fim da nota: reparte entre os produtos quando fecha certinho com o total
+  const soma=avCent(itens.reduce((s,i)=>s+i.valor,0));
+  if(total&&soma>total){
+    const v=ls.flatMap((l,i)=>/desconto/i.test(l)?ls.slice(i,i+3):[]).flatMap(l=>l.match(/\d[\d.]*[.,]\d{2}(?!\d)/g)||[]).map(avNum);
+    if(v.some(d=>Math.abs(soma-d-total)<0.015))avRepartir(itens,total);
+  }
+  return {chave,loja:avAcharLoja(ls,txt),data:avAcharData(txt),total,itens};
+}
+function avRepartir(itens,total){
+  const soma=itens.reduce((s,i)=>s+i.valor,0);if(!(soma>0))return;
+  itens.forEach(i=>{i.valor=avCent(i.valor*total/soma);});
+  const maior=itens.reduce((a,b)=>b.valor>a.valor?b:a);
+  maior.valor=avCent(maior.valor+total-itens.reduce((s,i)=>s+i.valor,0));
+}
+async function avLinhasPdf(file,aviso){
+  const lib=await bolCarregarPdfJs(),pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
+  const n=Math.min(pdf.numPages,5);
+  for(let p=1;p<=n;p++){
+    const c=await(await pdf.getPage(p)).getTextContent(),ls=[];
+    c.items.filter(i=>i.str.trim()).map(i=>({str:i.str,x:i.transform[4],y:i.transform[5]})).sort((a,b)=>b.y-a.y).forEach(i=>{
+      const u=ls[ls.length-1];if(u&&Math.abs(u.y-i.y)<=2.5)u.itens.push(i);else ls.push({y:i.y,itens:[i]});
+    });
+    ls.forEach(l=>{l.itens.sort((a,b)=>a.x-b.x);l.txt=l.itens.map(i=>i.str.trim()).join(' ');out.push(l);});
+  }
+  if(out.reduce((s,l)=>s+l.txt.length,0)>60)return out;
+  // PDF escaneado: vira imagem e passa pela leitura de foto
+  for(let p=1;p<=Math.min(n,2);p++){
+    const pg=await pdf.getPage(p),vp=pg.getViewport({scale:1600/pg.getViewport({scale:1}).width}),cv=document.createElement('canvas');
+    cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+    out.push(...await avLinhasFoto(cv,aviso));
+  }
+  return out;
+}
+function avCarregarOcr(){
+  if(window.Tesseract)return Promise.resolve();
+  return new Promise((ok,erro)=>{
+    const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    s.onload=()=>ok();s.onerror=()=>{s.remove();erro(new Error('Não consegui carregar o leitor de foto. Confira a internet e tente de novo.'));};
+    document.head.appendChild(s);
+  });
+}
+// Deixa a foto em cinza e tira a sombra: divide cada ponto pelo tom do papel em volta dele
+function avPrepararFoto(img){
+  const w0=img.width,h0=img.height,k=Math.min(Math.max(1,1400/w0),2400/Math.max(w0,h0)*1.4,3);
+  const w=Math.round(w0*k),h=Math.round(h0*k);
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const cx=cv.getContext('2d',{willReadFrequently:true});cx.imageSmoothingQuality='high';cx.drawImage(img,0,0,w,h);
+  const pq=document.createElement('canvas');pq.width=Math.max(1,Math.round(w/40));pq.height=Math.max(1,Math.round(h/40));
+  const px=pq.getContext('2d');px.imageSmoothingQuality='high';px.drawImage(cv,0,0,pq.width,pq.height);
+  const bg=document.createElement('canvas');bg.width=w;bg.height=h;
+  const bx=bg.getContext('2d',{willReadFrequently:true});bx.imageSmoothingQuality='high';bx.drawImage(pq,0,0,w,h);
+  const a=cx.getImageData(0,0,w,h),d=a.data,b=bx.getImageData(0,0,w,h).data;
+  for(let i=0;i<d.length;i+=4){
+    const g=d[i]*.3+d[i+1]*.59+d[i+2]*.11,f=b[i]*.3+b[i+1]*.59+b[i+2]*.11;
+    const v=Math.max(0,Math.min(255,g/Math.max(f,1)*235));d[i]=d[i+1]=d[i+2]=v;
+  }
+  cx.putImageData(a,0,0);return cv;
+}
+async function avLinhasFoto(img,aviso){
+  await avCarregarOcr();
+  const CDN='https://cdn.jsdelivr.net/npm/';
+  const wk=await Tesseract.createWorker('por',1,{workerPath:CDN+'tesseract.js@5.1.1/dist/worker.min.js',corePath:CDN+'tesseract.js-core@5.1.1',
+    langPath:CDN+'@tesseract.js-data/por@1.0.0/4.0.0_best_int',logger:m=>{if(m.status==='recognizing text')aviso('Lendo a foto... '+Math.round(m.progress*100)+'%');}});
+  try{
+    await wk.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+    const r=await wk.recognize(avPrepararFoto(img),{rotateAuto:true});
+    return r.data.text.split('\n').map(t=>t.trim()).filter(Boolean).map(txt=>({txt,itens:[{str:txt,x:0}]}));
+  }finally{wk.terminate();}
+}
+async function avLer(inp){
+  const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
+  const vez=++avLeitura,el=document.getElementById('av-form');
+  const aviso=t=>{if(vez===avLeitura)el.innerHTML='<div style="font-size:13px;color:var(--text2);padding:8px 0">🔄 '+t+'</div>';};
+  avNota=null;aviso('Lendo a nota...');
+  let n=null,erro='';
+  try{
+    if(/\.xml$/i.test(f.name)||/xml/.test(f.type))n=avLerXml(await f.text());
+    else if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')n=avMontar(await avLinhasPdf(f,aviso));
+    else{
+      let img;try{img=await createImageBitmap(f);}catch(e){throw new Error('Não consegui abrir essa imagem. Tente em JPG ou PNG.');}
+      n=avMontar(await avLinhasFoto(img,aviso));
+    }
+  }catch(e){console.warn('Compras avulsas:',e);erro=(e&&e.message)||'Não consegui ler esse arquivo.';}
+  if(vez!==avLeitura)return;
+  if(!n)n={chave:'',loja:'',data:'',total:0,itens:[]};
+  if(!erro&&!n.itens.length)erro=n.total?'Só consegui ler o total da nota. Escreva o que foi comprado.':'Não consegui achar os produtos nessa nota. Tente uma foto mais de perto, reta e com boa luz, ou digite abaixo.';
+  if(!n.itens.length)n.itens=[{nome:'',qtd:1,un:'',valor:n.total||0}];
+  avNota={...n,data:n.data||hojeKey,semData:!n.data,erro};avRender();
+}
+function avDesconto(){avRepartir(avNota.itens,avNota.total);avRender();}
+function avNovaMao(){avLeitura++;avNota={chave:'',loja:'',data:hojeKey,total:0,itens:[{nome:'',qtd:1,un:'',valor:0}],mao:true};avRender();}
+function avCancelar(){avLeitura++;avNota=null;document.getElementById('av-form').innerHTML='';}
+function avSet(i,campo,v){
+  const it=avNota.itens[i];
+  if(campo==='valor'){it.valor=avCent(parseFloat(v)||0);it.conferir=false;const c=document.getElementById('av-conf-'+i);if(c)c.remove();}
+  else it.nome=avLimpo(v);
+  avResumo();
+}
+function avTirar(i){avNota.itens.splice(i,1);avNota.mexeu=true;if(!avNota.itens.length)avMais();else avRender();}
+function avMais(){avNota.itens.push({nome:'',qtd:1,un:'',valor:0});avRender();document.getElementById('av-nome-'+(avNota.itens.length-1)).focus();}
+const avSoma=()=>avCent(avNota.itens.reduce((s,i)=>s+(i.valor||0),0));
+// mesma nota (pela chave) não entra de novo; sem chave, avisa se já há compra do mesmo dia com o mesmo total
+function avRepetida(){
+  const av=custosOp.filter(c=>c.cat===AV_CAT);
+  if(avNota.chave&&av.some(c=>String(c.id).startsWith('av_'+avNota.chave+'_')))return 'sim';
+  const g={};av.filter(c=>c.data===avNota.data).forEach(c=>{const k=String(c.id).split('_')[1];g[k]=(g[k]||0)+Number(c.valor);});
+  const s=avSoma();return s>0&&Object.values(g).some(v=>Math.abs(v-s)<0.005)?'talvez':'';
+}
+function avResumo(){
+  const s=avSoma(),t=avNota.total,rep=avRepetida();
+  let h='<div style="display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin:4px 0 8px"><span>Soma</span><span>'+moeda(s)+'</span></div>';
+  const cx=(cor,fundo,m)=>'<div style="font-size:12px;color:'+cor+';background:'+fundo+';border-radius:8px;padding:8px 10px;margin-bottom:8px">'+m+'</div>';
+  if(rep==='sim')h+=cx('#991B1B','#FEF2F2','Essa nota já foi lançada. Para refazer, apague antes os lançamentos dela na lista abaixo.');
+  else if(rep)h+=cx('#92400E','#FEF3C7','Já existe uma compra avulsa neste dia com esse mesmo total. Confira se não é a mesma nota.');
+  if(t&&Math.abs(t-s)>0.01&&!avNota.mexeu)h+=cx('#92400E','#FEF3C7','O total da nota é <b>'+moeda(t)+'</b>, mas a soma dos produtos dá <b>'+moeda(s)+'</b>. Confira os valores ou se faltou algum produto.'
+    +(s>t?'<br><button class="btn btn-outline" style="font-size:12px;margin-top:8px" onclick="avDesconto()">Foi desconto de '+moeda(avCent(s-t))+'</button>':''));
+  document.getElementById('av-resumo').innerHTML=h;
+  const b=document.getElementById('av-ok');b.disabled=rep==='sim';b.style.opacity=rep==='sim'?.5:1;
+}
+function avRender(){
+  const n=avNota,el=document.getElementById('av-form');
+  const cx=m=>'<div style="font-size:12px;color:#92400E;background:#FEF3C7;border-radius:8px;padding:8px 10px;margin-bottom:10px">'+m+'</div>';
+  el.innerHTML='<div style="border-top:1px solid var(--border);padding-top:12px">'
+    +(n.erro?cx(escLoc(n.erro)):'')
+    +(!n.erro&&!n.mao?'<div style="font-size:13px;font-weight:700;margin-bottom:8px">Confira antes de lançar</div>':'')
+    +'<div class="av-topo"><div class="form-group" style="margin:0;min-width:0"><label for="av-loja">Loja</label><input type="text" id="av-loja" maxlength="60" autocomplete="off" value="'+escLoc(n.loja)+'" onchange="avNota.loja=avLimpo(this.value)"></div>'
+    +'<div class="form-group" style="margin:0;min-width:0"><label for="av-data">Data</label><input type="date" id="av-data" max="'+hojeKey+'" value="'+n.data+'" onchange="avNota.data=this.value;avResumo()"></div></div>'
+    +(n.semData&&!n.mao&&!n.erro?cx('Não consegui ler a data da nota. Coloquei a de hoje.'):'')
+    +n.itens.map((it,i)=>'<div class="av-item"><input type="text" id="av-nome-'+i+'" aria-label="Produto" placeholder="Produto" maxlength="100" autocomplete="off" value="'+escLoc(it.nome)+'" onchange="avSet('+i+',\'nome\',this.value)">'
+      +'<input type="number" id="av-valor-'+i+'" aria-label="Valor" placeholder="0,00" step="0.01" min="0" inputmode="decimal" value="'+(it.valor?it.valor.toFixed(2):'')+'" oninput="avSet('+i+',\'valor\',this.value)">'
+      +'<button onclick="avTirar('+i+')" aria-label="Tirar produto" style="background:none;border:none;color:var(--text3);font-size:16px;cursor:pointer;padding:6px">✕</button>'
+      +(it.conferir?'<div id="av-conf-'+i+'" style="grid-column:1/-1;font-size:11px;color:#B45309;margin-top:-2px">⚠ Confira este valor: a leitura ficou em dúvida</div>':'')+'</div>').join('')
+    +'<button class="btn btn-outline" style="font-size:12px;margin:4px 0 10px" onclick="avMais()">+ Outro produto</button>'
+    +'<div id="av-resumo"></div><div style="display:flex;gap:8px"><button class="btn btn-outline" onclick="avCancelar()">Cancelar</button><button class="btn btn-primary" id="av-ok" style="flex:1" onclick="avLancar()">Lançar compra</button></div></div>';
+  avResumo();
+}
+async function avLancar(){
+  const n=avNota;if(!n)return;
+  const itens=n.itens.filter(i=>i.nome||i.valor>0);
+  if(!itens.length){toast('Informe o produto e o valor.');return;}
+  if(itens.some(i=>!i.nome)){toast('Falta o nome de um produto.');return;}
+  if(itens.some(i=>!(i.valor>0))){toast('Falta o valor de um produto.');return;}
+  if(!n.data||n.data>hojeKey){toast('Confira a data.');return;}
+  if(avRepetida()==='sim'){toast('Essa nota já foi lançada.');return;}
+  const b=document.getElementById('av-ok');b.disabled=true;b.textContent='Lançando...';
+  const base=n.chave||(n.idMao=n.idMao||Date.now().toString());
+  const novos=itens.map((i,k)=>({id:'av_'+base+'_'+(k+1),cat:AV_CAT,label:AV_LABEL,valor:i.valor,data:n.data,
+    desc:i.nome+(i.qtd!==1?' ('+String(i.qtd).replace('.',',')+(i.un?' '+avLimpo(i.un).toLowerCase():'')+')':'')+(n.loja?' · '+n.loja:'')}));
+  try{await sbUps('custos_op',novos.map(c=>({id:c.id,cat:c.cat,label:c.label,valor:c.valor,data:c.data,descricao:c.desc})));}
+  catch(e){console.warn('Compras avulsas:',e);b.disabled=false;b.textContent='Lançar compra';toast('⚠ Não consegui salvar. Confira a internet e tente de novo.');return;}
+  const ids=new Set(novos.map(c=>c.id));
+  custosOp=[...novos,...custosOp.filter(c=>!ids.has(c.id))];lsave('slj_custos_op2',custosOp);
+  if(avNota===n)avCancelar();
+  document.getElementById('av-mes').value=n.data.slice(0,7);renderAvulsas();
+  toast('✓ Compra lançada: '+moeda(novos.reduce((s,c)=>s+c.valor,0)));
+}
+function renderAvulsas(){
+  const el=document.getElementById('av-lista'),mes=document.getElementById('av-mes');if(!el)return;
+  if(!mes.value)mes.value=hojeKey.slice(0,7);
+  const l=custosOp.filter(c=>c.cat===AV_CAT&&String(c.data||'').startsWith(mes.value)).sort((a,b)=>b.data.localeCompare(a.data)||String(a.id).localeCompare(String(b.id),undefined,{numeric:true}));
+  document.getElementById('av-total').textContent=moeda(l.reduce((s,c)=>s+(Number(c.valor)||0),0));
+  el.innerHTML=l.length?'<div class="card">'+l.map(c=>{
+    const p=String(c.desc||'').split(' · '),loja=p.length>1?p.pop():'';
+    return '<div class="fixo-item"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;overflow-wrap:anywhere">'+escLoc(p.join(' · '))+'</div><div style="font-size:11px;color:var(--text3)">'+c.data.split('-').reverse().join('/')+(loja?' · '+escLoc(loja):'')+'</div></div>'
+      +'<span style="font-size:14px;font-weight:700;color:var(--red);white-space:nowrap">'+moeda(c.valor)+'</span>'
+      +'<button onclick="delCusto(\''+escLoc(c.id)+'\')" aria-label="Apagar" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);border-radius:3px;padding:2px 8px;font-size:11px;cursor:pointer">✕</button></div>';
+  }).join('')+'</div>':'<p style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center">Nenhuma compra avulsa neste mês.</p>';
+}
+
 // ── COMPRAS PAGAS: tudo que já foi pago por completo ──
 function ccQuitada(c){return (c.parcelas||[]).length>0&&c.parcelas.every(p=>p.pago);}
 // semanal só termina se tem data final, ela já passou e nenhuma semana ficou aberta
@@ -14111,7 +14427,10 @@ function setComprasTab(tab,btn){
   if(btnBoleto){btnBoleto.style.background=tab==='boleto'?'var(--orange)':'transparent';btnBoleto.style.color=tab==='boleto'?'#fff':'var(--text2)';}
   const _pp=document.getElementById('compras-pagas');if(_pp)_pp.style.display=tab==='pagas'?'':'none';
   const _bp=document.getElementById('compras-tab-pagas');if(_bp){_bp.style.background=tab==='pagas'?'var(--orange)':'transparent';_bp.style.color=tab==='pagas'?'#fff':'var(--text2)';}
+  const _pa=document.getElementById('compras-avulsa');if(_pa)_pa.style.display=tab==='avulsa'?'':'none';
+  const _ba=document.getElementById('compras-tab-avulsa');if(_ba){_ba.style.background=tab==='avulsa'?'var(--orange)':'transparent';_ba.style.color=tab==='avulsa'?'#fff':'var(--text2)';}
   if(tab==='cartao') renderComprasCartao();
+  else if(tab==='avulsa') renderAvulsas();
   else if(tab==='pagas') renderComprasPagas();
   else if(tab==='semanal') renderSemanais();
   else renderBoletos();
