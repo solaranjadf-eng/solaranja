@@ -733,7 +733,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-x</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-y</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -4978,6 +4978,8 @@ function tipoGratis(p,it){
   const pr=it['preço']!=null?it['preço']:it.preco;
   return (it.brinde||Number(pr)===0)?'brinde':'';
 }
+// Pedido lançado para o cadastro "PROPAGANDA" é propaganda mesmo sem marcar a caixa (a não ser que outro tipo esteja marcado)
+function cliPropaganda(c){return /^\s*propaganda\b/i.test((c&&c.nome)||'');}
 // Valor médio do litro = valor vendido ÷ litros vendidos (fora brinde, parceria, propaganda, perda e troca)
 function mediaLitro(lista){
   let v=0,l=0;
@@ -6859,8 +6861,8 @@ async function confirmar(){
     localSel=v==='__principal__'?'':((_Ls.find(l=>String(l.id)===v)||{}).nome||'');
   }
   const ehParceria=!!(document.getElementById('novo-parceria')&&document.getElementById('novo-parceria').checked);
-  const ehPropaganda=document.getElementById('novo-propaganda').checked;
   const ehPerda=document.getElementById('novo-perda').checked;
+  const ehPropaganda=document.getElementById('novo-propaganda').checked||(cliPropaganda(sel)&&!ehParceria&&!ehPerda&&!document.getElementById('novo-brinde')?.checked);
   const ehBrinde=ehPropaganda||ehPerda||!!(document.getElementById('novo-brinde')&&document.getElementById('novo-brinde').checked);
   const itens=Object.keys(qtds).filter(key=>qtds[key]>0).map(key=>{
     const parts=key.split('_');const t=parts[0];const s=parts.slice(1).join('_')||'laranja';
@@ -11293,8 +11295,8 @@ async function salvarPedidoRetroativo(){
   if(!data){toast('Selecione a data do pedido.');return;}
   const ehTroca = document.getElementById('novo-fin-troca').checked;
   const ehParceria = document.getElementById('novo-fin-parceria').checked;
-  const ehPropaganda = document.getElementById('novo-fin-propaganda').checked;
   const ehPerda = document.getElementById('novo-fin-perda').checked;
+  const ehPropaganda = document.getElementById('novo-fin-propaganda').checked||(cliPropaganda(novoFinCliSelecionado)&&!ehTroca&&!ehParceria&&!ehPerda&&!document.getElementById('novo-fin-brinde')?.checked);
   const ehBrinde = ehPropaganda||ehPerda||!!document.getElementById('novo-fin-brinde')?.checked;
   const itens = Object.keys(novoFinQtds).filter(key=>novoFinQtds[key]>0).map(key=>{
     const parts=key.split('_');const t=parts[0];const s=parts.slice(1).join('_')||'laranja';
@@ -17258,22 +17260,22 @@ async function colarLancar(){
   for(const l of alvo){
     l.estado='run';colarRender();
     try{
-      const cli=l.cli;const loc=l.local==='__principal__'?'':l.local;
-      const itens=l.itens.map(x=>({tam:x.tam,sabor:x.sabor||'laranja',qtd:x.qtd,preço:colarPrecoItem(cli,x)}));
+      const cli=l.cli;const loc=l.local==='__principal__'?'':l.local;const ehPropaganda=cliPropaganda(cli);
+      const itens=l.itens.map(x=>({tam:x.tam,sabor:x.sabor||'laranja',qtd:x.qtd,preço:ehPropaganda?0:colarPrecoItem(cli,x)}));
       const total=itens.reduce((s,i)=>s+i.preço*i.qtd,0);
-      const todoBrinde=l.itens.length>0&&l.itens.every(x=>x.brinde);
+      const todoBrinde=ehPropaganda||(l.itens.length>0&&l.itens.every(x=>x.brinde));
       const hora=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
       const _exPrev=pedidoMesclavel(cli,dataKey,loc,todoBrinde);
       const numeroPedido=_exPrev?null:await getNextNumeroPedido();
       const obsBase=(l.pago?'PAGO':'')+(l.itens.some(x=>x.brinde)&&!todoBrinde?(l.pago?' · ':'')+'Contém brinde':'');
       const obsExtra=l.obs?l.obs.trim():'';
       const obsFinal=[obsBase,obsExtra].filter(Boolean).join(' · ');
-      const payload={cliente_id:cli.id,cliente_nome:cli.nome,cnpj:cli.cnpj,tel:cli.tel||'',hora,obs:obsFinal,itens,total,precos:cli.precos,entregue:false,hora_entrega:null,data:dataKey,pago:todoBrinde,brinde:todoBrinde,foto:null,numero_pedido:numeroPedido,local_entrega:loc||null,troca:false,parceria:false,itens_troca:null};
+      const payload={cliente_id:cli.id,cliente_nome:cli.nome,cnpj:cli.cnpj,tel:cli.tel||'',hora,obs:obsFinal,itens,total,precos:cli.precos,entregue:false,hora_entrega:null,data:dataKey,pago:todoBrinde,brinde:todoBrinde,foto:null,numero_pedido:numeroPedido,local_entrega:loc||null,troca:false,parceria:false,propaganda:ehPropaganda,itens_troca:null};
       const exMesc=pedidoMesclavel(cli,dataKey,loc,todoBrinde);
       if(exMesc){await mesclarEmPedidoExistente(exMesc,itens,obsExtra);l.det='somado ao pedido existente';}
       else{
       let res;
-      try{res=await sbPost('pedidos',[payload]);}catch(e1){const {parceria:_p,brinde:_b,...sem}=payload;try{res=await sbPost('pedidos',[sem]);}catch(e2){throw e1;}}
+      try{res=await sbPost('pedidos',[payload]);}catch(e1){const {parceria:_p,brinde:_b,propaganda:_g,...sem}=payload;try{res=await sbPost('pedidos',[sem]);}catch(e2){throw e1;}}
       const ped=Array.isArray(res)?res[0]:res;
       const obj=mapPedido({...ped,cliente_id:cli.id,cliente_nome:cli.nome,local_entrega:ped.local_entrega!==undefined?ped.local_entrega:(loc||null)});
       if(dataKey===amanhaKey){pedidosAmanha.push(obj);lsave('slj_ped_amanha_bk',pedidosAmanha);}
