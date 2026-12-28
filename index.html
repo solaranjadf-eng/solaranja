@@ -729,7 +729,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-v</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-w</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2680,13 +2680,20 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <div class="form-group"><label>Apelido / Nome interno <span style="font-size:10px;color:var(--text3)">(usado na rota do WhatsApp)</span></label><input type="text" id="new-apelido" placeholder="Ex: Padaria Quente" autocomplete="off"></div>
     <div class="action-row" style="margin-bottom:10px;gap:8px">
       <div class="form-group" style="flex:1;margin:0"><label>CNPJ</label><input type="text" id="new-cnpj" placeholder="00.000.000/0001-00" oninput="mascaraCNPJ(this)" maxlength="18" inputmode="numeric"></div>
+      <div class="form-group" style="flex:1;margin:0"><label>Insc. Estadual (IE)</label><input type="text" id="new-ie" placeholder="Ex: 0803414500127" autocomplete="off"></div>
+    </div>
+    <div class="action-row" style="margin-bottom:10px;gap:8px">
       <div class="form-group" style="flex:1;margin:0"><label>Telefone (WhatsApp)</label><input type="text" id="new-tel" placeholder="(61) 99999-9999" oninput="mascaraTel(this)" maxlength="15" inputmode="numeric"></div>
+      <div class="form-group" style="flex:1;margin:0"><label>E-mail</label><input type="email" id="new-email" placeholder="email@empresa.com.br" autocomplete="off"></div>
     </div>
     <div class="action-row" style="margin-bottom:10px;gap:8px">
       <div class="form-group" style="flex:1;margin:0"><label>Bairro</label><input type="text" id="new-bairro" placeholder="Ex: Asa Norte"></div>
       <div class="form-group" style="flex:1;margin:0"><label>Região</label><input type="text" id="new-regiao" placeholder="Ex: Plano Piloto"></div>
     </div>
-    <div class="form-group"><label>Endereço completo</label><input type="text" id="new-endereco" placeholder="Ex: SQN 204 Bloco A Loja 1"></div>
+    <div class="action-row" style="margin-bottom:10px;gap:8px">
+      <div class="form-group" style="flex:2;margin:0"><label>Endereço completo</label><input type="text" id="new-endereco" placeholder="Ex: SQN 204 Bloco A Loja 1"></div>
+      <div class="form-group" style="flex:1;margin:0"><label>CEP</label><input type="text" id="new-cep" placeholder="00000-000" oninput="mascaraCEP(this)" maxlength="9" inputmode="numeric"></div>
+    </div>
     <div class="form-group">
       <label>Link do Google Maps 📍 (para ordenar rota por distância)</label>
       <input type="text" id="new-maps" placeholder="Cole aqui o link do cliente no Google Maps">
@@ -3488,7 +3495,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     </div>
     <div class="action-row" style="margin-bottom:10px;gap:8px">
       <div class="form-group" style="flex:2;margin:0"><label>Endereço</label><input type="text" id="ec-endereco"></div>
-      <div class="form-group" style="flex:1;margin:0"><label>CEP</label><input type="text" id="ec-cep" placeholder="00000-000" maxlength="9" inputmode="numeric"></div>
+      <div class="form-group" style="flex:1;margin:0"><label>CEP</label><input type="text" id="ec-cep" placeholder="00000-000" oninput="mascaraCEP(this)" maxlength="9" inputmode="numeric"></div>
     </div>
     <div class="form-group">
       <label>Link do Google Maps 📍</label>
@@ -11964,13 +11971,13 @@ async function addCliente(){
   const precos={};TAMS.forEach(t=>{const v=parseFloat(document.getElementById('np-'+t).value);precos[t]=isNaN(v)||v<=0?null:v;});
   const vm=parseFloat(document.getElementById('np-minimo').value);
   const novoId=Date.now();
-  const novo={id:novoId,nome,cnpj,apelido,tel:document.getElementById('new-tel').value.trim(),bairro:document.getElementById('new-bairro').value.trim(),regiao:document.getElementById('new-regiao').value.trim(),endereco:document.getElementById('new-endereco').value.trim(),maps:document.getElementById('new-maps').value.trim(),aniver:document.getElementById('new-aniver').value,minimo:isNaN(vm)||vm<=0?null:vm,precos};
+  const novo={id:novoId,nome,cnpj,apelido,tel:document.getElementById('new-tel').value.trim(),ie:document.getElementById('new-ie').value.trim(),email:document.getElementById('new-email').value.trim(),cep:document.getElementById('new-cep').value.trim(),bairro:document.getElementById('new-bairro').value.trim(),regiao:document.getElementById('new-regiao').value.trim(),endereco:document.getElementById('new-endereco').value.trim(),maps:document.getElementById('new-maps').value.trim(),aniver:document.getElementById('new-aniver').value,minimo:isNaN(vm)||vm<=0?null:vm,precos};
   try{
-    await sbUps('clientes',[{id:novoId,nome:novo.nome,cnpj:novo.cnpj,apelido:novo.apelido,tel:novo.tel,bairro:novo.bairro,regiao:novo.regiao,endereco:novo.endereco,maps:novo.maps,aniver:novo.aniver,minimo:novo.minimo,precos:novo.precos}]);
+    await sbUps('clientes',[{id:novoId,nome:novo.nome,cnpj:novo.cnpj,apelido:novo.apelido,tel:novo.tel,ie:novo.ie,email:novo.email,cep:novo.cep,bairro:novo.bairro,regiao:novo.regiao,endereco:novo.endereco,maps:novo.maps,aniver:novo.aniver,minimo:novo.minimo,precos:novo.precos}]);
     clientes.push(novo);
     lsave('slj_cli_bk',clientes);
     setSyncStatus('ok','Sincronizado — nuvem ativa');
-    ['new-nome','new-apelido','new-cnpj','new-tel','new-bairro','new-regiao','new-endereco','new-maps','new-aniver','np-minimo'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+    ['new-nome','new-apelido','new-cnpj','new-ie','new-tel','new-email','new-cep','new-bairro','new-regiao','new-endereco','new-maps','new-aniver','np-minimo'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
     TAMS.forEach(t=>document.getElementById('np-'+t).value='');
     if(btn) btn.disabled=false;
     renderClientes();renderClienteList();toast('✓ Cliente adicionado.');
@@ -12049,6 +12056,7 @@ function exportarClientes(){
 }
 
 function mascaraCNPJ(el){let v=el.value.replace(/\D/g,'').slice(0,14);if(v.length>12)v=v.slice(0,2)+'.'+v.slice(2,5)+'.'+v.slice(5,8)+'/'+v.slice(8,12)+'-'+v.slice(12);else if(v.length>8)v=v.slice(0,2)+'.'+v.slice(2,5)+'.'+v.slice(5,8)+'/'+v.slice(8);else if(v.length>5)v=v.slice(0,2)+'.'+v.slice(2,5)+'.'+v.slice(5);else if(v.length>2)v=v.slice(0,2)+'.'+v.slice(2);el.value=v;}
+function mascaraCEP(el){const v=el.value.replace(/\D/g,'').slice(0,8);el.value=v.length>5?v.slice(0,5)+'-'+v.slice(5):v;}
 function mascaraTel(el){let v=el.value.replace(/\D/g,'').slice(0,11);const c=v.length>10?7:6;if(v.length>6)v='('+v.slice(0,2)+') '+v.slice(2,c)+'-'+v.slice(c);else if(v.length>2)v='('+v.slice(0,2)+') '+v.slice(2);else if(v.length>0)v='('+v;el.value=v;}
 
 let tt;
