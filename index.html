@@ -729,7 +729,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-v</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-w</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2680,29 +2680,34 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <div class="form-group"><label>Apelido / Nome interno <span style="font-size:10px;color:var(--text3)">(usado na rota do WhatsApp)</span></label><input type="text" id="new-apelido" placeholder="Ex: Padaria Quente" autocomplete="off"></div>
     <div class="action-row" style="margin-bottom:10px;gap:8px">
       <div class="form-group" style="flex:1;margin:0"><label>CNPJ</label><input type="text" id="new-cnpj" placeholder="00.000.000/0001-00" oninput="mascaraCNPJ(this)" maxlength="18" inputmode="numeric"></div>
+      <div class="form-group" style="flex:1;margin:0"><label>Insc. Estadual (IE)</label><input type="text" id="new-ie" placeholder="Ex: 0803414500127" autocomplete="off"></div>
+    </div>
+    <div class="action-row" style="margin-bottom:10px;gap:8px">
       <div class="form-group" style="flex:1;margin:0"><label>Telefone (WhatsApp)</label><input type="text" id="new-tel" placeholder="(61) 99999-9999" oninput="mascaraTel(this)" maxlength="15" inputmode="numeric"></div>
+      <div class="form-group" style="flex:1;margin:0"><label>E-mail</label><input type="email" id="new-email" placeholder="email@empresa.com.br" autocomplete="off"></div>
     </div>
     <div class="action-row" style="margin-bottom:10px;gap:8px">
       <div class="form-group" style="flex:1;margin:0"><label>Bairro</label><input type="text" id="new-bairro" placeholder="Ex: Asa Norte"></div>
       <div class="form-group" style="flex:1;margin:0"><label>Região</label><input type="text" id="new-regiao" placeholder="Ex: Plano Piloto"></div>
     </div>
-    <div class="form-group"><label>Endereço completo</label><input type="text" id="new-endereco" placeholder="Ex: SQN 204 Bloco A Loja 1"></div>
+    <div class="action-row" style="margin-bottom:10px;gap:8px">
+      <div class="form-group" style="flex:2;margin:0"><label>Endereço completo</label><input type="text" id="new-endereco" placeholder="Ex: SQN 204 Bloco A Loja 1"></div>
+      <div class="form-group" style="flex:1;margin:0"><label>CEP</label><input type="text" id="new-cep" placeholder="00000-000" oninput="mascaraCEP(this)" maxlength="9" inputmode="numeric"></div>
+    </div>
     <div class="form-group">
       <label>Link do Google Maps 📍 (para ordenar rota por distância)</label>
       <input type="text" id="new-maps" placeholder="Cole aqui o link do cliente no Google Maps">
       <p style="font-size:11px;color:var(--text3);margin-top:4px">No Google Maps, busque o local → clique em Compartilhar → copie o link</p>
     </div>
+    <div class="form-group" style="background:var(--bg);border:1px solid var(--border2);border-radius:10px;padding:10px 12px">
+      <label>📍 Locais de entrega <span style="font-size:10px;color:var(--text3)">(para CNPJ com mais de um endereço de entrega)</span></label>
+      <div id="nc-locais"></div>
+      <button type="button" class="btn btn-outline" onclick="addNcLocal()" style="height:34px;font-size:12px;margin-top:6px">+ Adicionar outro local</button>
+    </div>
     <div class="form-group"><label>Aniversário (opcional)</label><input type="date" id="new-aniver"></div>
     <div class="form-group">
-      <label>Preços por embalagem (R$)</label>
-      <div class="preços-form">
-        <div class="pfw"><label>Copo 200ml</label><input type="number" id="np-copo200ml" placeholder="—" step="0.01" min="0" inputmode="decimal"></div>
-        <div class="pfw"><label>200 ml</label><input type="number" id="np-200ml" placeholder="—" step="0.01" min="0" inputmode="decimal"></div>
-        <div class="pfw"><label>300 ml</label><input type="number" id="np-300ml" placeholder="—" step="0.01" min="0" inputmode="decimal"></div>
-        <div class="pfw"><label>500 ml</label><input type="number" id="np-500ml" placeholder="—" step="0.01" min="0" inputmode="decimal"></div>
-        <div class="pfw"><label>1 L</label><input type="number" id="np-1L" placeholder="—" step="0.01" min="0" inputmode="decimal"></div>
-        <div class="pfw"><label>5 L</label><input type="number" id="np-5L" placeholder="—" step="0.01" min="0" inputmode="decimal"></div>
-      </div>
+      <label>Preços por embalagem × sabor (R$)</label>
+      <div id="np-precos-grid"></div>
     </div>
     <div class="form-group"><label>Valor mínimo de pedido (R$)</label><input type="number" id="np-minimo" placeholder="—" step="0.01" min="0" inputmode="decimal"></div>
     <button class="btn btn-primary btn-full" id="btn-add-cliente" onclick="addCliente()">Adicionar Cliente</button>
@@ -3488,7 +3493,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     </div>
     <div class="action-row" style="margin-bottom:10px;gap:8px">
       <div class="form-group" style="flex:2;margin:0"><label>Endereço</label><input type="text" id="ec-endereco"></div>
-      <div class="form-group" style="flex:1;margin:0"><label>CEP</label><input type="text" id="ec-cep" placeholder="00000-000" maxlength="9" inputmode="numeric"></div>
+      <div class="form-group" style="flex:1;margin:0"><label>CEP</label><input type="text" id="ec-cep" placeholder="00000-000" oninput="mascaraCEP(this)" maxlength="9" inputmode="numeric"></div>
     </div>
     <div class="form-group">
       <label>Link do Google Maps 📍</label>
@@ -11792,21 +11797,54 @@ function atualizarToggle(chkId,trackId){
 }
 let ecLocais=[];
 function escLoc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function renderEcLocais(){
-  const el=document.getElementById('ec-locais');if(!el)return;
+function renderEcLocais(){renderLocais('ec-locais',ecLocais,'ecLocais','delEcLocal');}
+function renderLocais(elId,lista,nomeLista,fnRemover){
+  const el=document.getElementById(elId);if(!el)return;
   const lb='font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;display:block;margin:0 0 3px';
-  el.innerHTML=ecLocais.length?ecLocais.map((l,i)=>`<div style="border:1px solid var(--border2);border-radius:8px;padding:8px;margin-bottom:8px;background:var(--white)">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:12px;font-weight:700;color:#C2410C">📍 Local ${i+1}</span><button type="button" class="psm psm-del" onclick="delEcLocal(${i})">Remover</button></div>
+  el.innerHTML=lista.length?lista.map((l,i)=>`<div style="border:1px solid var(--border2);border-radius:8px;padding:8px;margin-bottom:8px;background:var(--white)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:12px;font-weight:700;color:#C2410C">📍 Local ${i+1}</span><button type="button" class="psm psm-del" onclick="${fnRemover}(${i})">Remover</button></div>
     <label style="${lb}">Nome do local (aparece na hora de lançar o pedido)</label>
-    <input type="text" value="${escLoc(l.nome)}" placeholder="Ex: Escola Asa Sul" oninput="ecLocais[${i}].nome=this.value" style="width:100%;margin-bottom:6px">
+    <input type="text" value="${escLoc(l.nome)}" placeholder="Ex: Escola Asa Sul" oninput="${nomeLista}[${i}].nome=this.value" style="width:100%;margin-bottom:6px">
     <label style="${lb}">Endereço (opcional)</label>
-    <input type="text" value="${escLoc(l.endereco)}" placeholder="Rua, número, bairro" oninput="ecLocais[${i}].endereco=this.value" style="width:100%;margin-bottom:6px">
+    <input type="text" value="${escLoc(l.endereco)}" placeholder="Rua, número, bairro" oninput="${nomeLista}[${i}].endereco=this.value" style="width:100%;margin-bottom:6px">
     <label style="${lb}">Link do Google Maps (opcional)</label>
-    <input type="text" value="${escLoc(l.maps)}" placeholder="https://maps.app.goo.gl/..." oninput="ecLocais[${i}].maps=this.value" style="width:100%">
+    <input type="text" value="${escLoc(l.maps)}" placeholder="https://maps.app.goo.gl/..." oninput="${nomeLista}[${i}].maps=this.value" style="width:100%">
   </div>`).join(''):'<div style="font-size:11px;color:var(--text3);margin-bottom:4px">Nenhum local extra. O cliente usa o endereço principal acima.</div>';
 }
-function addEcLocal(){ecLocais.push({id:'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:'',endereco:'',maps:''});renderEcLocais();}
+function novoLocal(){return {id:'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:'',endereco:'',maps:''};}
+function limparLocais(lista){return lista.map(l=>({id:l.id,nome:(l.nome||'').trim(),endereco:(l.endereco||'').trim(),maps:(l.maps||'').trim()})).filter(l=>l.nome);}
+function addEcLocal(){ecLocais.push(novoLocal());renderEcLocais();}
+// Os mesmos locais, no cadastro de cliente novo
+let ncLocais=[];
+function renderNcLocais(){renderLocais('nc-locais',ncLocais,'ncLocais','delNcLocal');}
+function addNcLocal(){ncLocais.push(novoLocal());renderNcLocais();}
+function delNcLocal(i){ncLocais.splice(i,1);renderNcLocais();}
 function delEcLocal(i){if(!confirm('Remover este local? Pedidos antigos continuam com o nome dele.'))return;ecLocais.splice(i,1);renderEcLocais();}
+function gradePrecosHtml(prefixo,precos){
+  precos=precos||{};
+  return '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">'
+    +'<thead><tr><th style="text-align:left;padding:4px 6px;background:var(--bg);position:sticky;left:0;z-index:1">Embalagem</th>'
+    +SABORES.map(s=>`<th style="padding:4px 6px;background:var(--bg);white-space:nowrap">${SL[s]}</th>`).join('')
+    +'</tr></thead><tbody>'
+    +TAMS.map(t=>'<tr>'
+      +`<td style="padding:4px 6px;font-weight:600;white-space:nowrap;background:var(--bg);position:sticky;left:0">${TL[t]}</td>`
+      +SABORES.map(s=>{const key=precoKey(t,s);const val=precos[key]||(s==='laranja'?precos[t]:null)||'';return`<td style="padding:2px 4px"><input type="number" id="${prefixo}${key}" step="0.01" min="0" inputmode="decimal" placeholder="—" style="width:70px;font-size:12px;padding:4px 6px;border:1px solid var(--border2);border-radius:6px;background:var(--white);color:var(--text)" value="${val}"></td>`;}).join('')
+      +'</tr>').join('')
+    +'</tbody></table></div>';
+}
+function lerGradePrecos(prefixo){
+  const out={};
+  TAMS.forEach(t=>SABORES.forEach(s=>{const key=precoKey(t,s);const el=document.getElementById(prefixo+key);if(el){const v=parseFloat(el.value);if(!isNaN(v)&&v>0)out[key]=v;}}));
+  return out;
+}
+// Grade do cadastro novo: refeita só quando a lista de sabores muda, sem perder o que já foi digitado
+function renderNcPrecos(limpar){
+  const el=document.getElementById('np-precos-grid');if(!el)return;
+  const sabores=SABORES.join('|');
+  if(!limpar&&el.dataset.sabores===sabores)return;
+  el.innerHTML=gradePrecosHtml('np-',limpar?{}:lerGradePrecos('np-'));
+  el.dataset.sabores=sabores;
+}
 function abrirModalCliente(id){
   const c=clientes.find(x=>x.id===id);if(!c)return;
   editClienteIdModal=id;
@@ -11825,15 +11863,7 @@ function abrirModalCliente(id){
   const blChk=document.getElementById('ec-bloqueado');if(blChk){blChk.checked=!!c.bloqueado;atualizarToggle('ec-bloqueado','track-bloqueado');}
   // Renderizar grade de preços TAMS × SABORES
   const pg=document.getElementById('ec-precos-grid');
-  pg.innerHTML='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">'
-    +'<thead><tr><th style="text-align:left;padding:4px 6px;background:var(--bg);position:sticky;left:0;z-index:1">Embalagem</th>'
-    +SABORES.map(s=>`<th style="padding:4px 6px;background:var(--bg);white-space:nowrap">${SL[s]}</th>`).join('')
-    +'</tr></thead><tbody>'
-    +TAMS.map(t=>'<tr>'
-      +`<td style="padding:4px 6px;font-weight:600;white-space:nowrap;background:var(--bg);position:sticky;left:0">${TL[t]}</td>`
-      +SABORES.map(s=>{const key=precoKey(t,s);const val=c.precos[key]||(s==='laranja'?c.precos[t]:null)||'';return`<td style="padding:2px 4px"><input type="number" id="ec-${key}" step="0.01" min="0" inputmode="decimal" placeholder="—" style="width:70px;font-size:12px;padding:4px 6px;border:1px solid var(--border2);border-radius:6px;background:var(--white);color:var(--text)" value="${val}"></td>`;}).join('')
-      +'</tr>').join('')
-    +'</tbody></table></div>';
+  pg.innerHTML=gradePrecosHtml('ec-',c.precos);
   document.getElementById('ec-minimo').value=c.minimo||'';
   const _mc=document.getElementById('modal-cliente');_mc.classList.add('open');_mc.style.display='flex';_mc.style.opacity='1';_mc.style.pointerEvents='all';
 }
@@ -11853,10 +11883,9 @@ async function salvarEdicaoCliente(){
   c.endereco=endVal;
   c.maps=document.getElementById('ec-maps').value.trim();
   c.aniver=document.getElementById('ec-aniver').value;
-  c.locais=ecLocais.map(l=>({id:l.id,nome:(l.nome||'').trim(),endereco:(l.endereco||'').trim(),maps:(l.maps||'').trim()})).filter(l=>l.nome);
+  c.locais=limparLocais(ecLocais);
   // Salvar preços por tam_sabor
-  const novosPrecos={};
-  TAMS.forEach(t=>SABORES.forEach(s=>{const key=precoKey(t,s);const el=document.getElementById('ec-'+key);if(el){const v=parseFloat(el.value);if(!isNaN(v)&&v>0)novosPrecos[key]=v;}}));
+  const novosPrecos=lerGradePrecos('ec-');
   // Preço de sabor que não estava na tabela da tela (removido ou recém-chegado de outro aparelho): mantém
   Object.keys(c.precos||{}).forEach(k=>{const t=TAMS.find(t=>k.startsWith(t+'_'));if(t&&!document.getElementById('ec-'+k)&&c.precos[k]>0)novosPrecos[k]=c.precos[k];});
   // Manter compatibilidade com chaves legadas tam simples se existirem (sem sabor)
@@ -11922,6 +11951,8 @@ function fecharModal(m){const el=document.getElementById('modal-'+m);if(el){el.c
 // ── CLIENTES ───────────────────────────────────────────────────────────────
 function renderClientes(){
   try{renderAlertaParou();}catch(e){}
+  if(!document.getElementById('nc-locais').innerHTML)renderNcLocais();
+  renderNcPrecos();
   const busca=(document.getElementById('cli-busca')?.value||'').toLowerCase().trim();
   const filtrados=busca?clientes.filter(c=>
     c.nome.toLowerCase().includes(busca)||
@@ -11961,17 +11992,17 @@ async function addCliente(){
   if(!nome){toast('Informe o nome.');if(btn)btn.disabled=false;return;}
   if(!cnpj){toast('Informe o CNPJ.');if(btn)btn.disabled=false;return;}
   const apelido=document.getElementById('new-apelido')?.value.trim()||'';
-  const precos={};TAMS.forEach(t=>{const v=parseFloat(document.getElementById('np-'+t).value);precos[t]=isNaN(v)||v<=0?null:v;});
+  const precos=lerGradePrecos('np-'),locais=limparLocais(ncLocais);
   const vm=parseFloat(document.getElementById('np-minimo').value);
   const novoId=Date.now();
-  const novo={id:novoId,nome,cnpj,apelido,tel:document.getElementById('new-tel').value.trim(),bairro:document.getElementById('new-bairro').value.trim(),regiao:document.getElementById('new-regiao').value.trim(),endereco:document.getElementById('new-endereco').value.trim(),maps:document.getElementById('new-maps').value.trim(),aniver:document.getElementById('new-aniver').value,minimo:isNaN(vm)||vm<=0?null:vm,precos};
+  const novo={id:novoId,nome,cnpj,apelido,tel:document.getElementById('new-tel').value.trim(),ie:document.getElementById('new-ie').value.trim(),email:document.getElementById('new-email').value.trim(),cep:document.getElementById('new-cep').value.trim(),bairro:document.getElementById('new-bairro').value.trim(),regiao:document.getElementById('new-regiao').value.trim(),endereco:document.getElementById('new-endereco').value.trim(),maps:document.getElementById('new-maps').value.trim(),aniver:document.getElementById('new-aniver').value,minimo:isNaN(vm)||vm<=0?null:vm,precos,locais};
   try{
-    await sbUps('clientes',[{id:novoId,nome:novo.nome,cnpj:novo.cnpj,apelido:novo.apelido,tel:novo.tel,bairro:novo.bairro,regiao:novo.regiao,endereco:novo.endereco,maps:novo.maps,aniver:novo.aniver,minimo:novo.minimo,precos:novo.precos}]);
+    await sbUps('clientes',[{id:novoId,nome:novo.nome,cnpj:novo.cnpj,apelido:novo.apelido,tel:novo.tel,ie:novo.ie,email:novo.email,cep:novo.cep,bairro:novo.bairro,regiao:novo.regiao,endereco:novo.endereco,maps:novo.maps,aniver:novo.aniver,minimo:novo.minimo,precos:novo.precos,locais:novo.locais}]);
     clientes.push(novo);
     lsave('slj_cli_bk',clientes);
     setSyncStatus('ok','Sincronizado — nuvem ativa');
-    ['new-nome','new-apelido','new-cnpj','new-tel','new-bairro','new-regiao','new-endereco','new-maps','new-aniver','np-minimo'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
-    TAMS.forEach(t=>document.getElementById('np-'+t).value='');
+    ['new-nome','new-apelido','new-cnpj','new-ie','new-tel','new-email','new-cep','new-bairro','new-regiao','new-endereco','new-maps','new-aniver','np-minimo'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+    ncLocais=[];renderNcLocais();renderNcPrecos(true);
     if(btn) btn.disabled=false;
     renderClientes();renderClienteList();toast('✓ Cliente adicionado.');
   }catch(e){
@@ -12043,12 +12074,13 @@ async function importarDoBlIng(){
 
 function exportarClientes(){
   const header='Nome,CNPJ,Telefone,Bairro,Região,Endereço,Aniversário,200ml,300ml,500ml,1L,5L,Minimo';
-  const linhas=clientes.map(c=>[`"${c.nome}"`,c.cnpj,c.tel||'',c.bairro||'',c.regiao||'',`"${c.endereco||''}"`,c.aniver||'',c.precos['200ml']||'',c.precos['300ml']||'',c.precos['500ml']||'',c.precos['1L']||'',c.precos['5L']||'',c.minimo||''].join(','));
+  const linhas=clientes.map(c=>[`"${c.nome}"`,c.cnpj,c.tel||'',c.bairro||'',c.regiao||'',`"${c.endereco||''}"`,c.aniver||'',c.precos['200ml_laranja']||c.precos['200ml']||'',c.precos['300ml_laranja']||c.precos['300ml']||'',c.precos['500ml_laranja']||c.precos['500ml']||'',c.precos['1L_laranja']||c.precos['1L']||'',c.precos['5L_laranja']||c.precos['5L']||'',c.minimo||''].join(','));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+[header,...linhas].join('\n')],{type:'text/csv;charset=utf-8;'}));a.download='SoLaranja_Clientes.csv';a.click();
   toast('Planilha exportada.');
 }
 
 function mascaraCNPJ(el){let v=el.value.replace(/\D/g,'').slice(0,14);if(v.length>12)v=v.slice(0,2)+'.'+v.slice(2,5)+'.'+v.slice(5,8)+'/'+v.slice(8,12)+'-'+v.slice(12);else if(v.length>8)v=v.slice(0,2)+'.'+v.slice(2,5)+'.'+v.slice(5,8)+'/'+v.slice(8);else if(v.length>5)v=v.slice(0,2)+'.'+v.slice(2,5)+'.'+v.slice(5);else if(v.length>2)v=v.slice(0,2)+'.'+v.slice(2);el.value=v;}
+function mascaraCEP(el){const v=el.value.replace(/\D/g,'').slice(0,8);el.value=v.length>5?v.slice(0,5)+'-'+v.slice(5):v;}
 function mascaraTel(el){let v=el.value.replace(/\D/g,'').slice(0,11);const c=v.length>10?7:6;if(v.length>6)v='('+v.slice(0,2)+') '+v.slice(2,c)+'-'+v.slice(c);else if(v.length>2)v='('+v.slice(0,2)+') '+v.slice(2);else if(v.length>0)v='('+v;el.value=v;}
 
 let tt;
