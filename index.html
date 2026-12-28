@@ -672,7 +672,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-c</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-d</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -4515,6 +4515,10 @@ async function dashNotasFiscais(){
     dashLucroPctRender();
   }catch(e){}
 }
+// Parceria, brinde, propaganda, perda e troca não são cobrados: nunca contam como dívida do cliente
+function semCobranca(p){return !!(p.parceria||p.brinde||p.propaganda||p.perda||p.troca);}
+function devendo(p){return !!p.entregue&&!p.pago&&!semCobranca(p);}
+const SEM_COBRANCA_BD='&parceria=not.is.true&brinde=not.is.true&troca=not.is.true'; // o mesmo filtro, nas consultas ao banco
 // Tipo da entrega sem cobrança: 'parceria', 'propaganda', 'perda', 'brinde' ou '' (venda). Propaganda e perda também gravam brinde=true, para valerem as mesmas regras de não cobrar.
 function tipoGratis(p,it){
   if(p.parceria)return 'parceria';
@@ -4556,7 +4560,7 @@ function renderDash(){
   const fat=listaVendas.reduce((s,p)=>s+p.total,0);
   const qtdPed=listaVendas.length;
   const entregues=listaVendas.filter(p=>p.entregue).length;
-  const arec=listaVendas.filter(p=>p.entregue&&!p.pago).reduce((s,p)=>s+p.total,0);
+  const arec=listaVendas.filter(p=>devendo(p)).reduce((s,p)=>s+p.total,0);
   const litros=listaVendas.reduce((s,p)=>p.itens.reduce((ss,it)=>ss+(LITROS[it.tam]||0)*it.qtd,s),0);
   const garrafas=listaVendas.reduce((s,p)=>p.itens.reduce((ss,it)=>ss+it.qtd,s),0);
   // Parcerias do período
@@ -4979,7 +4983,7 @@ function renderDash(){
   // Débitos
   if(el('dash-debitos')){
     const debtMap={};
-    todosM.filter(p=>p.entregue&&!p.pago).forEach(p=>{debtMap[p.clienteNome]=(debtMap[p.clienteNome]||0)+p.total;});
+    todosM.filter(p=>devendo(p)).forEach(p=>{debtMap[p.clienteNome]=(debtMap[p.clienteNome]||0)+p.total;});
     const debts=Object.entries(debtMap).sort((a,b)=>b[1]-a[1]).slice(0,5);
     el('dash-debitos').innerHTML=debts.length?`<div class="card" style="margin-top:10px">
       <div style="font-size:12px;font-weight:700;color:var(--red);margin-bottom:8px">⚠ Maiores débitos em aberto</div>
@@ -5665,7 +5669,7 @@ function atualizarBadges(){
   else if(bDia)bDia.remove();
   // Badge financeiro
   const tabFin=document.getElementById('tab-fin');
-  const nFin=pedidos.filter(p=>p.entregue&&!p.pago).length;
+  const nFin=pedidos.filter(p=>devendo(p)).length;
   let bFin=tabFin.querySelector('.tab-badge');
   if(nFin>0){if(!bFin){bFin=document.createElement('span');bFin.className='tab-badge';tabFin.appendChild(bFin);}bFin.textContent=nFin;}
   else if(bFin)bFin.remove();
@@ -5716,7 +5720,7 @@ function preçosLabel(c){
 }
 function clienteDebitoTotal(id){
   const todos=[...pedidos];Object.values(historico).forEach(d=>d.forEach(p=>todos.push(p)));
-  return todos.filter(p=>p.clienteId===id&&p.entregue&&!p.pago).reduce((s,p)=>s+p.total,0);
+  return todos.filter(p=>p.clienteId===id&&devendo(p)).reduce((s,p)=>s+p.total,0);
 }
 function ultimoPedidoData(id){
   const todos=[...pedidos,...pedidosOntem,...pedidosAmanha];
@@ -6198,7 +6202,7 @@ function renderDia(_semBusca){
   if(filtroAtual==='pendente') lista=lista.filter(p=>!p.entregue);
   if(filtroAtual==='entregue') lista=lista.filter(p=>p.entregue);
   if(filtroAtual==='pago')     lista=lista.filter(p=>p.pago);
-  if(filtroAtual==='debito')   lista=lista.filter(p=>p.entregue&&!p.pago);
+  if(filtroAtual==='debito')   lista=lista.filter(p=>devendo(p));
   // Filtro de busca por nome
   const buscaDia=(document.getElementById('dia-busca')?.value||'').toLowerCase().trim();
   if(buscaDia) lista=lista.filter(p=>(p.clienteNome||'').toLowerCase().includes(buscaDia));
@@ -6212,20 +6216,20 @@ function renderDia(_semBusca){
   el.innerHTML=[...lista].reverse().map(p=>{
     const i=pedidos.findIndex(x=>x.id===p.id);
     const statusEnt=p.entregue?'entregue':'pendente';
-    const statusPag=p.pago?'pago':(p.entregue?'debito':'pendente');
-    return`<div class="pedido-card${p.entregue?' entregue':''}${p.pago?' pago':p.entregue?' debito':''}">
+    const statusPag=p.pago?'pago':(devendo(p)?'debito':p.entregue?'entregue':'pendente');
+    return`<div class="pedido-card${p.entregue?' entregue':''}${p.pago?' pago':devendo(p)?' debito':''}">
       <div class="pedido-header">
         <div style="min-width:0;flex:1">
           <div class="pedido-nome">${p.clienteNome}${p.localEntrega?` <span style="font-size:10px;background:#FFF3E0;color:#C2410C;border-radius:3px;padding:1px 6px;font-weight:700">📍 ${escLoc(p.localEntrega)}</span>`:''}
             <span class="status-badge ${statusEnt}">${p.entregue?'Entregue':'Pendente'}</span>
-            ${p.entregue?`<span class="status-badge ${p.pago&&p.pagoAuto?'pago-auto':statusPag}" ${p.pago&&p.pagoAuto?'title="Pago automaticamente (boleto pago no BB ou comprovante no WhatsApp)"':''}>${p.pago?'Pago':'A Receber'}</span>`:''}
+            ${p.entregue?`<span class="status-badge ${p.pago&&p.pagoAuto?'pago-auto':statusPag}" ${p.pago&&p.pagoAuto?'title="Pago automaticamente (boleto pago no BB ou comprovante no WhatsApp)"':''}>${p.pago?'Pago':semCobranca(p)?'Sem cobrança':'A Receber'}</span>`:''}
           </div>
           <div class="pedido-meta">CNPJ ${p.cnpj||'—'} · ${p.hora}${p.horaEntrega?' · Entregue '+p.horaEntrega:''}</div>
         </div>
         <div class="pedido-btns">
           ${isHoje&&i!==-1?(
             (!p.entregue?`<button class="psm psm-entrega" onclick="abrirFoto(${i})">Entregue</button>`:`<button class="psm psm-entregue">✓</button>`)
-            +(p.entregue&&!p.pago?`<button class="psm psm-pago" onclick="marcarPago(${i})">Pago</button>`:'')
+            +(devendo(p)?`<button class="psm psm-pago" onclick="marcarPago(${i})">Pago</button>`:'')
             +(p.pago?`<button class="psm psm-pago-ok">✓ Pago</button>`:'')
             +(p.foto?`<button class="psm" style="background:var(--blue-bg);color:var(--blue)" onclick="verFotoEntrega(${p.id})">📷</button>`:(p.entregue?`<button class="psm" style="background:var(--bg);color:var(--text3);border:1px dashed var(--border2)" onclick="abrirInserirFoto(${p.id})">+📷</button>`:''))
             +(['admin','gerente'].includes(perfilAtual)&&localTrocavel(p)?`<button class="psm" style="background:#FFF3E0;color:#C2410C" onclick="abrirTrocarLocal(${p.id})">📍 Local</button>`:'')
@@ -6234,7 +6238,7 @@ function renderDia(_semBusca){
             +(perfilAtual==='admin'?`<button class="psm" style="background:var(--blue-bg);color:var(--blue)" onclick="emitirNFe(${i})">NF-e</button>`:'')
             +`<button class="psm psm-del" onclick="delPedido(${i})">✕</button>`
           ):(
-            (p.entregue&&!p.pago?`<button class="psm psm-pago" onclick="marcarPagoHistorico(${p.id},'${dataSel}')">Pago</button>`:'')
+            (devendo(p)?`<button class="psm psm-pago" onclick="marcarPagoHistorico(${p.id},'${dataSel}')">Pago</button>`:'')
             +(p.pago?`<button class="psm psm-pago-ok">✓ Pago</button>`:'')
             +(p.foto?`<button class="psm" style="background:var(--blue-bg);color:var(--blue)" onclick="verFotoEntrega(${p.id})">📷</button>`:(p.entregue?`<button class="psm" style="background:var(--bg);color:var(--text3);border:1px dashed var(--border2)" onclick="abrirInserirFoto(${p.id})">+📷</button>`:''))
             +(['admin','gerente'].includes(perfilAtual)&&localTrocavel(p)?`<button class="psm" style="background:#FFF3E0;color:#C2410C" onclick="abrirTrocarLocal(${p.id})">📍 Local</button>`:'')
@@ -6697,7 +6701,7 @@ function gerarPDFMensal(){
 
   const totalMes=doMes.reduce((s,p)=>s+p.total,0);
   const recebidoMes=doMes.filter(p=>p.pago).reduce((s,p)=>s+p.total,0);
-  const pendenteMes=doMes.filter(p=>p.entregue&&!p.pago).reduce((s,p)=>s+p.total,0);
+  const pendenteMes=doMes.filter(p=>devendo(p)).reduce((s,p)=>s+p.total,0);
 
   doc.setTextColor(50,50,50);
   doc.setFontSize(10);
@@ -6717,7 +6721,7 @@ function gerarPDFMensal(){
     const tDia=porData[dk].reduce((s,p)=>s+p.total,0);
     rows.push([dFmt,'','',moeda(tDia),'']);
     porData[dk].forEach(p=>{
-      rows.push(['  '+p.clienteNome,p.hora||'',p.itens.map(it=>itemLabel(it)+'×'+it.qtd).join(', '),moeda(p.total),p.pago?'Pago':p.entregue?'A receber':'Pendente']);
+      rows.push(['  '+p.clienteNome,p.hora||'',p.itens.map(it=>itemLabel(it)+'×'+it.qtd).join(', '),moeda(p.total),p.pago?'Pago':devendo(p)?'A receber':p.entregue?'Sem cobrança':'Pendente']);
     });
   });
 
@@ -8048,12 +8052,12 @@ async function importarDevedoresCobranca(){
   toast('🔄 Consultando banco...');
   let dbDebitos=null;
   try{
-    dbDebitos=await sbGet('pedidos','?entregue=eq.true&pago=eq.false&select=cliente_id,cliente_nome&limit=2000');
+    dbDebitos=await sbGet('pedidos','?entregue=eq.true&pago=eq.false&select=cliente_id,cliente_nome&limit=2000'+SEM_COBRANCA_BD);
   }catch(e){}
   if(!dbDebitos){
     const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()]
       .filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
-    dbDebitos=todos.filter(p=>p.entregue&&!p.pago).map(p=>({cliente_id:p.clienteId,cliente_nome:p.clienteNome}));
+    dbDebitos=todos.filter(p=>devendo(p)).map(p=>({cliente_id:p.clienteId,cliente_nome:p.clienteNome}));
   }
   if(!dbDebitos.length){toast('Nenhum cliente com débito em aberto.');return;}
   const devedoresMap={};
@@ -8301,7 +8305,7 @@ async function importarDevedores(){
   toast('🔄 Consultando banco...');
   let dbDebitos=null;
   try{
-    dbDebitos=await sbGet('pedidos','?entregue=eq.true&pago=eq.false&select=cliente_id,cliente_nome&limit=2000');
+    dbDebitos=await sbGet('pedidos','?entregue=eq.true&pago=eq.false&select=cliente_id,cliente_nome&limit=2000'+SEM_COBRANCA_BD);
     // diagnóstico: buscar pedidos da Silvia
     try{
       const todosSilvia=await sbGet('pedidos','?cliente_nome=ilike.*Silvia*&select=id,cliente_nome,entregue,pago,data&limit=10');
@@ -8318,7 +8322,7 @@ async function importarDevedores(){
   if(!dbDebitos){
     const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()]
       .filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
-    dbDebitos=todos.filter(p=>p.entregue&&!p.pago).map(p=>({cliente_id:p.clienteId,cliente_nome:p.clienteNome}));
+    dbDebitos=todos.filter(p=>devendo(p)).map(p=>({cliente_id:p.clienteId,cliente_nome:p.clienteNome}));
   }
 
   if(!dbDebitos.length){toast('Nenhum cliente com débito em aberto.');return;}
@@ -8406,7 +8410,7 @@ function renderAcompanhamento(){
     let temDebito=false;
     if(cliente){
       // Verificar se tem pedidos entregues não pagos
-      temDebito=todosPedidos.some(p=>String(p.clienteId)===String(cliente.id)&&p.entregue&&!p.pago);
+      temDebito=todosPedidos.some(p=>String(p.clienteId)===String(cliente.id)&&devendo(p));
     }
     if(temDebito) comDebito.push(a);
     else emDia.push(a);
@@ -9602,10 +9606,10 @@ function renderFinanceiro(){
   const lista=getPedidosPeriodo();
   const periodoLabel=getPeriodoLabel();
   const recebido=lista.filter(p=>p.pago).reduce((s,p)=>s+p.total,0);
-  const pendente=lista.filter(p=>p.entregue&&!p.pago).reduce((s,p)=>s+p.total,0);
+  const pendente=lista.filter(p=>devendo(p)).reduce((s,p)=>s+p.total,0);
   const todosGeral=[...pedidos,...pedidosOntem];Object.values(historico).forEach(d=>d.forEach(p=>{if(!todosGeral.find(x=>x.id===p.id))todosGeral.push(p);}));
-  const debTotal=todosGeral.filter(p=>p.entregue&&!p.pago).reduce((s,p)=>s+p.total,0);
-  const debClientes=new Set(todosGeral.filter(p=>p.entregue&&!p.pago).map(p=>p.clienteId)).size;
+  const debTotal=todosGeral.filter(p=>devendo(p)).reduce((s,p)=>s+p.total,0);
+  const debClientes=new Set(todosGeral.filter(p=>devendo(p)).map(p=>p.clienteId)).size;
   document.getElementById('fin-recebido').textContent=moeda(recebido);
   document.getElementById('fin-pendente').textContent=moeda(pendente);
   document.getElementById('fin-debito-total').textContent=moeda(debTotal);
@@ -9617,7 +9621,7 @@ function renderFinanceiro(){
   if(filtroFin==='debito-total'){
     const el=document.getElementById('fin-list');
     el.innerHTML='<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">🔄 Consultando banco...</div>';
-    sbGet('pedidos','?entregue=eq.true&pago=eq.false&select=id,cliente_id,cliente_nome,cnpj,data,hora,total,itens,parceria&order=data.desc&limit=500').then(dbDebitos=>{
+    sbGet('pedidos','?entregue=eq.true&pago=eq.false&select=id,cliente_id,cliente_nome,cnpj,data,hora,total,itens,parceria&order=data.desc&limit=500'+SEM_COBRANCA_BD).then(dbDebitos=>{
       if(!dbDebitos||!dbDebitos.length){
         el.innerHTML='<div class="empty"><span class="empty-icon">○</span><p>Nenhum débito em aberto.</p></div>';
         return;
@@ -9657,7 +9661,7 @@ function renderFinanceiro(){
       </div>`).join('');
     }).catch(()=>{
       // fallback para dados locais se banco falhar
-      const emDebito=todosGeral.filter(p=>p.entregue&&!p.pago);
+      const emDebito=todosGeral.filter(p=>devendo(p));
       if(!emDebito.length){el.innerHTML='<div class="empty"><span class="empty-icon">○</span><p>Nenhum débito em aberto.</p></div>';return;}
       const porData={};
       emDebito.forEach(p=>{if(!porData[p.data])porData[p.data]=[];porData[p.data].push(p);});
@@ -9672,7 +9676,7 @@ function renderFinanceiro(){
   }
 
   let filtrada=lista.slice();
-  if(filtroFin==='pendente') filtrada=lista.filter(p=>p.entregue&&!p.pago);
+  if(filtroFin==='pendente') filtrada=lista.filter(p=>devendo(p));
   if(filtroFin==='pago')     filtrada=lista.filter(p=>p.pago);
 
   const el=document.getElementById('fin-list');
@@ -9703,7 +9707,7 @@ function renderFinanceiro(){
 }
 
 function renderFinItem(p,dataKey){
-  const statusPag=p.pago?'pago':(p.entregue?'debito':'pendente');
+  const statusPag=p.pago?'pago':(devendo(p)?'debito':p.entregue?'entregue':'pendente');
   const statusTxt=p.propaganda?'📣 Propaganda':p.perda?'🗑️ Perda':p.brinde?'🎁 Brinde':p.parceria?'🤝 Parceria':p.pago?'Pago':p.entregue?'A Receber':'Pendente';
   return`<div class="fin-item">
     <div class="fin-nome">${p.clienteId?`<a href="${location.pathname}?cliente=${encodeURIComponent(p.clienteId)}" target="_blank" rel="noopener" title="Ver todos os pedidos deste cliente (nova aba)" style="color:inherit;text-decoration:underline dotted;text-underline-offset:3px">${p.clienteNome} ↗</a>`:p.clienteNome}<span class="status-badge ${statusPag}" style="margin-left:6px">${statusTxt}</span></div>
@@ -10154,7 +10158,7 @@ function gerarPDFCliente(opts){
   const calcTotal=p=>p.total||p.itens.reduce((s,i)=>s+((i.preco||i.preço||0)*i.qtd),0);
   const pedsCobranca = pedsCli.filter(p=>!p.troca);
   const totalGeral = pedsCobranca.reduce((s,p)=>s+calcTotal(p),0);
-  const debito = pedsCobranca.filter(p=>p.entregue&&!p.pago).reduce((s,p)=>s+calcTotal(p),0);
+  const debito = pedsCobranca.filter(p=>devendo(p)).reduce((s,p)=>s+calcTotal(p),0);
 
   // Gerar um PDF por pedido (modelo Bling) ou extrato consolidado?
   // Modelo da imagem é por PEDIDO — vamos fazer extrato consolidado no mesmo estilo
@@ -10791,7 +10795,7 @@ function renderRanking(){
     mapa[p.clienteId].qtd+=p.itens.reduce((s,i)=>s+i.qtd,0);
     mapa[p.clienteId].litros+=calcLitros(p.itens);
     if(p.pago)mapa[p.clienteId].pago+=p.total;
-    if(p.entregue&&!p.pago)mapa[p.clienteId].debito+=p.total;
+    if(devendo(p))mapa[p.clienteId].debito+=p.total;
     if(!mapa[p.clienteId].ultimaData||p.data>mapa[p.clienteId].ultimaData)mapa[p.clienteId].ultimaData=p.data;
   });
   const lista=Object.values(mapa).sort((a,b)=>b.total-a.total);
@@ -10938,7 +10942,7 @@ function verHistoricoCliente(id){
   const mine=todos.filter(p=>p.clienteId===id).sort((a,b)=>b.id-a.id);
   const total=mine.reduce((s,p)=>s+p.total,0);
   const pago=mine.filter(p=>p.pago).reduce((s,p)=>s+p.total,0);
-  const debito=mine.filter(p=>p.entregue&&!p.pago).reduce((s,p)=>s+p.total,0);
+  const debito=mine.filter(p=>devendo(p)).reduce((s,p)=>s+p.total,0);
   const litros=mine.reduce((s,p)=>s+calcLitros(p.itens),0);
   document.getElementById('modal-cli-nome').textContent=c.nome;
   document.getElementById('modal-cli-stats').innerHTML=`
@@ -10959,7 +10963,7 @@ function verHistoricoCliente(id){
       </div>
       <div style="text-align:right">
         <div style="font-size:13px;font-weight:700;color:var(--orange-dark)">${moeda(p.total)}</div>
-        <span class="status-badge ${p.pago?(p.pagoAuto?'pago-auto':'pago'):'debito'}" ${p.pago&&p.pagoAuto?'title="Pago automaticamente (boleto pago no BB ou comprovante no WhatsApp)"':''}>${p.pago?'Pago':'A Receber'}</span>
+        <span class="status-badge ${p.pago?(p.pagoAuto?'pago-auto':'pago'):semCobranca(p)?'entregue':'debito'}" ${p.pago&&p.pagoAuto?'title="Pago automaticamente (boleto pago no BB ou comprovante no WhatsApp)"':''}>${p.pago?'Pago':semCobranca(p)?'Sem cobrança':'A Receber'}</span>
       </div>
     </div>`).join(''):'<p style="font-size:13px;color:var(--text3)">Nenhum pedido ainda.</p>';
   document.getElementById('modal-cli-hist').classList.add('open');
@@ -12544,7 +12548,7 @@ function verificarClientesSemPagar(){
   const diasAlerta=parseInt(localStorage.getItem('slj_dias_sem_pagar')||'7');
   const hoje2=new Date();
   const todos=[...pedidos,...pedidosOntem,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
-  const emAberto=todos.filter(p=>p.entregue&&!p.pago&&p.data);
+  const emAberto=todos.filter(p=>devendo(p)&&p.data);
   const alertas=[];
   emAberto.forEach(p=>{
     const diasPassados=Math.floor((hoje2-new Date(p.data+'T12:00:00'))/(1000*60*60*24));
@@ -12581,7 +12585,7 @@ function verificarClientesSemPagar(){
 async function quitarDebitoAlerta(clienteId){
   if(!confirm('Marcar todos os pedidos em aberto deste cliente como PAGOS?'))return;
   const todos=[...pedidos,...pedidosOntem,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
-  const abertos=todos.filter(p=>p.clienteId===clienteId&&p.entregue&&!p.pago);
+  const abertos=todos.filter(p=>p.clienteId===clienteId&&devendo(p));
   for(const p of abertos){
     p.pago=true;p.pagoAuto=false;
     // Atualiza no array local correto
@@ -12598,7 +12602,7 @@ async function validarDebitosNoBanco(silencioso){
   if(!silencioso) toast('Consultando banco de dados...');
   try{
     // Busca do banco TODOS os pedidos entregues e não pagos (sem limite)
-    const dbAbertos=await sbGet('pedidos','?entregue=eq.true&pago=eq.false&select=id,cliente_id,cliente_nome,data,total&limit=1000');
+    const dbAbertos=await sbGet('pedidos','?entregue=eq.true&pago=eq.false&select=id,cliente_id,cliente_nome,data,total&limit=1000'+SEM_COBRANCA_BD);
     // Segurança: se a resposta for null/undefined (erro de rede), não faz nada
     if(dbAbertos===null||dbAbertos===undefined){
       if(!silencioso) toast('Erro ao consultar banco — nenhum dado alterado.');
@@ -12609,7 +12613,7 @@ async function validarDebitosNoBanco(silencioso){
     const todos=[...pedidos,...pedidosOntem,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
     let corrigidos=0;
     // Remove localmente pedidos marcados como não-pagos que o banco confirma como pagos (ou inexistentes)
-    todos.filter(p=>p.entregue&&!p.pago&&!idsReais.has(p.id)).forEach(p=>{
+    todos.filter(p=>devendo(p)&&!idsReais.has(p.id)).forEach(p=>{
       p.pago=true;
       [pedidos,pedidosOntem,pedidosAmanha].forEach(arr=>{const x=arr.find(x=>x.id===p.id);if(x)x.pago=true;});
       Object.values(historico).forEach(d=>d.forEach(x=>{if(x.id===p.id)x.pago=true;}));
@@ -12635,7 +12639,7 @@ function gerarRelatorioMensal(){
   const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
   const lista=todos.filter(p=>p.data&&p.data.startsWith(prefixo));
   const fat=lista.reduce((s,p)=>s+(p.total||0),0);
-  const receber=lista.filter(p=>p.entregue&&!p.pago).reduce((s,p)=>s+(p.total||0),0);
+  const receber=lista.filter(p=>devendo(p)).reduce((s,p)=>s+(p.total||0),0);
   const opMes=custosOpComFixos().filter(c=>c.data&&c.data.startsWith(prefixo));
   const catExcluidas=['embalagem'];
   const custos=opMes.filter(c=>!catExcluidas.includes(c.cat)).reduce((s,c)=>s+(c.valor||0),0);
@@ -12657,7 +12661,7 @@ function gerarRelatorioMensal(){
   const css='*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;color:#000;font-size:12px;padding:30px}.titulo{text-align:center;font-size:18px;font-weight:700;margin-bottom:4px}.subtitulo{text-align:center;font-size:13px;color:#444;margin-bottom:20px}.section{margin-bottom:18px}.section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;border-bottom:2px solid #000;padding-bottom:3px;margin-bottom:8px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}.card{border:1px solid #ccc;border-radius:4px;padding:10px;text-align:center}.card-label{font-size:10px;color:#666;text-transform:uppercase;margin-bottom:4px}.card-val{font-size:16px;font-weight:700}.verde{color:#1a7f3c}.vermelho{color:#c0392b}table{width:100%;border-collapse:collapse;margin-bottom:10px}th{background:#f0f0f0;border:1px solid #ccc;padding:6px 8px;font-size:10px;text-align:left}td{border:1px solid #ccc;padding:5px 8px;font-size:11px}.footer{text-align:center;font-size:10px;color:#888;border-top:1px solid #ccc;padding-top:10px;margin-top:20px}@media print{body{padding:15px}}';
   const linhasCustos=Object.entries(custosPorCat).map(([k,v])=>'<tr><td>'+k+'</td><td style="text-align:right">'+moeda(v)+'</td></tr>').join('')+(larMes>0?'<tr><td>Laranjas</td><td style="text-align:right">'+moeda(larMes)+'</td></tr>':'')+'<tr style="font-weight:700;background:#f0f0f0"><td>Total</td><td style="text-align:right">'+moeda(custos+larMes)+'</td></tr>';
   const linhasEmb=TAMS.map(t=>{const qtd=lista.reduce((s,p)=>s+p.itens.filter(i=>i.tam===t).reduce((a,i)=>a+i.qtd,0),0);const fat2=lista.reduce((s,p)=>s+p.itens.filter(i=>i.tam===t).reduce((a,i)=>a+(i.preco||i.preco||0)*i.qtd,0),0);return qtd>0?'<tr><td>'+TL[t]+'</td><td style="text-align:center">'+qtd+'</td><td style="text-align:right">'+moeda(fat2)+'</td></tr>':'';}).join('');
-  const rankAcc={};lista.forEach(p=>{if(!rankAcc[p.clienteNome])rankAcc[p.clienteNome]={total:0,qtd:0,debito:false};rankAcc[p.clienteNome].total+=(p.total||0);rankAcc[p.clienteNome].qtd++;if(p.entregue&&!p.pago)rankAcc[p.clienteNome].debito=true;});
+  const rankAcc={};lista.forEach(p=>{if(!rankAcc[p.clienteNome])rankAcc[p.clienteNome]={total:0,qtd:0,debito:false};rankAcc[p.clienteNome].total+=(p.total||0);rankAcc[p.clienteNome].qtd++;if(devendo(p))rankAcc[p.clienteNome].debito=true;});
   const linhasCli=Object.entries(rankAcc).sort((a,b)=>b[1].total-a[1].total).slice(0,10).map(([nome,d])=>'<tr><td>'+nome+'</td><td style="text-align:center">'+d.qtd+'</td><td style="text-align:right">'+moeda(d.total)+'</td><td style="text-align:center;color:'+(d.debito?'#c0392b':'#1a7f3c')+'">'+(d.debito?'Em aberto':'Pago')+'</td></tr>').join('');
   const html='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><style>'+css+'</style></head><body>'
     +'<div class="titulo">Só Laranja — Relatório Mensal</div>'
@@ -14168,7 +14172,7 @@ function cobPedidosSel(){
   const cbs=[...document.querySelectorAll('.fin-sel-ped:checked')];
   const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
   const ids=new Set(cbs.map(c=>String(c.dataset.id)));
-  let base=cbs.length?todos.filter(p=>ids.has(String(p.id))):todos.filter(p=>p.entregue&&!p.pago);
+  let base=cbs.length?todos.filter(p=>ids.has(String(p.id))):todos.filter(p=>devendo(p));
   if(!cbs.length){const cc=cobCicloAtual(cli);if(cc&&cc.periodo)base=base.filter(p=>p.data>=cc.ini&&p.data<=cc.fim);}
   return base.filter(p=>String(p.clienteId)===String(cli.id)&&!p.troca&&!p.parceria).sort((a,b)=>a.data.localeCompare(b.data));
 }
@@ -16868,7 +16872,7 @@ function enviarEmailCliente(){
   const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
   const pedsSel=checkboxes.length>0
     ? todos.filter(p=>new Set(checkboxes.map(c=>String(c.dataset.id))).has(String(p.id)))
-    : todos.filter(p=>String(p.clienteId)===String(cli.id)&&p.entregue&&!p.pago);
+    : todos.filter(p=>String(p.clienteId)===String(cli.id)&&devendo(p));
 
   const nome=cli.apelido||cli.nome;
   const totalAberto=pedsSel.reduce((s,p)=>s+(p.total||0),0);
@@ -16894,7 +16898,7 @@ async function gerarBoletoBB(){
   const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);
   const pedsSel=checkboxes.length>0
     ? todos.filter(p=>new Set(checkboxes.map(c=>String(c.dataset.id))).has(String(p.id))&&!p.troca)
-    : todos.filter(p=>String(p.clienteId)===String(cli.id)&&p.entregue&&!p.pago&&!p.troca);
+    : todos.filter(p=>String(p.clienteId)===String(cli.id)&&devendo(p)&&!p.troca);
 
   if(!pedsSel.length){toast('Nenhum pedido em aberto para este cliente.');return;}
 
