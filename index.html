@@ -332,9 +332,10 @@ a{color:var(--orange);text-decoration:none}
 .fixo-form{display:grid;grid-template-columns:2fr 1fr auto;gap:10px;align-items:end}
 .fixo-form .form-group{margin:0;min-width:0}
 .av-topo{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:10px}
-.av-item{display:grid;grid-template-columns:minmax(0,1fr) 105px auto;gap:6px;align-items:center;margin-bottom:6px}
+.av-item{display:grid;grid-template-columns:minmax(0,1fr) 105px auto auto;gap:6px;align-items:center;margin-bottom:6px}
+.av-fruta{background:none;border:1px solid transparent;border-radius:8px;font-size:17px;cursor:pointer;padding:4px 6px;filter:grayscale(1);opacity:.4}.av-fruta.on{filter:none;opacity:1;background:var(--green-bg);border-color:var(--green)}
 .av-item input{width:100%;height:38px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 10px;font-size:14px;min-width:0}
-@media(max-width:600px){button[id^="compras-tab-"]{padding:8px 2px!important;font-size:11px!important;min-width:0}.av-topo{grid-template-columns:1fr 1fr}.av-item{grid-template-columns:minmax(0,1fr) 92px auto}}
+@media(max-width:600px){button[id^="compras-tab-"]{padding:8px 2px!important;font-size:11px!important;min-width:0}.av-topo{grid-template-columns:1fr 1fr}.av-item{grid-template-columns:minmax(0,1fr) 84px auto auto}}
 @media(max-width:600px){.fixo-form{grid-template-columns:1fr}}
 #custos-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .custo-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:0;overflow:hidden}
@@ -700,7 +701,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-q</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-r</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2763,7 +2764,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
   <div id="compras-avulsa" style="display:none">
     <div class="card" style="margin-bottom:16px">
       <div style="font-size:14px;font-weight:700;margin-bottom:4px">🧾 Lançar pela nota</div>
-      <p style="font-size:12px;color:var(--text3);margin:0 0 12px">Envie a foto do cupom, o PDF ou o XML. O sistema pega os produtos e os valores, você confere e lança. A nota não fica guardada. Laranja, polpa e garrafa não entram aqui, porque já contam no custo de produção.</p>
+      <p style="font-size:12px;color:var(--text3);margin:0 0 12px">Envie a foto do cupom, o PDF ou o XML. O sistema pega os produtos e os valores, você confere e lança. A nota não fica guardada. Fruta e polpa vão com o 🍓 aceso: ficam em Frutas e polpas e não descontam duas vezes do lucro, porque já contam no custo de cada suco vendido. Laranja e garrafa não entram aqui, pelo mesmo motivo.</p>
       <input type="file" id="av-arq" accept="image/*,application/pdf,.pdf,.xml,text/xml,application/xml" onchange="avLer(this)" style="display:none">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-primary" id="av-btn-arq" style="flex:2;min-width:170px" onclick="document.getElementById('av-arq').click()">📎 Carregar nota</button>
@@ -4983,7 +4984,7 @@ function renderDash(){
   const sacosMes=(comprasLaranja||[]).filter(c=>c.data&&c.data.startsWith(mesAtual)).reduce((s,c)=>s+(c.qtdTotal||c.qtd||0),0);
 
   // Custos OPERACIONAIS — excluindo embalagem e laranja (já estão no custo produção)
-  const catExcluidas=['embalagem']; // laranja já está nas compras separadas
+  const catExcluidas=['embalagem','fruta']; // laranja já está nas compras separadas; fruta já conta no custo de cada suco vendido
   const custoOpMes=opMes.filter(c=>!catExcluidas.includes(c.cat)).reduce((s,c)=>s+(c.valor||0),0);
 
   // Detalhamento por categoria
@@ -4994,8 +4995,9 @@ function renderDash(){
   const gastoEnergia=opMes.filter(c=>c.cat==='energia').reduce((s,c)=>s+(c.valor||0),0);
   const gastoResiduo=opMes.filter(c=>c.cat==='residuo').reduce((s,c)=>s+(c.valor||0),0);
   // Gastos aleatórios = manutenção, embalagem/material, diverso
-  const catsEspecificas=['gasolina','gasolina-visita','gasolina-entrega','entregador','aluguel','energia','residuo','fixo'];
+  const catsEspecificas=['gasolina','gasolina-visita','gasolina-entrega','entregador','aluguel','energia','residuo','fixo','fruta'];
   const gastoFixo=opMes.filter(c=>c.cat==='fixo').reduce((s,c)=>s+(c.valor||0),0);
+  const gastoFruta=opMes.filter(c=>c.cat==='fruta').reduce((s,c)=>s+(c.valor||0),0);
   const gastoAleatorio=opMes.filter(c=>!catsEspecificas.includes(c.cat)&&!c.cat.startsWith('colaborador')&&!c.cat.startsWith('gasolina')).reduce((s,c)=>s+(c.valor||0),0);
   // Fábio — apenas semanas marcadas como PAGAS na aba Colaboradores
   const fabio=colaboradores.find(c=>c.nome.toLowerCase().includes('fábio')||c.nome.toLowerCase().includes('fabio'));
@@ -5090,7 +5092,8 @@ function renderDash(){
   // Frutas e polpas — matéria-prima dos outros sabores × qtd vendida no mês
   if(el('dash-custo-frutas'))      el('dash-custo-frutas').textContent=moeda(prodMes.frutas);
   if(el('dash-custo-frutas-sub'))  el('dash-custo-frutas-sub').innerHTML=Object.entries(prodMes.porSabor).sort((a,b)=>b[1].valor-a[1].valor)
-    .map(([k,o])=>escLoc(SL[k]||k)+': '+o.litros.toLocaleString('pt-BR',{maximumFractionDigits:1})+' L · '+moeda(o.valor)+(o.semCusto?' <span style="color:#B45309">⚠ '+o.semCusto+' un sem custo do suco</span>':'')).join('<br>');
+    .map(([k,o])=>escLoc(SL[k]||k)+': '+o.litros.toLocaleString('pt-BR',{maximumFractionDigits:1})+' L · '+moeda(o.valor)+(o.semCusto?' <span style="color:#B45309">⚠ '+o.semCusto+' un sem custo do suco</span>':'')).join('<br>')
+    +(gastoFruta?'<br><b>Compradas no mês: '+moeda(gastoFruta)+'</b>':'');
   // Garrafas e Adesivos — custo unitário de produção × qtd vendida no mês
   if(el('dash-custo-garrafas'))    el('dash-custo-garrafas').textContent=moeda(prodMes.garrafas);
   if(el('dash-custo-adesivos'))    el('dash-custo-adesivos').textContent=moeda(prodMes.adesivos);
@@ -11800,6 +11803,8 @@ const FUNCOES_SO_ADMIN=[
   'divBoletoPago','divCancelarDuplicado','divDesmarcarPedidos','divMarcarPedidos','cobWhatsapp','cobEnviarGerados','cobEnviarSoNotas',
   'grupoEnviar','salvarBlingConfig','lembMudarModo','lembEnviarExemplo','baixaConsultarBB','residualSalvar','residualLimpar','taxaSalvar',
   'taxaLimpar','nfeVincularBling',
+  // gastos aleatórios: mudar lançamento já feito
+  'avTrocar',
   // aviso de cliente que parou de pedir
   'parouDispensar',
   // dia e hora da mensagem da Kélita
@@ -12958,7 +12963,7 @@ function gerarRelatorioMensal(){
   const fat=lista.reduce((s,p)=>s+(p.total||0),0);
   const receber=lista.filter(p=>devendo(p)).reduce((s,p)=>s+(p.total||0),0);
   const opMes=custosOpComFixos().filter(c=>c.data&&c.data.startsWith(prefixo));
-  const catExcluidas=['embalagem'];
+  const catExcluidas=['embalagem','fruta'];
   const custos=opMes.filter(c=>!catExcluidas.includes(c.cat)).reduce((s,c)=>s+(c.valor||0),0);
   const larMes=comprasLaranja.filter(c=>c.data&&c.data.startsWith(prefixo)).reduce((s,c)=>s+(c.total||0),0);
   const imposto=load('slj_valor_imposto_'+prefixo,0);
@@ -12976,7 +12981,7 @@ function gerarRelatorioMensal(){
   });
 
   const css='*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;color:#000;font-size:12px;padding:30px}.titulo{text-align:center;font-size:18px;font-weight:700;margin-bottom:4px}.subtitulo{text-align:center;font-size:13px;color:#444;margin-bottom:20px}.section{margin-bottom:18px}.section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;border-bottom:2px solid #000;padding-bottom:3px;margin-bottom:8px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}.card{border:1px solid #ccc;border-radius:4px;padding:10px;text-align:center}.card-label{font-size:10px;color:#666;text-transform:uppercase;margin-bottom:4px}.card-val{font-size:16px;font-weight:700}.verde{color:#1a7f3c}.vermelho{color:#c0392b}table{width:100%;border-collapse:collapse;margin-bottom:10px}th{background:#f0f0f0;border:1px solid #ccc;padding:6px 8px;font-size:10px;text-align:left}td{border:1px solid #ccc;padding:5px 8px;font-size:11px}.footer{text-align:center;font-size:10px;color:#888;border-top:1px solid #ccc;padding-top:10px;margin-top:20px}@media print{body{padding:15px}}';
-  const linhasCustos=Object.entries(custosPorCat).map(([k,v])=>'<tr><td>'+k+'</td><td style="text-align:right">'+moeda(v)+'</td></tr>').join('')+(larMes>0?'<tr><td>Laranjas</td><td style="text-align:right">'+moeda(larMes)+'</td></tr>':'')+'<tr style="font-weight:700;background:#f0f0f0"><td>Total</td><td style="text-align:right">'+moeda(custos+larMes)+'</td></tr>';
+  const linhasCustos=Object.entries(custosPorCat).map(([k,v])=>'<tr><td>'+k+'</td><td style="text-align:right">'+moeda(v)+'</td></tr>').join('')+(larMes>0?'<tr><td>Laranjas</td><td style="text-align:right">'+moeda(larMes)+'</td></tr>':'')+'<tr style="font-weight:700;background:#f0f0f0"><td>Total</td><td style="text-align:right">'+moeda(custos+larMes+(custosPorCat[AV_FRUTA_LABEL]||0))+'</td></tr>';
   const linhasEmb=TAMS.map(t=>{const qtd=lista.reduce((s,p)=>s+p.itens.filter(i=>i.tam===t).reduce((a,i)=>a+i.qtd,0),0);const fat2=lista.reduce((s,p)=>s+p.itens.filter(i=>i.tam===t).reduce((a,i)=>a+(i.preco||i.preco||0)*i.qtd,0),0);return qtd>0?'<tr><td>'+TL[t]+'</td><td style="text-align:center">'+qtd+'</td><td style="text-align:right">'+moeda(fat2)+'</td></tr>':'';}).join('');
   const rankAcc={};lista.forEach(p=>{if(!rankAcc[p.clienteNome])rankAcc[p.clienteNome]={total:0,qtd:0,debito:false};rankAcc[p.clienteNome].total+=(p.total||0);rankAcc[p.clienteNome].qtd++;if(devendo(p))rankAcc[p.clienteNome].debito=true;});
   const linhasCli=Object.entries(rankAcc).sort((a,b)=>b[1].total-a[1].total).slice(0,10).map(([nome,d])=>'<tr><td>'+nome+'</td><td style="text-align:center">'+d.qtd+'</td><td style="text-align:right">'+moeda(d.total)+'</td><td style="text-align:center;color:'+(d.debito?'#c0392b':'#1a7f3c')+'">'+(d.debito?'Em aberto':'Pago')+'</td></tr>').join('');
@@ -14104,6 +14109,11 @@ function semCard(x){
 // A leitura é toda no navegador (sem custo): XML direto, PDF pelo pdf.js e foto pelo Tesseract. O arquivo não é enviado nem guardado.
 // O id é av_<chave da nota ou data/hora>_<n>: é ele que impede lançar a mesma nota duas vezes.
 const AV_CAT='compra-avulsa',AV_LABEL='💰 Gastos aleatórios';
+// Fruta comprada: aparece em Frutas e polpas (Início) e fica fora do lucro, que já usa o custo da fruta em cada suco vendido
+const AV_FRUTA='fruta',AV_FRUTA_LABEL='🍓 Frutas e polpas';
+const avEhFruta=n=>/\b(abacaxi|acerola|morango|manga|maracuj[aá]|uvas?|hortel[aã]|polpa|frutas?|caju|goiaba|melancia|cupua[cç]u|gravi?ola|caj[aá]|tamarindo|gengibre|lim[aã]o|ma[cç][aã])(?![a-zà-ú])/i.test(n)
+  &&!/deterg|sab[aã]o|sabonete|desinf|amaciante|limpador|lava|alvej|odoriz|arom|ess[eê]ncia|refri|suco|n[eé]ctar|ch[aá]\b|bala|biscoito|bolacha|bolo|iogurte|geleia|sorvete|refresco|caixa|camisa|saco|faca|descasc/i.test(n);
+const avMeu=c=>c.cat===AV_CAT||c.cat===AV_FRUTA;
 const AV_UN='UN|UND|UNID|UNI|PC|PCS|PCT|PT|CX|KG|GR|LT|ML|FD|DZ|RL|SC|GL|FR|BD|MT|PAR|KIT|JG|EA';
 let avNota=null,avLeitura=0;
 const avLimpo=t=>String(t||'').replace(/[<>]/g,' ').replace(/\s+/g,' ').trim();
@@ -14406,6 +14416,7 @@ async function avLer(inp){
     }
   }catch(e){console.warn('Compras avulsas:',e);erro=(e&&e.message)||'Não consegui ler esse arquivo.';}
   if(vez!==avLeitura)return;
+  if(n)n.itens.forEach(i=>{i.fruta=avEhFruta(i.nome);});
   if(!n)n={chave:'',loja:'',data:'',total:0,itens:[]};
   if(!erro&&!n.itens.length)erro=n.total?'Só consegui ler o total da nota. Escreva o que foi comprado.':'Não consegui achar os produtos nessa nota. Tente uma foto mais de perto, reta e com boa luz, ou digite abaixo.';
   if(!n.itens.length)n.itens=[{nome:'',qtd:1,un:'',valor:n.total||0}];
@@ -14417,15 +14428,20 @@ function avCancelar(){avLeitura++;avNota=null;document.getElementById('av-form')
 function avSet(i,campo,v){
   const it=avNota.itens[i];
   if(campo==='valor'){it.valor=avCent(parseFloat(v)||0);it.conferir=false;const c=document.getElementById('av-conf-'+i);if(c)c.remove();}
-  else it.nome=avLimpo(v);
+  else{it.nome=avLimpo(v);if(!it.escolhi&&avEhFruta(it.nome)!==!!it.fruta){it.fruta=!it.fruta;avPintarFruta(i);}}
   avResumo();
+}
+function avMarcarFruta(i){const it=avNota.itens[i];it.fruta=!it.fruta;it.escolhi=true;avPintarFruta(i);}
+function avPintarFruta(i){
+  const f=!!avNota.itens[i].fruta,b=document.getElementById('av-fruta-'+i),t=document.getElementById('av-fruta-t-'+i);
+  b.setAttribute('aria-pressed',f);b.classList.toggle('on',f);t.style.display=f?'':'none';
 }
 function avTirar(i){avNota.itens.splice(i,1);avNota.mexeu=true;if(!avNota.itens.length)avMais();else avRender();}
 function avMais(){avNota.itens.push({nome:'',qtd:1,un:'',valor:0});avRender();document.getElementById('av-nome-'+(avNota.itens.length-1)).focus();}
 const avSoma=()=>avCent(avNota.itens.reduce((s,i)=>s+(i.valor||0),0));
 // mesma nota (pela chave) não entra de novo; sem chave, avisa se já há compra do mesmo dia com o mesmo total
 function avRepetida(){
-  const av=custosOp.filter(c=>c.cat===AV_CAT);
+  const av=custosOp.filter(avMeu);
   if(avNota.chave&&av.some(c=>String(c.id).startsWith('av_'+avNota.chave+'_')))return 'sim';
   const g={};av.filter(c=>c.data===avNota.data).forEach(c=>{const k=String(c.id).split('_')[1];g[k]=(g[k]||0)+Number(c.valor);});
   const s=avSoma();return s>0&&Object.values(g).some(v=>Math.abs(v-s)<0.005)?'talvez':'';
@@ -14452,7 +14468,9 @@ function avRender(){
     +(n.semData&&!n.mao&&!n.erro?cx('Não consegui ler a data da nota. Coloquei a de hoje.'):'')
     +n.itens.map((it,i)=>'<div class="av-item"><input type="text" id="av-nome-'+i+'" aria-label="Produto" placeholder="Produto" maxlength="100" autocomplete="off" value="'+escLoc(it.nome)+'" onchange="avSet('+i+',\'nome\',this.value)">'
       +'<input type="number" id="av-valor-'+i+'" aria-label="Valor" placeholder="0,00" step="0.01" min="0" inputmode="decimal" value="'+(it.valor?it.valor.toFixed(2):'')+'" oninput="avSet('+i+',\'valor\',this.value)">'
+      +'<button id="av-fruta-'+i+'" class="av-fruta'+(it.fruta?' on':'')+'" onclick="avMarcarFruta('+i+')" aria-pressed="'+!!it.fruta+'" aria-label="É fruta ou polpa" title="É fruta ou polpa">🍓</button>'
       +'<button onclick="avTirar('+i+')" aria-label="Tirar produto" style="background:none;border:none;color:var(--text3);font-size:16px;cursor:pointer;padding:6px">✕</button>'
+      +'<div id="av-fruta-t-'+i+'" style="grid-column:1/-1;font-size:11px;color:var(--green);margin-top:-2px'+(it.fruta?'':';display:none')+'">🍓 Vai para Frutas e polpas</div>'
       +(it.conferir?'<div id="av-conf-'+i+'" style="grid-column:1/-1;font-size:11px;color:#B45309;margin-top:-2px">⚠ Confira este valor: a leitura ficou em dúvida</div>':'')+'</div>').join('')
     +'<button class="btn btn-outline" style="font-size:12px;margin:4px 0 10px" onclick="avMais()">+ Outro produto</button>'
     +'<div id="av-resumo"></div><div style="display:flex;gap:8px"><button class="btn btn-outline" onclick="avCancelar()">Cancelar</button><button class="btn btn-primary" id="av-ok" style="flex:1" onclick="avLancar()">Lançar gasto</button></div></div>';
@@ -14468,7 +14486,7 @@ async function avLancar(){
   if(avRepetida()==='sim'){toast('Essa nota já foi lançada.');return;}
   const b=document.getElementById('av-ok');b.disabled=true;b.textContent='Lançando...';
   const base=n.chave||(n.idMao=n.idMao||Date.now().toString());
-  const novos=itens.map((i,k)=>({id:'av_'+base+'_'+(k+1),cat:AV_CAT,label:AV_LABEL,valor:i.valor,data:n.data,
+  const novos=itens.map((i,k)=>({id:'av_'+base+'_'+(k+1),cat:i.fruta?AV_FRUTA:AV_CAT,label:i.fruta?AV_FRUTA_LABEL:AV_LABEL,valor:i.valor,data:n.data,
     desc:i.nome+(i.qtd!==1?' ('+String(i.qtd).replace('.',',')+(i.un?' '+avLimpo(i.un).toLowerCase():'')+')':'')+(n.loja?' · '+n.loja:'')}));
   try{await sbUps('custos_op',novos.map(c=>({id:c.id,cat:c.cat,label:c.label,valor:c.valor,data:c.data,descricao:c.desc})));}
   catch(e){console.warn('Compras avulsas:',e);b.disabled=false;b.textContent='Lançar gasto';toast('⚠ Não consegui salvar. Confira a internet e tente de novo.');return;}
@@ -14481,14 +14499,28 @@ async function avLancar(){
 function renderAvulsas(){
   const el=document.getElementById('av-lista'),mes=document.getElementById('av-mes');if(!el)return;
   if(!mes.value)mes.value=hojeKey.slice(0,7);
-  const l=custosOp.filter(c=>c.cat===AV_CAT&&String(c.data||'').startsWith(mes.value)).sort((a,b)=>b.data.localeCompare(a.data)||String(a.id).localeCompare(String(b.id),undefined,{numeric:true}));
-  document.getElementById('av-total').textContent=moeda(l.reduce((s,c)=>s+(Number(c.valor)||0),0));
-  el.innerHTML=l.length?'<div class="card">'+l.map(c=>{
-    const p=String(c.desc||'').split(' · '),loja=p.length>1?p.pop():'';
+  const doMes=custosOp.filter(c=>avMeu(c)&&String(c.data||'').startsWith(mes.value)).sort((a,b)=>b.data.localeCompare(a.data)||String(a.id).localeCompare(String(b.id),undefined,{numeric:true}));
+  const l=doMes.filter(c=>c.cat===AV_CAT),fr=doMes.filter(c=>c.cat===AV_FRUTA),soma=x=>x.reduce((s,c)=>s+(Number(c.valor)||0),0);
+  document.getElementById('av-total').textContent=moeda(soma(l));
+  const bt='border-radius:3px;padding:2px 8px;font-size:11px;cursor:pointer';
+  const linhas=x=>'<div class="card">'+x.map(c=>{
+    const p=String(c.desc||'').split(' · '),loja=p.length>1?p.pop():'',f=c.cat===AV_FRUTA,ir=f?'Passar para Gastos aleatórios':'Passar para Frutas e polpas';
     return '<div class="fixo-item"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;overflow-wrap:anywhere">'+escLoc(p.join(' · '))+'</div><div style="font-size:11px;color:var(--text3)">'+c.data.split('-').reverse().join('/')+(loja?' · '+escLoc(loja):'')+'</div></div>'
       +'<span style="font-size:14px;font-weight:700;color:var(--red);white-space:nowrap">'+moeda(c.valor)+'</span>'
-      +'<button onclick="delCusto(\''+escLoc(c.id)+'\')" aria-label="Apagar" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);border-radius:3px;padding:2px 8px;font-size:11px;cursor:pointer">✕</button></div>';
-  }).join('')+'</div>':'<p style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center">Nenhum gasto aleatório neste mês.</p>';
+      +'<button onclick="avTrocar(\''+escLoc(c.id)+'\')" aria-label="'+ir+'" title="'+ir+'" style="background:var(--bg2);border:1px solid var(--border2);'+bt+'">→ '+(f?'💰':'🍓')+'</button>'
+      +'<button onclick="delCusto(\''+escLoc(c.id)+'\')" aria-label="Apagar" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);'+bt+'">✕</button></div>';
+  }).join('')+'</div>';
+  el.innerHTML=(l.length?linhas(l):'<p style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center">Nenhum gasto aleatório neste mês.</p>')
+    +(fr.length?'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:18px 0 8px"><span style="font-size:13px;font-weight:700">🍓 Frutas e polpas compradas</span><b style="font-size:15px">'+moeda(soma(fr))+'</b></div>'+linhas(fr):'');
+}
+// Muda um lançamento já feito entre Gastos aleatórios e Frutas e polpas
+async function avTrocar(id){
+  const c=custosOp.find(x=>String(x.id)===id);if(!c||!avMeu(c))return;
+  const f=c.cat!==AV_FRUTA,n={...c,cat:f?AV_FRUTA:AV_CAT,label:f?AV_FRUTA_LABEL:AV_LABEL};
+  try{await sbUps('custos_op',[{id:n.id,cat:n.cat,label:n.label,valor:n.valor,data:n.data,descricao:n.desc}]);}
+  catch(e){console.warn('Gastos aleatórios:',e);toast('⚠ Não consegui salvar. Tente de novo.');return;}
+  custosOp=custosOp.map(x=>x.id===c.id?n:x);lsave('slj_custos_op2',custosOp);renderAvulsas();
+  toast('✓ Passou para '+(f?'Frutas e polpas':'Gastos aleatórios'));
 }
 
 // ── COMPRAS PAGAS: tudo que já foi pago por completo ──
