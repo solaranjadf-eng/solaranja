@@ -261,6 +261,14 @@ label{font-size:11px;font-weight:600;color:var(--text3);display:block;margin-bot
 .info-box.green{background:var(--green-bg);border-color:var(--green-b);color:var(--green)}
 .info-box.red{background:var(--red-bg);border-color:var(--red-b);color:var(--red)}
 /* MODAL */
+.det-card{position:relative;background:var(--bg);border-radius:var(--radius-sm);padding:9px 26px 9px 12px;cursor:pointer;transition:box-shadow .15s}
+.det-card::after{content:'›';position:absolute;right:11px;top:7px;font-size:18px;line-height:1;color:var(--od)}
+.det-card:hover,.det-card:focus-visible{box-shadow:0 0 0 1.5px var(--orange);outline:none}
+.det-linha{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)}
+.det-linha>div{min-width:0;overflow-wrap:anywhere;font-size:13px;font-weight:600;color:var(--text)}
+.det-linha small{display:block;font-size:11px;font-weight:500;color:var(--text3);margin-top:1px}
+.det-linha>b{font-size:13px;white-space:nowrap;color:var(--text)}
+.det-grupo{display:flex;justify-content:space-between;gap:12px;font-size:12px;font-weight:700;color:var(--text2);margin-top:16px;padding-bottom:4px;border-bottom:2px solid var(--border2)}
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:200;display:none;align-items:flex-end;justify-content:center;transition:opacity .18s}
 .modal-bg.open{display:flex;opacity:1;pointer-events:all}
 .modal-box{background:var(--white);border-radius:10px 10px 0 0;width:100%;max-width:720px;padding:14px 17px 28px;max-height:92vh;overflow-y:auto;transform:translateY(22px);transition:transform .22s;box-shadow:var(--shadow-md)}
@@ -721,7 +729,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-u</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-v</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1262,61 +1270,61 @@ html.ja-logado .loading-overlay{background:var(--creme)}
       <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;align-items:start">
         <!-- COLUNA 1 -->
         <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
-          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+          <div class="det-card" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('laranja')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('laranja');}">
             <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🍊 Laranjas</div>
             <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-laranja">R$ 0</div>
             <div style="font-size:10px;color:var(--text3)" id="dash-custo-laranja-sub"></div>
           </div>
-          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+          <div class="det-card" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('frutas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('frutas');}">
             <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🍓 Frutas e polpas</div>
             <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-frutas">R$ 0</div>
             <div style="font-size:10px;color:var(--text3);margin-top:3px;line-height:1.5" id="dash-custo-frutas-sub"></div>
           </div>
-          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+          <div class="det-card" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('garrafas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('garrafas');}">
             <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🫙 Garrafas</div>
             <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-garrafas">R$ 0</div>
           </div>
-          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+          <div class="det-card" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('adesivos')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('adesivos');}">
             <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🏷️ Adesivos</div>
             <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-adesivos">R$ 0</div>
           </div>
-          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+          <div class="det-card" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('residuo')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('residuo');}">
             <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">♻️ Resíduo</div>
             <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-residuo">R$ 0</div>
           </div>
-          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+          <div class="det-card" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('aleatorio')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('aleatorio');}">
             <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">💰 Gastos Aleatórios</div>
             <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-aleatorio">R$ 0</div>
           </div>
-          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+          <div class="det-card" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('parcelas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('parcelas');}">
             <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">💳 Compras Parceladas</div>
             <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-parcelas">R$ 0</div>
           </div>
         </div>
         <!-- COLUNA 2 -->
         <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
-          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+          <div class="det-card" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('gas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('gas');}">
             <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">⛽ Gasolina</div>
             <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-gas">R$ 0</div>
           </div>
-          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+          <div class="det-card" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('colab')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('colab');}">
             <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">👤 Colaboradores</div>
             <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-colab">R$ 0</div>
             <div style="font-size:10px;color:var(--text3);margin-top:3px;line-height:1.5" id="dash-custo-colab-sub"></div>
           </div>
-          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+          <div class="det-card" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('entregador')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('entregador');}">
             <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🚚 Entregador</div>
             <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-entregador">R$ 0</div>
           </div>
-          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+          <div class="det-card" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('aluguel')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('aluguel');}">
             <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">🏠 Aluguel</div>
             <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-aluguel">R$ 0</div>
           </div>
-          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+          <div class="det-card" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('energia')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('energia');}">
             <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">⚡ Energia</div>
             <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-energia">R$ 0</div>
           </div>
-          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px">
+          <div class="det-card" role="button" tabindex="0" aria-haspopup="dialog" onclick="detCardAbrir('fixo')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();detCardAbrir('fixo');}">
             <div style="font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">📌 Outros custos fixos</div>
             <div style="font-size:14px;font-weight:700;color:var(--text)" id="dash-custo-fixo">R$ 0</div>
           </div>
@@ -3390,6 +3398,14 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button class="btn btn-outline btn-full" onclick="fecharModal('sem-custo')" style="margin-top:12px">Fechar</button>
   </div>
 </div>
+<div class="modal-bg" id="modal-det-card" onclick="if(event.target===this)fecharModal('det-card')">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="det-card-titulo">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="det-card-titulo" style="margin-bottom:0"></div>
+    <div id="det-card-corpo"></div>
+    <button class="btn btn-outline btn-full" onclick="fecharModal('det-card')" style="margin-top:14px">Fechar</button>
+  </div>
+</div>
 <div class="modal-bg" id="modal-entregues">
   <div class="modal-box">
     <div class="modal-handle"></div>
@@ -4794,6 +4810,91 @@ async function semCustoSalvar(){
   if(semCustoClientes().length)semCustoRender();else fecharModal('sem-custo');
   toast('✓ Custo salvo. O lucro já foi recalculado.');
 }
+// ── Janela de detalhes dos cards do Detalhamento (Início) ──
+// Usa os mesmos dados e o mesmo total que o renderDash acabou de pôr no card, no mês (ou ano) escolhido.
+var _detCtx=null,_detCardAberto=null; // var: o renderDash pode rodar antes desta linha
+const DET_TITULOS={laranja:'🍊 Laranjas',frutas:'🍓 Frutas e polpas',garrafas:'🫙 Garrafas',adesivos:'🏷️ Adesivos',residuo:'♻️ Resíduo',aleatorio:'💰 Gastos aleatórios',parcelas:'💳 Compras parceladas',gas:'⛽ Gasolina',colab:'👤 Colaboradores',entregador:'🚚 Entregador',aluguel:'🏠 Aluguel',energia:'⚡ Energia',fixo:'📌 Outros custos fixos'};
+function detCardAbrir(k){
+  if(!_detCtx)return;
+  _detCardAberto=k;detCardRender();
+  const m=document.getElementById('modal-det-card');
+  m.classList.add('open');m.querySelector('.modal-box').scrollTop=0;
+}
+function detLinha(nome,sub,valor){return `<div class="det-linha"><div>${nome}${sub?`<small>${sub}</small>`:''}</div><b>${valor}</b></div>`;}
+function detGrupo(nome,valor){return `<div class="det-grupo"><span>${nome}</span><span>${valor||''}</span></div>`;}
+function detNota(t){return `<p style="font-size:12px;color:var(--text3);margin:10px 0 0">${t}</p>`;}
+const detData=d=>String(d||'').slice(0,10).split('-').reverse().join('/');
+const detPorData=(a,b)=>String(b.data).localeCompare(String(a.data));
+const detSoma=l=>l.reduce((t,c)=>t+(Number(c.valor)||0),0);
+// Lançamento da aba Custos; no custo fixo o label já vem com o nome escapado
+function detCusto(c){
+  if(c.fixo)return detLinha(c.label.replace('📌 ',''),'Custo fixo · '+c.data.slice(5,7)+'/'+c.data.slice(0,4),moeda(c.valor));
+  return detLinha(escLoc(c.desc||c.label),detData(c.data)+(c.desc&&c.cat!=='compra-avulsa'?' · '+escLoc(c.label):''),moeda(c.valor));
+}
+// Quantidade vendida × custo de 1 unidade, juntando os sabores que têm o mesmo custo
+function detPorTamanho(itens,campo){
+  const g={};
+  itens.forEach(i=>{const k=i.tam+'|'+i[campo];(g[k]||(g[k]={tam:i.tam,custo:i[campo],qtd:0,sabores:new Set()})).qtd+=i.qtd;g[k].sabores.add(SL[i.sabor]||i.sabor);});
+  const l=Object.values(g).sort((a,b)=>TAMS.indexOf(a.tam)-TAMS.indexOf(b.tam)||b.qtd-a.qtd);
+  return l.map(x=>detLinha(escLoc(TL[x.tam]||x.tam)+(l.some(y=>y!==x&&y.tam===x.tam)?' <small style="display:inline">('+escLoc([...x.sabores].join(', '))+')</small>':''),
+    x.qtd.toLocaleString('pt-BR')+' un × '+(x.custo>0?moeda(x.custo):'<span style="color:#B45309">sem custo cadastrado</span>'),moeda(x.qtd*x.custo))).join('');
+}
+function detCardCorpo(k){
+  const c=_detCtx,itens=Object.values(c.prod.itens),op=f=>c.opMes.filter(f).sort(detPorData);
+  if(k==='laranja'){
+    const l=(comprasLaranja||[]).filter(x=>x.data&&x.data.startsWith(c.mes)).sort(detPorData),lar=itens.filter(i=>i.sabor==='laranja');
+    return (l.length?detGrupo('Compras',fmtSacos(l.reduce((t,x)=>t+(x.qtdTotal||x.qtd||0),0))+' sacos'):'')+l.map(x=>{
+      const falta=(x.total||0)-(x.pago?(x.total||0):(x.valorPago||0));
+      return detLinha(detData(x.data)+' · '+escLoc(fornecedores.find(f=>f.id===x.fornId)?.nome||'Fornecedor'),
+        fmtSacos(x.qtd)+' sacos × '+moeda(x.preco)+(x.bonif>0?' + '+fmtSacos(x.bonif)+' de bonificação':'')+(x.nf?' · Nota '+escLoc(x.nf):'')+' · '+(falta>0.005?'<span style="color:var(--red)">falta pagar '+moeda(falta)+'</span>':'<span style="color:var(--green)">pago</span>'),moeda(x.total||0));
+    }).join('')+(lar.length?detGrupo('Usada nas vendas',moeda(c.prod.laranja))+detPorTamanho(lar,'suco')+detNota('No lucro entra o valor usado nas vendas, não o das compras.'):'');
+  }
+  if(k==='frutas'){
+    const compras=op(x=>x.cat==='fruta');
+    return Object.entries(c.prod.porSabor).sort((a,b)=>b[1].valor-a[1].valor).map(([s,o])=>
+      detGrupo(escLoc(SL[s]||s)+' · '+o.litros.toLocaleString('pt-BR',{maximumFractionDigits:1})+' L',moeda(o.valor))+detPorTamanho(itens.filter(i=>i.sabor===s),'suco')).join('')
+      +(compras.length?detGrupo('🛒 Compradas no período',moeda(detSoma(compras)))+compras.map(detCusto).join('')+detNota('As compras são só para conferência: no lucro entra o custo de cada suco vendido.'):'');
+  }
+  if(k==='garrafas')return detPorTamanho(itens,'emb');
+  if(k==='adesivos')return detPorTamanho(itens,'ade');
+  if(k==='gas')return [['🚚 Entregas',x=>x.cat==='gasolina-entrega'],['⛽ Visitas',x=>x.cat==='gasolina-visita'],['⛽ Outras',x=>x.cat.startsWith('gasolina')&&x.cat!=='gasolina-entrega'&&x.cat!=='gasolina-visita']]
+    .map(([n,f])=>{const l=op(f);return l.length?detGrupo(n+' · '+l.length+(l.length===1?' lançamento':' lançamentos'),moeda(detSoma(l)))+l.map(x=>detLinha(detData(x.data),escLoc(x.desc||''),moeda(x.valor))).join(''):'';}).join('');
+  if(k==='colab')return c.colab.map(d=>detLinha(escLoc(d.nome),d.dias+(d.dias===1?' dia':' dias')+(d.semDiaria?' · defina a diária':' × '+moeda(d.diaria))+(d.datas.length&&c.meses===1?'<br>Dias: '+d.datas.map(x=>x.slice(8)).join(', '):''),moeda(d.valor))).join('')
+    +c.mensalistas.map(m=>detLinha(escLoc(m.nome),'Salário do mês'+(c.meses>1?' × '+c.meses+' meses':''),moeda((m.salario||0)*c.meses))).join('');
+  if(k==='entregador'){
+    const sem=c.fabio?pagamentosColab.filter(p=>p.colabId===c.fabio.id&&p.dataSemana&&p.dataSemana.startsWith(c.mes)&&p.total>0).sort((a,b)=>a.dataSemana.localeCompare(b.dataSemana)):[];
+    const lin=p=>detLinha(escLoc(c.fabio.nome)+' · semana de '+detData(p.dataSemana),[['Semana',p.valorBase],['Domingo',p.valorDomingo],['Resíduo',p.residuo]].filter(x=>x[1]>0).map(x=>x[0]+' '+moeda(x[1])).join(' · '),moeda(p.total));
+    const pagas=sem.filter(p=>p.pago),abertas=sem.filter(p=>!p.pago);
+    return pagas.map(lin).join('')+op(x=>x.cat==='entregador').map(detCusto).join('')
+      +(abertas.length?detGrupo('Ainda não pagas (fora do total)',moeda(abertas.reduce((t,p)=>t+p.total,0)))+abertas.map(lin).join(''):'');
+  }
+  if(k==='residuo'){
+    // mesma regra do card: o resíduo pago junto com a semana do colaborador vale no lugar dos lançamentos
+    if(c.residuoColab)return pagamentosColab.filter(p=>p.dataSemana&&p.dataSemana.startsWith(c.mes)&&p.residuo>0).map(p=>detLinha(escLoc(colaboradores.find(x=>x.id===p.colabId)?.nome||'Colaborador'),'Semana de '+detData(p.dataSemana),moeda(p.residuo))).join('');
+    const fixos=c.opMes.filter(x=>x.cat==='fixo'&&/res[ií]duo/i.test(x.label));
+    return op(x=>x.cat==='residuo').map(detCusto).join('')+(fixos.length?detGrupo('Em Outros custos fixos (fora deste total)',moeda(detSoma(fixos)))+fixos.map(detCusto).join(''):'');
+  }
+  if(k==='parcelas'){
+    const l=[];
+    JSON.parse(localStorage.getItem('slj_compras_cartao')||'[]').forEach(x=>{
+      // no mês o card conta uma parcela por compra; no ano, todas
+      const ps=c.mes.length===4?x.parcelas.filter(p=>p.mes&&p.mes.startsWith(c.mes)):x.parcelas.filter(p=>p.mes===c.mes).slice(0,1);
+      ps.forEach(p=>l.push({x,p,n:x.parcelas.indexOf(p)+1}));
+    });
+    return l.sort((a,b)=>a.p.mes.localeCompare(b.p.mes)||(a.x.diaVenc||0)-(b.x.diaVenc||0)).map(({x,p,n})=>detLinha(escLoc(x.nome),
+      'Parcela '+n+' de '+x.parcelas.length+' · '+(x.diaVenc?'vence '+String(x.diaVenc).padStart(2,'0')+'/':'')+p.mes.slice(5,7)+'/'+p.mes.slice(0,4)+' · '+(p.pago?'<span style="color:var(--green)">paga</span>':'<span style="color:var(--red)">em aberto</span>')+(x.cartao?'<br>'+escLoc(x.cartao):''),moeda(p.valor))).join('');
+  }
+  if(k==='aleatorio')return [...c.aleatorios].sort(detPorData).map(detCusto).join('');
+  return op(x=>x.cat===k).sort((a,b)=>k==='fixo'?b.valor-a.valor:0).map(detCusto).join(''); // aluguel, energia e fixo
+}
+function detCardRender(){
+  const k=_detCardAberto,ano=_detCtx.mes.length===4;
+  document.getElementById('det-card-titulo').textContent=DET_TITULOS[k];
+  document.getElementById('det-card-corpo').innerHTML=
+    `<div style="font-size:12px;color:var(--text3)">${ano?'Ano de '+_detCtx.mes:mesNome(_detCtx.mes).replace(/^./,l=>l.toUpperCase())+' de '+_detCtx.mes.slice(0,4)}</div>
+    <div id="det-card-total" style="font-size:24px;font-weight:800;color:var(--verde);margin:2px 0 6px">${moeda(_detCtx.totais[k])}</div>`
+    +(detCardCorpo(k)||'<div style="font-size:13px;color:var(--text3);padding:10px 0">Nada lançado neste período.</div>');
+}
 let _nfeCache={t:0,rows:null};
 async function dashNotasFiscais(){
   const el=id=>document.getElementById(id);
@@ -5084,7 +5185,8 @@ function renderDash(){
   const catsEspecificas=['gasolina','gasolina-visita','gasolina-entrega','entregador','aluguel','energia','residuo','fixo','fruta'];
   const gastoFixo=opMes.filter(c=>c.cat==='fixo').reduce((s,c)=>s+(c.valor||0),0);
   const gastoFruta=opMes.filter(c=>c.cat==='fruta').reduce((s,c)=>s+(c.valor||0),0);
-  const gastoAleatorio=opMes.filter(c=>!catsEspecificas.includes(c.cat)&&!c.cat.startsWith('colaborador')&&!c.cat.startsWith('gasolina')).reduce((s,c)=>s+(c.valor||0),0);
+  const ehGastoAleatorio=c=>!catsEspecificas.includes(c.cat)&&!c.cat.startsWith('colaborador')&&!c.cat.startsWith('gasolina');
+  const gastoAleatorio=opMes.filter(ehGastoAleatorio).reduce((s,c)=>s+(c.valor||0),0);
   // Fábio — apenas semanas marcadas como PAGAS na aba Colaboradores
   const fabio=colaboradores.find(c=>c.nome.toLowerCase().includes('fábio')||c.nome.toLowerCase().includes('fabio'));
   const gastoFabio=fabio?pagamentosColab.filter(p=>p.colabId===fabio.id&&p.dataSemana&&p.dataSemana.startsWith(mesAtual)&&p.pago).reduce((s,p)=>s+(p.total||0),0):0;
@@ -5105,17 +5207,17 @@ function renderDash(){
     :[mesAtual];
   let gastoDiaristasCalc=0;const _detColab=[];
   _diaristasCalc.filter(d=>d.ativo).forEach(d=>{
-    let _dd=0,_vv=0;
+    let _dd=0,_vv=0;const _datas=[];
     _prefixosDashCalc.forEach(pref=>{
       const diasNoMesPref=new Date(parseInt(pref.slice(0,4)),parseInt(pref.slice(5,7)),0).getDate();
       let diasTrabPref=0;
       for(let i=1;i<=diasNoMesPref;i++){
         const dk=`${pref}-${String(i).padStart(2,'0')}`;
-        if(_diasDiaristasCalc[d.id+'_'+dk]==='ok') diasTrabPref++;
+        if(_diasDiaristasCalc[d.id+'_'+dk]==='ok'){diasTrabPref++;_datas.push(dk);}
       }
       gastoDiaristasCalc+=diasTrabPref*(d.valorDia||0);_dd+=diasTrabPref;_vv+=diasTrabPref*(d.valorDia||0);
     });
-    _detColab.push({nome:d.nome,dias:_dd,valor:_vv,semDiaria:!(d.valorDia>0)});
+    _detColab.push({nome:d.nome,dias:_dd,valor:_vv,semDiaria:!(d.valorDia>0),diaria:d.valorDia||0,datas:_datas});
   });
 
   // Mensalistas — salário fixo por mês × nº de meses no período
@@ -5214,6 +5316,15 @@ function renderDash(){
   const gastoResiduoColab=pagamentosColab.filter(p=>p.dataSemana&&p.dataSemana.startsWith(mesAtual)).reduce((s,p)=>s+(p.residuo||0),0);
   if(el('dash-custo-residuo'))    el('dash-custo-residuo').textContent=moeda(gastoResiduoColab||gastoResiduo);
   if(el('dash-custo-aleatorio'))   el('dash-custo-aleatorio').textContent=moeda(gastoAleatorio);
+
+  // Dados das janelas que abrem ao clicar nos cards do Detalhamento
+  _detCtx={mes:mesAtual,opMes,prod:prodMes,colab:_detColab,meses:_prefixosDashCalc.length,
+    mensalistas:_mensalistasCalc.filter(m=>m.ativo!==false),fabio,residuoColab:gastoResiduoColab,
+    aleatorios:opMes.filter(ehGastoAleatorio),
+    totais:{laranja:gastoLar,frutas:prodMes.frutas,garrafas:prodMes.garrafas,adesivos:prodMes.adesivos,residuo:gastoResiduoColab||gastoResiduo,
+      aleatorio:gastoAleatorio,parcelas:gastoParcelasMes,gas:gastoGas,colab:gastoDiaristasCalc+gastoMensalistasCalc,entregador:totalEntregador,
+      aluguel:gastoAluguel,energia:gastoEnergia,fixo:gastoFixo}};
+  if(_detCardAberto&&el('modal-det-card')?.classList.contains('open'))detCardRender();
 
   // Margem de lucro por embalagem — usa preço real de cada pedido (varia por cliente)
   if(el('dash-margem-lista')){
@@ -8279,14 +8390,17 @@ function getCustoTotal(t,s){
 // Custo de produção de uma lista de pedidos, cada item pelo custo do próprio sabor (aba Produção → Custo de Produção).
 // frutas = matéria-prima dos sabores que não são laranja; laranja = a das garrafas vendidas (no Detalhamento, o valor grande é o das compras).
 function custoProducao(lista){
-  const r={total:0,laranja:0,garrafas:0,adesivos:0,frutas:0,porSabor:{},porTam:{}};
+  const r={total:0,laranja:0,garrafas:0,adesivos:0,frutas:0,porSabor:{},porTam:{},itens:{}};
   lista.forEach(p=>(p.itens||[]).forEach(it=>{
     const s=it.sabor||'laranja',q=Number(it.qtd)||0,base=custos[it.tam]||{},c=s==='laranja'?base:(custos[precoKey(it.tam,s)]||{});
     const tot=getCustoTotal(it.tam,s)*q;
     r.total+=tot;
     r.porTam[it.tam]=(r.porTam[it.tam]||0)+tot;
-    r.garrafas+=(parseFloat(c.embalagem!==undefined?c.embalagem:base.embalagem)||0)*q;
-    r.adesivos+=(parseFloat(c.adesivo!==undefined?c.adesivo:base.adesivo)||0)*q;
+    const emb=parseFloat(c.embalagem!==undefined?c.embalagem:base.embalagem)||0,ade=parseFloat(c.adesivo!==undefined?c.adesivo:base.adesivo)||0;
+    r.garrafas+=emb*q;
+    r.adesivos+=ade*q;
+    // custo de 1 unidade de cada tamanho e sabor vendido (janela de detalhes do Início)
+    const k=it.tam+'|'+s;(r.itens[k]||(r.itens[k]={tam:it.tam,sabor:s,qtd:0,emb,ade,suco:parseFloat(s==='laranja'?c.laranja:c.materia)||0})).qtd+=q;
     if(s==='laranja'){r.laranja+=(parseFloat(c.laranja)||0)*q;return;}
     const m=parseFloat(c.materia)||0,o=r.porSabor[s]||(r.porSabor[s]={litros:0,valor:0,semCusto:0});
     r.frutas+=m*q;o.valor+=m*q;o.litros+=(LITROS[it.tam]||0)*q;
