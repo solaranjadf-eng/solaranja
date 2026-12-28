@@ -721,7 +721,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-t</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-u</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -6111,7 +6111,10 @@ async function larLerFoto(inp){
   }
   if(vez!==larFotoVez)return;
   foto.lendo=false;
-  const n=foto.nota||{},por=(id,v)=>{if(v!=null&&!document.getElementById(id).value)document.getElementById(id).value=v;};
+  const n=foto.nota||{};
+  // Preço apagado ou riscado na nota: sai do total ÷ sacos, e a tela avisa que foi calculado
+  if(!n.preco&&n.total&&n.sacos_pagos){n.preco=Math.round(n.total/n.sacos_pagos*100)/100;foto.precoCalculado=n.preco;}
+  const por=(id,v)=>{if(v!=null&&!document.getElementById(id).value)document.getElementById(id).value=v;};
   por('lar-nf',n.numero);por('lar-data',n.data);por('lar-qtd',n.sacos_pagos);por('lar-preço',n.preco);por('lar-bonificacao',n.bonificacao);
   // O nome do fornecedor não vem na nota: usa o da última compra que tem número de nota
   const ult=larFotoUltima();if(ult)por('lar-forn',ult.fornId);
@@ -6134,6 +6137,7 @@ function larFotoAvisos(){
   else if(nf&&ult&&+nf!==+ult.nf+1)ruim.push('A última nota lançada foi a '+ult.nf+'. Confira se esta é mesmo a '+nf+'.');
   if(q&&p&&tot&&Math.abs(q*p-tot)>.05)ruim.push('A conta não fecha: '+fmtSacos(q)+' x '+moeda(p)+' = '+moeda(q*p)+', mas na nota está '+moeda(tot)+'.');
   else if(q&&p&&!tot)ruim.push('Não consegui ler o total da nota. Confira se é '+moeda(q*p)+'.');
+  if(larFoto.precoCalculado&&p===larFoto.precoCalculado)ruim.push('Não consegui ler o preço. Calculei '+moeda(p)+' pelo total ÷ sacos. Confira na foto.');
   if(q&&Math.abs(b-q/4)>.05)ruim.push((b?'A bonificação está em '+fmtSacos(b)+' sacos':'Não achei bonificação')+'. Pela regra de sempre (1 para cada 4) seria '+fmtSacos(q/4)+'.');
   if(p&&ult&&Math.abs(p-ult.preco)>.005)ruim.push('O preço por saco mudou: na última nota foi '+moeda(ult.preco)+'.');
   if(data&&(data>hojeKey||(new Date(hojeKey)-new Date(data))/864e5>45))ruim.push('Confira a data: '+data.split('-').reverse().join('/')+'.');
@@ -6143,7 +6147,7 @@ function larFotoConferir(){
   if(!larFoto)return;
   const el=document.getElementById('lar-foto-msg');el.textContent='';
   const linha=(t,cor)=>{const d=document.createElement('div');d.textContent=t;d.style.marginBottom='6px';if(cor)d.style.color=cor;el.appendChild(d);return d;};
-  if(larFoto.lendo){linha('🔄 Lendo a nota...');return;}
+  if(larFoto.lendo){linha('🔄 Lendo a nota... pode levar até 1 minuto.');return;}
   if(larFoto.erro){linha('⚠ '+larFoto.erro,'#B91C1C');linha('Você pode digitar abaixo olhando a foto.');}
   else{
     const ruim=larFotoAvisos();
