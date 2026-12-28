@@ -337,6 +337,20 @@ a{color:var(--orange);text-decoration:none}
 .av-item input{width:100%;height:38px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 10px;font-size:14px;min-width:0}
 @media(max-width:600px){button[id^="compras-tab-"]{padding:8px 2px!important;font-size:11px!important;min-width:0}.av-topo{grid-template-columns:1fr 1fr}.av-item{grid-template-columns:minmax(0,1fr) 84px auto auto}}
 @media(max-width:600px){.fixo-form{grid-template-columns:1fr}}
+/* Conferência das frutas e polpas */
+.fru-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;align-items:start}
+.fru-bloco{border:1px solid #FBCFD8;border-radius:10px;padding:12px;font-size:13px}
+.fru-bloco h4{margin:0 0 4px;font-size:15px}
+.fru-l{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #FDE8EC}
+.fru-l label{text-transform:none;letter-spacing:0;font-size:13px;font-weight:400;color:inherit;margin:0}
+.fru-l input{width:96px;min-height:40px;padding:8px 10px;border:1.5px solid #F9A8B8;border-radius:8px;font-size:16px;font-weight:700;text-align:right;background:#fff;color:var(--text)}
+.fru-sub{font-size:11px;color:var(--text3)}
+.fru-aviso{font-size:12px;color:#92400E;background:#FEF3C7;border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.45}
+.fru-aviso .btn{font-size:12px;margin-top:6px}
+.fru-qtd{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 0 8px;border-bottom:1px solid var(--border);font-size:12px}
+.fixo-item:has(+.fru-qtd){border-bottom:none}
+.fru-qtd select,.fru-qtd input{height:36px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 8px;font-size:14px;background:var(--white);color:var(--text)}
+.fru-qtd select{flex:1;min-width:130px;max-width:240px}.fru-qtd input{width:90px}
 #custos-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .custo-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:0;overflow:hidden}
 .custo-card-title{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:linear-gradient(90deg,#FEF0E3,#fff);border-bottom:1px solid var(--border);font-size:15px;font-weight:800;color:var(--text)}
@@ -701,7 +715,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-r</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-s</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2385,6 +2399,12 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 
   </div>
 
+  <!-- Conferência do mês das frutas e polpas: comprado x estoque x suco vendido -->
+  <div class="card" id="fru-card" style="border:1px solid #F9A8B8;margin-bottom:14px">
+    <div class="card-title" id="fru-tit">🍓 Conferência das frutas e polpas</div>
+    <div id="fru-corpo"></div>
+  </div>
+
   <!-- Registrar compra -->
   <div class="card">
     <div class="card-title">Registrar Compra de Laranja</div>
@@ -3560,7 +3580,7 @@ const sbUps=async(t,b)=>{const r=await sbFetch(`${SB_URL}/${t}`,{method:'POST',h
 
 // ── Sincronização dos dados de diaristas/mensalistas (antes ficavam só no navegador) ──
 const KV_KEYS=['slj_diaristas','slj_diaristas_dias','slj_diaristas_adiant','slj_mensalistas','slj_ean_standby','slj_residuais','slj_taxas_entrega','slj_rend_saco','slj_custos_fixos','slj_meta_mes'];
-const KV_DYN=/^slj_(valor_imposto|lar_estoque_|meta_mes_)/; // uma chave por mês
+const KV_DYN=/^slj_(valor_imposto|lar_estoque_|meta_mes_|frutas_)/; // uma chave por mês
 const kvEh=k=>KV_KEYS.includes(k)||KV_DYN.test(k);
 let kvPronto=false,kvPend=0;const kvT={};
 const _lsSet=Storage.prototype.setItem;
@@ -5515,6 +5535,134 @@ function larSetEstoque(campo,v){
   try{localStorage.setItem('slj_lar_estoque_'+mes,JSON.stringify(o));}catch(e){}
   renderLaranjas();
 }
+// ── CONFERÊNCIA DAS FRUTAS E POLPAS: mesma conta da laranja, uma para cada fruta ──
+// sobra do mês passado + comprado − estoque = usado, comparado com o que o suco vendido pede pela fórmula do sabor
+// (Produção → Custo de Produção, quantidade por galão de 5 L). É só conferência: não mexe no custo nem no lucro.
+// app_kv "slj_frutas_AAAA-MM" = {mat:{chave:{ini,fim,em,perda}}, compras:{idDoLançamento:{m:chave,q:quantidade}}}
+function fruMes(mes){
+  let o={};try{o=JSON.parse(localStorage.getItem('slj_frutas_'+mes)||'{}');}catch(e){}
+  if(!o||typeof o!=='object'||Array.isArray(o))o={};
+  return {mat:o.mat||{},compras:o.compras||{}};
+}
+function fruGravar(mes,o){try{localStorage.setItem('slj_frutas_'+mes,JSON.stringify(o));}catch(e){}}
+// As frutas e polpas que aparecem nas fórmulas. "Fruta" e "Polpa" sem nome valem pelo sabor (laranja com morango = morango).
+function fruMateriais(){
+  const r={};
+  Object.entries(custos._formulas||{}).forEach(([sabor,f])=>{
+    if(sabor==='laranja')return;
+    (f&&f.ings||[]).forEach(i=>{
+      let q=parseFloat(i.qtd)||0,preco=parseFloat(i.preco)||0,un=i.unid||'kg';
+      const n=saborId(String(i.nome||''));
+      if(!(q>0)||!n||/^(acucar|agua|gelo|laranja|adocante)/.test(n))return;
+      if(un==='g'||un==='ml'){q/=1000;preco*=1000;un=un==='g'?'kg':'L';}
+      const polpa=/(^|_)polpa(_|$)/.test(n),resto=n.split('_').filter(x=>!/^(polpas?|frutas?|de|da|do|congelad[ao])$/.test(x)).join('_');
+      const id=resto||sabor.split('_com_').filter(x=>x!=='laranja').join('_com_');
+      const nome=resto?String(i.nome).replace(/\b(polpas?|frutas?|congelad[ao])\b/ig,'').replace(/^\s*(de|da|do)\s+/i,'').trim():(SL[id]||id);
+      const k=(polpa?'polpa_':'')+id+'_'+un.toLowerCase();
+      const m=r[k]||(r[k]={k,id,polpa,nome:polpa?'Polpa de '+nome.toLowerCase():nome,un,preco:0,usos:{}});
+      if(preco>0&&!m.preco)m.preco=preco;
+      m.usos[sabor]=(m.usos[sabor]||0)+q/5;
+    });
+  });
+  return r;
+}
+const fruQ=(v,un)=>v.toLocaleString('pt-BR',{maximumFractionDigits:un==='un'?0:1})+' '+un;
+function fruComprasMes(mes){return custosOp.filter(c=>c.cat===AV_FRUTA&&String(c.data||'').startsWith(mes));}
+function fruConta(m,mes,vendas){
+  const o=fruMes(mes),e=o.mat[m.k]||{},ant=fruMes(larMesAnterior(mes)).mat[m.k]||{};
+  const contou=typeof e.fim==='number',ate=contou&&e.em?e.em:hojeKey;
+  const ini=typeof e.ini==='number'?e.ini:(typeof ant.fim==='number'?ant.fim:null);
+  let comprado=0,pago=0;
+  fruComprasMes(mes).forEach(c=>{const l=o.compras[c.id];if(l&&l.m===m.k&&l.q>0&&c.data<=ate){comprado+=l.q;pago+=Number(c.valor)||0;}});
+  const litros={};let pede=0;
+  vendas.forEach(p=>{if(p.data<=ate)(p.itens||[]).forEach(it=>{const u=m.usos[it.sabor];if(!u)return;const l=(LITROS[it.tam]||0)*(Number(it.qtd)||0);litros[it.sabor]=(litros[it.sabor]||0)+l;pede+=l*u;});});
+  const perda=e.perda>0?e.perda:0;
+  return {e,ant,contou,ate,ini,comprado,pago,litros,pede,perda,usado:(ini||0)+comprado-(contou?e.fim:0)};
+}
+function fruSet(k,campo,v){
+  const mes=hojeKey.slice(0,7),t=String(v).trim().replace(',','.'),n=t===''?null:parseFloat(t);
+  if(n!==null&&!(n>=0)){toast('Digite uma quantidade válida.');return;}
+  const o=fruMes(mes),e=o.mat[k]=o.mat[k]||{};e[campo]=n;
+  if(campo==='fim')e.em=n===null?null:hojeKey;
+  fruGravar(mes,o);
+  setTimeout(renderLaranjas,0); // espera o foco passar para o próximo campo
+}
+function fruIr(sabor){
+  if(sabor){setTab('producao');setProdSabor(sabor);const f=document.getElementById('formula-card');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});return;}
+  setTab('compras');setComprasTab('avulsa',document.getElementById('compras-tab-avulsa'));
+  const a=document.getElementById('av-mes');a.value=hojeKey.slice(0,7);renderAvulsas();
+}
+function renderFrutas(todosP){
+  const el=document.getElementById('fru-corpo');if(!el)return;
+  // Quem está digitando não perde o número quando os dados sincronizam
+  const foco=el.contains(document.activeElement)?document.activeElement:null;
+  if(foco&&foco.tagName==='INPUT'&&foco.value!==foco.defaultValue)return;
+  const mes=hojeKey.slice(0,7),mats=fruMateriais(),o=fruMes(mes),dm=k=>k.slice(8,10)+'/'+k.slice(5,7);
+  document.getElementById('fru-tit').textContent='🍓 Conferência das frutas e polpas — '+hoje.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  const vendas=todosP.filter(p=>p.data&&p.data.startsWith(mes)&&p.data<=hojeKey&&!p.naoEntregue);
+  // sabores vendidos cuja fórmula não diz quanto de fruta vai: não dá para conferir
+  const comFormula=new Set(Object.values(mats).flatMap(m=>Object.keys(m.usos))),sem={};
+  vendas.forEach(p=>(p.itens||[]).forEach(it=>{const s=it.sabor||'laranja';if(s!=='laranja'&&!comFormula.has(s))sem[s]=(sem[s]||0)+(LITROS[it.tam]||0)*(Number(it.qtd)||0);}));
+  const pend=fruComprasMes(mes).filter(c=>!fruLigada(o,c,mats)).length;
+  let h='';
+  if(pend)h+='<div class="fru-aviso"><b>'+pend+(pend===1?' compra de fruta está':' compras de fruta estão')+' sem quantidade</b> e ainda não '+(pend===1?'entrou':'entraram')+' na conta.<br><button class="btn btn-outline" onclick="fruIr()">Informar as quantidades</button></div>';
+  if(Object.keys(sem).length)h+='<div class="fru-aviso"><b>Falta a quantidade de fruta na fórmula:</b> toque no sabor para preencher.<br>'
+    +Object.entries(sem).sort((a,b)=>b[1]-a[1]).map(([s,l])=>'<button class="btn btn-outline" style="margin-right:6px" onclick="fruIr(\''+escLoc(s)+'\')">'+escLoc(SL[s]||s)+' ('+fruQ(l,'L')+')</button>').join('')+'</div>';
+  const blocos=Object.values(mats).map(m=>({m,c:fruConta(m,mes,vendas)})).filter(({m,c})=>c.pede>0||c.comprado>0||c.ini||c.contou)
+    .sort((a,b)=>b.c.pede*b.m.preco-a.c.pede*a.m.preco);
+  h+='<div class="fru-grade">'+blocos.map(({m,c})=>{
+    const q=v=>fruQ(v,m.un),id='fru-'+m.k,k=escLoc(m.k);
+    const campo=(cp,rot,sub,v,ph)=>'<div class="fru-l"><label for="'+escLoc(id+'-'+cp)+'">'+rot+(sub?'<div class="fru-sub">'+sub+'</div>':'')+'</label><input type="number" id="'+escLoc(id+'-'+cp)+'" min="0" step="any" inputmode="decimal" placeholder="'+ph+'" value="'+(v==null?'':v)+'" onchange="fruSet(\''+k+'\',\''+cp+'\',this.value)"></div>';
+    const linha=(a,b,sub)=>'<div class="fru-l"><span>'+a+(sub?'<div class="fru-sub">'+sub+'</div>':'')+'</span><strong style="white-space:nowrap">'+b+'</strong></div>';
+    const alvo=c.pede+c.perda,dif=c.usado-alvo,emR=m.preco>0?' (cerca de '+moeda(Math.abs(dif)*m.preco)+')':'';
+    const temDado=c.comprado>0||c.ini!==null||c.contou;
+    let st;
+    if(!temDado)st='<b style="color:#B45309">Faltam as compras e o estoque.</b> Pelo suco vendido, deve ter usado cerca de '+q(alvo)+'.';
+    else if(c.usado<0)st='<b style="color:#B91C1C">⚠ O estoque digitado é maior do que o que entrou.</b> Confira a contagem, as compras ou a sobra do mês passado.';
+    else if(Math.abs(dif)<=alvo*.08)st='<b style="color:#15803D">✅ Está batendo.</b> O que foi usado explica o suco vendido.';
+    else if(dif<0)st='<b style="color:#B91C1C">⚠ Saiu mais suco do que as compras explicam.</b> Faltam cerca de '+q(-dif)+emR+' na conta. Veja se falta lançar compra ou a sobra do mês passado.';
+    else if(!c.contou)st='<b style="color:#B45309">Falta contar o estoque.</b> Para bater, deve haver cerca de '+q(dif)+' guardados.';
+    else st='<b style="color:#B45309">⚠ Foi usado mais do que o suco vendido pede.</b> Sobram cerca de '+q(dif)+emR+' sem explicação. Pode ser perda, suco pronto ainda não vendido, receita com mais fruta ou venda sem lançar.';
+    return '<div class="fru-bloco"><h4>'+escLoc(m.nome)+'</h4>'
+      +campo('ini','Sobrou do mês passado ('+m.un+')',typeof c.e.ini==='number'?'':c.ini!==null?'Veio da contagem de '+dm(c.ant.em||mes+'-01'):'Deixe vazio se não sobrou nada',c.ini,'0')
+      +linha('+ Comprado no mês',q(c.comprado),c.comprado>0?moeda(c.pago)+' · '+moeda(c.pago/c.comprado)+' por '+m.un+(m.preco>0?' (na fórmula, '+moeda(m.preco)+')':''):'')
+      +campo('fim','− Estoque agora ('+m.un+')',c.contou?'Contado em '+dm(c.ate)+'. A conta vai até esse dia':'Conte e digite aqui',c.contou?c.e.fim:null,'Contar')
+      +(c.contou&&c.ate!==hojeKey?'<div style="padding:6px 0;text-align:right"><button type="button" class="btn" style="font-size:12px" onclick="fruSet(\''+k+'\',\'fim\','+c.e.fim+')">Contei hoje e deu o mesmo</button></div>':'')
+      +linha('<b>= Usado</b>',temDado?q(c.usado):'—')
+      +campo('perda','Perda no mês ('+m.un+')','',c.perda||null,'0')
+      +linha('Precisava pelo suco vendido',q(c.pede),Object.entries(c.litros).map(([s,l])=>escLoc(SL[s]||s)+': '+fruQ(l,'L')+' × '+(m.usos[s]*5).toLocaleString('pt-BR',{maximumFractionDigits:3})+' '+m.un+' a cada 5 L').join('<br>'))
+      +'<div style="margin-top:10px;line-height:1.45">'+st+'</div></div>';
+  }).join('')+'</div>';
+  if(!blocos.length&&!pend&&!Object.keys(sem).length)h+='<p style="font-size:13px;color:var(--text3);margin:0">Nenhum suco de fruta vendido neste mês.</p>';
+  h+='<p class="fru-sub" style="margin:10px 0 0">A quantidade de fruta por galão vem da fórmula em Produção → Custo de Produção. Esta conferência não muda o lucro.</p>';
+  el.innerHTML=h;
+  if(foco&&foco.id){const n=document.getElementById(foco.id);if(n)n.focus({preventScroll:true});}
+}
+// ── Quantidade de cada compra de fruta (Compras → Gastos aleatórios) ──
+function fruLigada(o,c,mats){const l=o.compras[c.id];return !!l&&(l.m==='outra'||(!!mats[l.m]&&l.q>0));}
+// Palpite da fruta pelo nome do produto; só vale depois que a quantidade é informada
+function fruPalpite(nome,mats){
+  const n='_'+saborId(String(nome||''))+'_',l=Object.values(mats).filter(m=>n.includes('_'+m.id+'_'));
+  const polpa=/_polpas?_/.test(n);
+  return (l.find(m=>m.polpa===polpa)||(polpa?null:l[0])||{}).k||'';
+}
+function fruLinhaCompra(c,o,mats){
+  const l=o.compras[c.id]||{},m=l.m||fruPalpite(c.desc,mats),id=escLoc(c.id),ok=fruLigada(o,c,mats);
+  return '<div class="fru-qtd"><select id="fru-m-'+id+'" aria-label="Qual fruta" onchange="fruLigar(\''+id+'\')"><option value="">Qual fruta?</option>'
+    +Object.values(mats).sort((a,b)=>a.nome.localeCompare(b.nome)).map(x=>'<option value="'+escLoc(x.k)+'"'+(x.k===m?' selected':'')+'>'+escLoc(x.nome)+' ('+x.un+')</option>').join('')
+    +'<option value="outra"'+(m==='outra'?' selected':'')+'>Não conferir</option></select>'
+    +'<input type="number" id="fru-q-'+id+'" aria-label="Quantidade comprada" placeholder="Quant." min="0" step="any" inputmode="decimal" value="'+(l.q>0?l.q:'')+'" onchange="fruLigar(\''+id+'\')"'+(m==='outra'?' style="display:none"':'')+'>'
+    +'<span id="fru-s-'+id+'" style="color:'+(ok?'var(--green)':'#B45309')+'">'+(ok?'✓':'Falta a quantidade')+'</span></div>';
+}
+function fruLigar(id){
+  const c=custosOp.find(x=>String(x.id)===id);if(!c)return;
+  const mes=String(c.data).slice(0,7),o=fruMes(mes),m=document.getElementById('fru-m-'+id).value,iq=document.getElementById('fru-q-'+id),q=parseFloat(iq.value);
+  if(m)o.compras[id]={m,q:q>0?q:null};else delete o.compras[id];
+  fruGravar(mes,o);
+  iq.style.display=m==='outra'?'none':'';
+  const ok=fruLigada(o,c,fruMateriais()),s=document.getElementById('fru-s-'+id);
+  s.textContent=ok?'✓':m?'Falta a quantidade':'Escolha a fruta';s.style.color=ok?'var(--green)':'#B45309';
+}
 function renderLaranjas(){
   // Garantir data padrão = hoje
   const dataInp=document.getElementById('lar-data');
@@ -5633,6 +5781,7 @@ function renderLaranjas(){
       }
     }
     const ri=document.getElementById('lar-rend');if(ri&&document.activeElement!==ri)ri.value=larRend();
+    renderFrutas(todosP);
   }
   let lista=doFiltro;
   lista=[...lista].sort((a,b)=>{const n=x=>{const v=parseFloat(String(x.nf||'').replace(/\D/g,''));return isNaN(v)?null:v;};const na=n(a),nb=n(b);if(na!=null&&nb!=null&&na!==nb)return nb-na;const d=(b.data||'').localeCompare(a.data||'');if(d)return d;if(na!=null&&nb==null)return -1;if(na==null&&nb!=null)return 1;return 0;}); // com nota: ordem do nº (maior em cima); sem nota: entra na posição da sua data
@@ -14490,6 +14639,15 @@ async function avLancar(){
     desc:i.nome+(i.qtd!==1?' ('+String(i.qtd).replace('.',',')+(i.un?' '+avLimpo(i.un).toLowerCase():'')+')':'')+(n.loja?' · '+n.loja:'')}));
   try{await sbUps('custos_op',novos.map(c=>({id:c.id,cat:c.cat,label:c.label,valor:c.valor,data:c.data,descricao:c.desc})));}
   catch(e){console.warn('Compras avulsas:',e);b.disabled=false;b.textContent='Lançar gasto';toast('⚠ Não consegui salvar. Confira a internet e tente de novo.');return;}
+  // Se a nota já traz a quantidade na mesma unidade da fórmula, ela entra direto na conferência das frutas
+  if(novos.some(c=>c.cat===AV_FRUTA)){
+    const mes=n.data.slice(0,7),o=fruMes(mes),mats=fruMateriais();
+    itens.forEach((i,k)=>{
+      const m=i.fruta&&i.un&&i.qtd>0?mats[fruPalpite(i.nome,mats)]:null,un=String(i.un||'').toUpperCase();
+      if(m&&(m.un==='kg'?un==='KG':m.un==='un'&&/^UN(D|ID|I)?$/.test(un)))o.compras[novos[k].id]={m:m.k,q:i.qtd};
+    });
+    fruGravar(mes,o);
+  }
   const ids=new Set(novos.map(c=>c.id));
   custosOp=[...novos,...custosOp.filter(c=>!ids.has(c.id))];lsave('slj_custos_op2',custosOp);
   if(avNota===n)avCancelar();
@@ -14503,15 +14661,16 @@ function renderAvulsas(){
   const l=doMes.filter(c=>c.cat===AV_CAT),fr=doMes.filter(c=>c.cat===AV_FRUTA),soma=x=>x.reduce((s,c)=>s+(Number(c.valor)||0),0);
   document.getElementById('av-total').textContent=moeda(soma(l));
   const bt='border-radius:3px;padding:2px 8px;font-size:11px;cursor:pointer';
+  const fo=fruMes(mes.value),fm=fr.length?fruMateriais():{};
   const linhas=x=>'<div class="card">'+x.map(c=>{
     const p=String(c.desc||'').split(' · '),loja=p.length>1?p.pop():'',f=c.cat===AV_FRUTA,ir=f?'Passar para Gastos aleatórios':'Passar para Frutas e polpas';
     return '<div class="fixo-item"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;overflow-wrap:anywhere">'+escLoc(p.join(' · '))+'</div><div style="font-size:11px;color:var(--text3)">'+c.data.split('-').reverse().join('/')+(loja?' · '+escLoc(loja):'')+'</div></div>'
       +'<span style="font-size:14px;font-weight:700;color:var(--red);white-space:nowrap">'+moeda(c.valor)+'</span>'
       +'<button onclick="avTrocar(\''+escLoc(c.id)+'\')" aria-label="'+ir+'" title="'+ir+'" style="background:var(--bg2);border:1px solid var(--border2);'+bt+'">→ '+(f?'💰':'🍓')+'</button>'
-      +'<button onclick="delCusto(\''+escLoc(c.id)+'\')" aria-label="Apagar" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);'+bt+'">✕</button></div>';
+      +'<button onclick="delCusto(\''+escLoc(c.id)+'\')" aria-label="Apagar" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);'+bt+'">✕</button></div>'+(f?fruLinhaCompra(c,fo,fm):'');
   }).join('')+'</div>';
   el.innerHTML=(l.length?linhas(l):'<p style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center">Nenhum gasto aleatório neste mês.</p>')
-    +(fr.length?'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:18px 0 8px"><span style="font-size:13px;font-weight:700">🍓 Frutas e polpas compradas</span><b style="font-size:15px">'+moeda(soma(fr))+'</b></div>'+linhas(fr):'');
+    +(fr.length?'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:18px 0 8px"><span style="font-size:13px;font-weight:700">🍓 Frutas e polpas compradas</span><b style="font-size:15px">'+moeda(soma(fr))+'</b></div><p style="font-size:12px;color:var(--text3);margin:0 0 8px">Diga a quantidade de cada compra para ela entrar na conferência da aba Laranja.</p>'+linhas(fr):'');
 }
 // Muda um lançamento já feito entre Gastos aleatórios e Frutas e polpas
 async function avTrocar(id){
