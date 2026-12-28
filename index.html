@@ -700,7 +700,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-p</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-q</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -14159,13 +14159,13 @@ function avLerXml(txt){
 function avItensDanfe(linhas){
   const re=new RegExp('^(.*?)\\s+(?:\\d{8}|\\d{4}\\.\\d{2}\\.\\d{2})\\s+\\d\\s?\\/?\\d{2,3}\\s+\\d\\.?\\d{3}\\s+([A-Za-zÇç]{1,6}\\d{0,3})\\s+([\\d.,]+)\\s+([\\d.,]+)\\s+([\\d.,]+)');
   const itens=[];let x0=null,x1=null;
-  for(const l of linhas){
+  for(const [k,l] of linhas.entries()){
     const m=l.txt.match(re);
     if(m){
       const temCod=l.itens.length>1&&/\d/.test(l.itens[0].str)&&!/\s/.test(l.itens[0].str.trim());
       const nome=temCod?m[1].replace(/^\S+\s+/,''):m[1];
       x0=l.itens[temCod?1:0].x;x1=(l.itens.find(i=>/^\s*(\d{8}|\d{4}\.\d{2}\.\d{2})/.test(i.str))||{x:x0+200}).x;
-      itens.push(avItem(nome,avNum(m[3]),m[2],avNum(m[4]),avNum(m[5])));
+      itens.push({...avItem(nome,avNum(m[3]),m[2],avNum(m[4]),avNum(m[5])),l:k});
     }else if(itens.length){
       if(/DADOS ADICIONAIS|C[AÁ]LCULO DO ISSQN|INFORMA[CÇ][OÕ]ES COMPLEMENTARES|RESERVADO AO FISCO/i.test(l.txt)){x0=null;continue;}
       // continuação do nome: só texto dentro da coluna da descrição
@@ -14175,28 +14175,67 @@ function avItensDanfe(linhas){
   }
   return itens;
 }
+// Arruma os tropeços comuns da leitura de foto: "12, 90", "R5 12,90", "1O,50" e as barras das tabelas
+function avArrumar(t){
+  return String(t).replace(/[|¦\[\]{}_—“”"]+/g,' ').replace(/\bR\s?[$S5s§]\s*(?=\d)/g,'R$ ')
+    .replace(/(\d[.,]?)[oO](?=[\d.,]|\s|$)/g,'$10').replace(/(\d)\s?([.,])\s?(\d{2})(?=\s|$|[A-Z)])/g,(m,a,b,c)=>/\s/.test(m)?a+','+c:m)
+    .replace(/\s+/g,' ').trim();
+}
+// Último recurso, para qualquer formato: linha com nome e valor. Quando há três números em que um vezes o outro dá o
+// terceiro, são quantidade, preço e total; senão vale o último valor da linha. O nome pode estar na linha de cima.
+function avItensLivre(linhas){
+  const fora=/total|troco|dinheiro|cart[aã]o|cr[eé]dito|d[eé]bito|\bpix\b|desconto|acr[eé]sc|tribut|imposto|cnpj|\bcpf\b|\bcep\b|fone|\btel\b|saldo|\bbase\b|icms|\bipi\b|frete|seguro|valor\s*pago|pagamento|parcela|protocolo|chave|vencimento|emiss|caixa:|operador|\d{2}\/\d{2}\/\d{2,4}|\d{2}:\d{2}/i;
+  const itens=[];let pend='';
+  for(const [k,l] of linhas.entries()){
+    if(fora.test(l)){if(itens.length&&/^\W*(sub\s*)?total|valor\s*(total|a\s*pagar)/i.test(l))break;pend='';continue;}
+    const n=[...l.matchAll(/(?<![\w.,])\d[\d.]*(?:[.,]\d{1,4})?(?![\w.,]*[A-Za-z\/])/g)].map(m=>({v:avNum(m[0]),i:m.index,din:/[.,]\d{2}$/.test(m[0])}));
+    if(!n.some(x=>x.din)){if(/[A-Za-zÀ-ú]{3}/.test(l))pend=l;continue;}
+    let q=0,u=0,t=0;
+    for(let c=n.length-1;c>1&&!t;c--)for(let b=c-1;b>0&&!t;b--)for(let a=b-1;a>=0&&!t;a--)
+      if(n[c].din&&n[a].v>0&&n[a].v<10000&&n[b].v>0&&Math.abs(avCent(n[a].v*n[b].v)-n[c].v)<0.011){q=n[a].v;u=n[b].v;t=n[c].v;}
+    if(!t)t=n.filter(x=>x.din).pop().v;
+    const limpa=x=>avLimpo(x.replace(/\b\d{8}\b.*$/,' ').replace(/R\$.*$/,' ').replace(/(\s+[\d.,]+)+\s*$/,'').replace(new RegExp('\\s+\\d+(?:[.,]\\d+)?\\s*(?:'+AV_UN+')?\\s*[x*×]?\\s*$','i'),''));
+    const primeiro=n.find(x=>x.din).i;
+    let nome=limpa(l.slice(0,primeiro)).replace(/^\W*(?:\d+\s+)+/,'').replace(new RegExp('^(?:'+AV_UN+')\\s+(?=\\S)'),'');
+    if(!/[A-Za-zÀ-ú]{3}/.test(nome))nome=limpa(pend).replace(/^\W*(?:\d+\s+)+/,'');
+    pend='';
+    if(t>0&&/[A-Za-zÀ-ú]{3}/.test(nome))itens.push({...avItem(nome,q||1,'',u,t),l:k});
+  }
+  return itens;
+}
 // Cupom (NFC-e), da foto, do PDF ou da página de consulta
 function avItensCupom(linhas){
   const din='(\\d[\\d.]*[.,]\\s?\\d{2})',fim='\\s*[A-Z]{0,2}\\d{0,2}\\W*$';
   const reX=new RegExp('^(.*?)\\s*(\\d+(?:[.,]\\d{1,4})?)\\s*([A-Za-z]{2,4})?\\s*[xX×*]\\s*(?:R\\$\\s*)?(\\d[\\d.]*[.,]\\d{1,4})(?:\\s*=)?\\s+(?:.*\\s)?(?:R\\$\\s*)?'+din+fim);
   const reCol=new RegExp('^(.*?)\\s*(\\d+(?:[.,]\\d{1,4})?)\\s*('+AV_UN+')\\.?\\s+(?:R\\$\\s*)?(\\d[\\d.]*[.,]\\d{1,4})\\s+(?:R\\$\\s*)?'+din+fim,'i');
   const reQt=/^(.*?)\s*Qtde?\.?\s*:?\s*([\d.,]+)\s*UN:?\s*([A-Za-z]*)\s*Vl\.?\s*Unit\.?\s*:?\s*([\d.,]+)(?:\s*Vl\.?\s*Total)?\s*([\d.,]+)?/i;
+  // quantidade apagada ou ilegível: sai da conta total ÷ preço
+  const reSemQt=new RegExp('^(.*?)(?:^|\\s)(?:'+AV_UN+')\\s*[xX×*]\\s*(?:R\\$\\s*)?(\\d[\\d.]*[.,]\\d{1,4})(?:\\s*=)?\\s+(?:R\\$\\s*)?'+din+fim,'i');
+  // total da linha apagado: calcula pela quantidade e marca para conferir
+  const reSemTotal=new RegExp('^(.*?)(?:(\\d+(?:[.,]\\d{1,4})?)\\s*)?('+AV_UN+')\\s*[xX×*]\\s*(?:R\\$\\s*)?(\\d[\\d.]*[.,]\\d{2,4})(?:\\s\\D{0,6})?$','i');
   const reFim=/(qtde?|quantidade)\.?\s*(total)?\s*(de)?\s*it|^\W*(sub\s*-?\s*)?total\b|valor\s*(total|a\s*pagar)|forma\s*(de)?\s*pag/i;
-  const reCab=/c[oó]digo.*descri|descri[cç][aã]o.*(qtd|vl|valor|un)|^\W*item\b.*(c[oó]d|desc)/i;
+  const reCab=/c[oó]digo.*descri|descri[cç][aã]o.*(qtd|vl|valor|un)|^\W*item\b.*(c[oó]d|desc)|un[il1]t\S*\s+v[il1]\.?\s*total/i;
   const nomeLimpo=t=>avLimpo(t.replace(/\(?\s*c[oó]d(igo)?\.?\s*:?\s*\d+\s*\)?/ig,' ').replace(/Vl\.?\s*Total/ig,' ')
-    .replace(/^\W*(?:\d{1,3}\s+)?(?:\d{4,14}\s+)?/,'').replace(/^[^A-Za-zÀ-ú0-9]+|[^A-Za-zÀ-ú0-9)%.]+$/g,'').replace(/\s+[^A-Za-zÀ-ú0-9]$/,''));
+    .replace(/^.{0,14}?\d{4,14}\W+(?=[A-Za-zÀ-ú]{3})/,'').replace(/^\W*(?:\d{1,3}\s+)?(?:\d{4,14}\s+)?/,'').replace(/^[^A-Za-zÀ-ú0-9]+|[^A-Za-zÀ-ú0-9)%.]+$/g,'').replace(/\s+[^A-Za-zÀ-ú0-9]$/,'').replace(/\s+\d{3}\s+\d{4,}$/,''));
   const cab=linhas.findIndex(l=>reCab.test(l));
-  const itens=[];let pend='';
-  for(const l of linhas.slice(cab+1)){
-    if(reFim.test(l)&&!/unit/i.test(l)){if(itens.length)break;pend='';continue;}
-    const m=l.match(reQt)||l.match(reX)||l.match(reCol);
+  const itens=[];let pend=[];
+  // o nome pode ocupar duas linhas: vai da última linha com código até a do valor
+  const nomePend=()=>{let i=pend.length-1;while(i>0&&!/\d{5,14}\W+[A-Za-zÀ-ú]{3}/.test(pend[i]))i--;
+    if(i===0&&pend.length>1&&!/\d{4,14}/.test(pend[0]))i=pend.length-1;return nomeLimpo(pend.slice(Math.max(i,0),i+3).join(' '));};
+  for(const [k,l] of linhas.entries()){
+    if(k<=cab)continue;
+    if(reFim.test(l)&&!/unit/i.test(l)){if(itens.length)break;pend=[];continue;}
+    let m=l.match(reQt)||l.match(reX)||l.match(reCol);
+    if(!m&&(m=l.match(reSemQt))){const u=avNum(m[2]),q=u?Math.round(avNum(m[3])/u):0;m=[m[0],m[1],String(q||1),'UN',m[2],m[3]];}
+    const semTotal=!m&&(m=l.match(reSemTotal));
     if(m){
-      const nome=nomeLimpo(m[1])||nomeLimpo(pend);
-      const it=avItem((/[A-Za-zÀ-ú]{2}/.test(nome)?nome:nomeLimpo(pend)),avNum(m[2]),m[3],avNum(m[4]),avNum((m[5]||'').replace(/\s/g,'')));
-      pend='';
-      if(it.valor>0){if(!it.nome){it.nome='Produto '+(itens.length+1);it.conferir=true;}itens.push(it);}
-    }else if(/^\W*(desconto|acr[eé]scimo)/i.test(l))pend='';
-    else if(cab>=0||itens.length||/\(\s*c[oó]d/i.test(l)||/^\W*\d{1,3}\s+\d{4,14}\s/.test(l))pend=l;
+      const nome=nomeLimpo(m[1].replace(new RegExp('^\\W*(?:[A-Z]\\s)?(?:'+AV_UN+')?\\s*[xX]*\\s*$','i'),''));
+      const it=avItem((/[A-Za-zÀ-ú]{3}/.test(nome)?nome:nomePend()),avNum(m[2])||1,m[3],avNum(m[4]),avNum((m[5]||'').replace(/\s/g,'')));
+      pend=[];
+      if(it.valor>0){if(!it.nome){it.nome='Produto '+(itens.length+1);it.conferir=true;}if(semTotal)it.conferir=true;it.l=k;itens.push(it);}
+    }else if(/^\W*(desconto|acr[eé]scimo)/i.test(l))pend=[];
+    else if(/^\W*docum|^\W*c[oó]d\W*$/i.test(l))continue;
+    else if(cab>=0||itens.length||/\(\s*c[oó]d/i.test(l)||/^\W*\d{1,3}\s+\d{4,14}\s/.test(l))pend.push(l);
   }
   return itens;
 }
@@ -14216,19 +14255,21 @@ function avAcharLoja(linhas,txt){
   const l=linhas.slice(0,10).find(l=>(l.match(/[A-Za-zÀ-ú]/g)||[]).length>=6&&!/cnpj|documento|danfe|nota fiscal|nfc-?e|cupom|consulta|emiss|chave|extrato/i.test(l));
   return l?avLimpo(l.replace(/^[^A-Za-zÀ-ú0-9]+|[^A-Za-zÀ-ú0-9.]+$/g,'').replace(/\s+\S$/,'')).slice(0,60):'';
 }
-// linhas: [{txt,itens:[{str,x}]}] (a foto só tem o texto)
+// linhas: [{txt,itens:[{str,x}]}]. Tenta os três jeitos de ler e fica com o que fecha com o total da nota
 function avMontar(linhas){
-  const ls=linhas.map(l=>l.txt),txt=ls.join('\n');
-  let itens=avItensDanfe(linhas);const danfe=itens.length>0;
-  if(!danfe)itens=avItensCupom(ls);
-  const chave=avAcharChave(txt),total=avAcharTotal(ls,danfe);
-  // desconto no fim da nota: reparte entre os produtos quando fecha certinho com o total
-  const soma=avCent(itens.reduce((s,i)=>s+i.valor,0));
-  if(total&&soma>total){
-    const v=ls.flatMap((l,i)=>/desconto/i.test(l)?ls.slice(i,i+3):[]).flatMap(l=>l.match(/\d[\d.]*[.,]\d{2}(?!\d)/g)||[]).map(avNum);
-    if(v.some(d=>Math.abs(soma-d-total)<0.015))avRepartir(itens,total);
-  }
-  return {chave,loja:avAcharLoja(ls,txt),data:avAcharData(txt),total,itens};
+  linhas.forEach(l=>{l.txt=avArrumar(l.txt);});
+  const ls=linhas.map(l=>l.txt),txt=ls.join('\n'),chave=avAcharChave(txt);
+  const desc=ls.flatMap((l,i)=>/desconto/i.test(l)?ls.slice(i,i+3):[]).flatMap(l=>l.match(/\d[\d.]*[.,]\d{2}(?!\d)/g)||[]).map(avNum);
+  const ops=[[avItensDanfe(linhas),true],[avItensCupom(ls),false],[avItensLivre(ls),false]].filter(o=>o[0].length).map(([itens,danfe])=>{
+    const total=avAcharTotal(ls,danfe||/VALOR TOTAL DA NOTA/i.test(txt)),soma=avCent(itens.reduce((s,i)=>s+i.valor,0));
+    const comDesc=total>0&&soma>total&&desc.some(d=>Math.abs(soma-d-total)<0.015);
+    return {itens,total,comDesc,fecha:comDesc||total>0&&Math.abs(soma-total)<0.015};
+  });
+  const o=ops.find(o=>o.fecha)||ops[0]||{itens:[],total:avAcharTotal(ls,/VALOR TOTAL DA NOTA/i.test(txt)),fecha:false};
+  o.itens.forEach(i=>{const l=linhas[i.l]||{};i.y=l.y;i.conf=l.conf||0;});
+  if(o.fecha)o.itens.forEach(i=>{if(!/^Produto \d+$/.test(i.nome))i.conferir=false;});
+  if(o.comDesc)avRepartir(o.itens,o.total);
+  return {chave,loja:avAcharLoja(ls,txt),data:avAcharData(txt),total:o.total,itens:o.itens,fecha:o.fecha};
 }
 function avRepartir(itens,total){
   const soma=itens.reduce((s,i)=>s+i.valor,0);if(!(soma>0))return;
@@ -14236,7 +14277,7 @@ function avRepartir(itens,total){
   const maior=itens.reduce((a,b)=>b.valor>a.valor?b:a);
   maior.valor=avCent(maior.valor+total-itens.reduce((s,i)=>s+i.valor,0));
 }
-async function avLinhasPdf(file,aviso){
+async function avLinhasPdf(file){
   const lib=await bolCarregarPdfJs(),pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
   const n=Math.min(pdf.numPages,5);
   for(let p=1;p<=n;p++){
@@ -14247,13 +14288,15 @@ async function avLinhasPdf(file,aviso){
     ls.forEach(l=>{l.itens.sort((a,b)=>a.x-b.x);l.txt=l.itens.map(i=>i.str.trim()).join(' ');out.push(l);});
   }
   if(out.reduce((s,l)=>s+l.txt.length,0)>60)return out;
-  // PDF escaneado: vira imagem e passa pela leitura de foto
+  // PDF escaneado: as páginas viram uma imagem só, para a leitura de foto
+  const folhas=[];
   for(let p=1;p<=Math.min(n,2);p++){
-    const pg=await pdf.getPage(p),vp=pg.getViewport({scale:1600/pg.getViewport({scale:1}).width}),cv=document.createElement('canvas');
-    cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
-    out.push(...await avLinhasFoto(cv,aviso));
+    const pg=await pdf.getPage(p),vp=pg.getViewport({scale:1800/pg.getViewport({scale:1}).width}),cv=document.createElement('canvas');
+    cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;folhas.push(cv);
   }
-  return out;
+  const cv=document.createElement('canvas');cv.width=Math.max(...folhas.map(f=>f.width));cv.height=folhas.reduce((t,f)=>t+f.height,0);
+  const cx=cv.getContext('2d');let y=0;folhas.forEach(f=>{cx.drawImage(f,0,y);y+=f.height;});
+  return {folha:cv};
 }
 function avCarregarOcr(){
   if(window.Tesseract)return Promise.resolve();
@@ -14264,8 +14307,8 @@ function avCarregarOcr(){
   });
 }
 // Deixa a foto em cinza e tira a sombra: divide cada ponto pelo tom do papel em volta dele
-function avPrepararFoto(img){
-  const w0=img.width,h0=img.height,k=Math.min(Math.max(1,1400/w0),2400/Math.max(w0,h0)*1.4,3);
+function avPrepararFoto(img,larg,forte){
+  const w0=img.width,h0=img.height,k=Math.min(larg>1400?larg/w0:larg<1400?larg/w0:Math.max(1,larg/w0),3600/Math.max(w0,h0),3);
   const w=Math.round(w0*k),h=Math.round(h0*k);
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;
   const cx=cv.getContext('2d',{willReadFrequently:true});cx.imageSmoothingQuality='high';cx.drawImage(img,0,0,w,h);
@@ -14276,20 +14319,77 @@ function avPrepararFoto(img){
   const a=cx.getImageData(0,0,w,h),d=a.data,b=bx.getImageData(0,0,w,h).data;
   for(let i=0;i<d.length;i+=4){
     const g=d[i]*.3+d[i+1]*.59+d[i+2]*.11,f=b[i]*.3+b[i+1]*.59+b[i+2]*.11;
-    const v=Math.max(0,Math.min(255,g/Math.max(f,1)*235));d[i]=d[i+1]=d[i+2]=v;
+    let v=g/Math.max(f,1)*235;if(forte)v=(v-150)*2+150;v=Math.max(0,Math.min(255,v));d[i]=d[i+1]=d[i+2]=v;
   }
   cx.putImageData(a,0,0);return cv;
 }
-async function avLinhasFoto(img,aviso){
+// Cada tentativa pode perder um produto diferente. Junta as leituras pela altura da linha no papel e procura a
+// combinação que fecha com o total da nota; o que ficar em dúvida vai marcado para conferir.
+const AV_TENTATIVAS=[[900,false,'4'],[1400,false,'6'],[1400,true,'4'],[2000,true,'6']];
+function avJuntarLeituras(lidas,nota){
+  const melhor=lidas.reduce((a,b)=>nota(b)>nota(a)?b:a),vt={};
+  lidas.forEach(n=>{if(n.total)vt[n.total]=(vt[n.total]||0)+1;});
+  const total=Number((Object.entries(vt).sort((a,b)=>b[1]-a[1])[0]||[0])[0]);
+  const todos=lidas.flatMap((n,k)=>n.itens.filter(i=>i.y!==undefined&&i.valor>0).map(i=>({...i,k}))).sort((a,b)=>a.y-b.y);
+  const gr=[];
+  todos.forEach(i=>{const g=gr[gr.length-1];if(g&&Math.abs(i.y-g[0].y)<0.009&&!g.some(x=>x.k===i.k))g.push(i);else gr.push([i]);});
+  if(!gr.length)return melhor;
+  const ops=gr.map(g=>{
+    const v={};g.forEach(i=>{const o=v[i.valor]=v[i.valor]||{i,p:0};o.p+=i.conferir?.4:1;if(!i.conferir&&o.i.conferir)o.i=i;});
+    const nomes=g.filter(i=>!/^Produto \d+$/.test(i.nome)).sort((a,b)=>avNomeRuim(a)-avNomeRuim(b)||b.conf-a.conf);
+    return Object.values(v).sort((a,b)=>b.p-a.p).slice(0,3).map(o=>({...o.i,nome:(nomes[0]||o.i).nome,p:o.p}));
+  });
+  let usa=ops.map(o=>o[0]),fecha=false;
+  if(total){
+    // linha vista uma vez só também pode ser sujeira: aceita ficar de fora
+    const alt=ops.map(o=>o[0].p<=1&&lidas.length>1?[...o,null]:o),n=ops.length;let achou=null,passos=0;
+    const busca=(k,falta,sel)=>{
+      if(achou||++passos>20000||falta<-0.01)return;
+      if(k===n){if(Math.abs(falta)<0.015)achou=sel;return;}
+      for(const o of alt[k])busca(k+1,avCent(falta-(o?o.valor:0)),o?[...sel,o]:sel);
+    };
+    busca(0,total,[]);if(achou&&achou.length){usa=achou;fecha=true;}
+  }
+  usa=usa.map(i=>({...i,conferir:!fecha&&(i.conferir||i.p<1.5)}));
+  const j={...melhor,itens:usa,total,fecha};
+  return fecha||usa.length>=melhor.itens.length?j:melhor;
+}
+// nome com muita sujeira: símbolos soltos e pedaços de uma ou duas letras
+function avNomeRuim(i){return (i.nome.match(/[^A-Za-zÀ-ú0-9\s.,\/%()-]/g)||[]).length*2+(i.nome.match(/\d{5,}/g)||[]).length*3+(i.nome.match(/(^|\s)[A-Za-z]{1,2}(?=\s|$)/g)||[]).length+(i.nome.length<4?9:0);}
+// Lê a foto e, se a soma não fechar com o total, tenta de outros jeitos (e deitada) e fica com a melhor leitura
+async function avLerFoto(img,aviso){
   await avCarregarOcr();
-  const CDN='https://cdn.jsdelivr.net/npm/';
+  const CDN='https://cdn.jsdelivr.net/npm/';let vez=1;
   const wk=await Tesseract.createWorker('por',1,{workerPath:CDN+'tesseract.js@5.1.1/dist/worker.min.js',corePath:CDN+'tesseract.js-core@5.1.1',
-    langPath:CDN+'@tesseract.js-data/por@1.0.0/4.0.0_best_int',logger:m=>{if(m.status==='recognizing text')aviso('Lendo a foto... '+Math.round(m.progress*100)+'%');}});
+    langPath:CDN+'@tesseract.js-data/por@1.0.0/4.0.0_best_int',logger:m=>{if(m.status==='recognizing text')aviso((vez>1?'Conferindo de novo, tentativa '+vez+'... ':'Lendo a foto... ')+Math.round(m.progress*100)+'%');}});
+  const ler=async(cv,modo)=>{
+    await wk.setParameters({tessedit_pageseg_mode:modo,preserve_interword_spaces:'1',user_defined_dpi:'300'});
+    const d=(await wk.recognize(cv,{rotateAuto:true})).data;
+    const ls=(d.lines||[]).map(l=>({txt:l.text.trim(),itens:l.words.map(w=>({str:w.text,x:w.bbox.x0})),y:(l.bbox.y0+l.bbox.y1)/2/cv.height,conf:l.confidence})).filter(l=>l.txt);
+    const n=avMontar(ls.length?ls:d.text.split('\n').map(t=>t.trim()).filter(Boolean).map(txt=>({txt,itens:[{str:txt,x:0}]})));
+    n.conf=d.confidence;return n;
+  };
+  const nota=n=>(n.fecha?1000:0)+(n.itens.length?100:0)+(n.total?50:0)-n.itens.filter(i=>i.conferir).length*5+Math.min(n.itens.length,30)+n.conf/100;
   try{
-    await wk.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
-    const r=await wk.recognize(avPrepararFoto(img),{rotateAuto:true});
-    return r.data.text.split('\n').map(t=>t.trim()).filter(Boolean).map(txt=>({txt,itens:[{str:txt,x:0}]}));
+    let cv=avPrepararFoto(img,1400),giro=0;const lidas=[await ler(cv,'4')];let m=lidas[0];
+    if(!m.itens.length&&!m.total){
+      // foto deitada ou de cabeça para baixo
+      for(const g of [90,270,180]){vez++;const n=await ler(avGirar(cv,g),'4');if(n.conf>m.conf+8||nota(n)>nota(m)+40){m=n;giro=g;if(n.fecha||n.conf>65)break;}}
+      lidas[0]=m;
+    }
+    for(const [larg,forte,modo] of AV_TENTATIVAS){
+      if(m.fecha)break;
+      vez++;cv=avPrepararFoto(img,larg,forte);if(giro)cv=avGirar(cv,giro);
+      const n=await ler(cv,modo);lidas.push(n);
+      m=n.fecha?n:avJuntarLeituras(lidas,nota);
+    }
+    for(const k of ['chave','data','loja'])m[k]=m[k]||(lidas.find(n=>n[k])||{})[k]||'';
+    return m;
   }finally{wk.terminate();}
+}
+function avGirar(img,g){
+  const cv=document.createElement('canvas'),d=g%180!==0;cv.width=d?img.height:img.width;cv.height=d?img.width:img.height;
+  const cx=cv.getContext('2d');cx.translate(cv.width/2,cv.height/2);cx.rotate(g*Math.PI/180);cx.drawImage(img,-img.width/2,-img.height/2);return cv;
 }
 async function avLer(inp){
   const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
@@ -14299,10 +14399,10 @@ async function avLer(inp){
   let n=null,erro='';
   try{
     if(/\.xml$/i.test(f.name)||/xml/.test(f.type))n=avLerXml(await f.text());
-    else if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')n=avMontar(await avLinhasPdf(f,aviso));
+    else if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){const l=await avLinhasPdf(f);n=l.folha?await avLerFoto(l.folha,aviso):avMontar(l);}
     else{
       let img;try{img=await createImageBitmap(f);}catch(e){throw new Error('Não consegui abrir essa imagem. Tente em JPG ou PNG.');}
-      n=avMontar(await avLinhasFoto(img,aviso));
+      n=await avLerFoto(img,aviso);
     }
   }catch(e){console.warn('Compras avulsas:',e);erro=(e&&e.message)||'Não consegui ler esse arquivo.';}
   if(vez!==avLeitura)return;
