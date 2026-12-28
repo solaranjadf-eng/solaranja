@@ -672,7 +672,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/27-b</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -9793,10 +9793,46 @@ function limparClienteFin(){
 
 // ── Pedidos já cobrados (NF/boleto emitidos) ───────────────────────────────
 let cobradosMap={}, cobradosTs=0;
+// Pedidos com a cobrança já enviada pelo WhatsApp: {pedidoId: [datas dos envios, da mais antiga para a mais nova]}
+let wppEnviadosMap={};
+const cobDiaMes=d=>new Date(d).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+// Só para o pedido sem nota e sem boleto: com nota ou boleto, a etiqueta "JÁ COBRADO" já avisa
+function wppEnviadoDe(p){const c=cobradosMap[String(p.id)];return c&&!c.manual?null:(wppEnviadosMap[String(p.id)]||null);}
+function wppBadge(p){
+  const ds=wppEnviadoDe(p);if(!ds)return '';
+  return `<div title="Cobrança enviada pelo WhatsApp em ${ds.map(cobDiaMes).join(', ')}" style="margin-top:4px;background:#0F766E;color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px;white-space:nowrap">💬 COBRANÇA ENVIADA NO WHATSAPP · ${cobDiaMes(ds[ds.length-1])}${ds.length>1?' ('+ds.length+'x)':''} <a role="button" tabindex="0" onclick="event.stopPropagation();wppDesmarcar('${escLoc(p.id)}')" onkeydown="if(event.key==='Enter')this.click()" title="Remover a marcação" style="cursor:pointer;color:#fff;margin-left:4px">✕</a></div>`;
+}
+// Guarda que a cobrança destes pedidos foi pelo WhatsApp (registro sem nota e sem boleto: não conta como "já cobrado")
+async function wppRegistrar(cli,peds,etapa){
+  const agora=new Date().toISOString();
+  await sbUps('cobranca_envios',[{id:'wpp_'+Date.now(),cliente_id:String(cli.id),cliente_nome:cli.nome,pedidos_ids:peds.map(p=>isNaN(p.id)?p.id:Number(p.id)),
+    valor:Math.round(peds.reduce((t,p)=>t+(p.total||0),0)*100)/100,vencimento:null,status:'whatsapp',etapa,enviado_em:agora}]);
+  await cobCarregarCobrados(true);
+}
+async function finMarcarWpp(){
+  if(!finCliSelecionado)return;
+  if(!document.querySelector('.fin-sel-ped:checked')){toast('Marque os pedidos na primeira coluna.');return;}
+  const peds=cobPedidosSel();if(!peds.length)return;
+  if(!confirm('Marcar '+peds.length+' pedido(s) como cobrança já enviada no WhatsApp?\n\nNada é enviado ao cliente agora.'))return;
+  try{await wppRegistrar(finCliSelecionado,peds,'marcado à mão');toast('✓ Marcado: cobrança enviada no WhatsApp.');}
+  catch(e){toast('Não foi possível salvar: '+String(e.message||e).slice(0,80));}
+}
+async function wppDesmarcar(pid){
+  if(!confirm('Remover a marcação "cobrança enviada no WhatsApp" deste pedido?'))return;
+  try{
+    const r=await sbGetAll('cobranca_envios','?status=eq.whatsapp&order=created_at.asc,id&select=id,pedidos_ids');
+    if(!r)throw new Error('sem resposta do banco');
+    for(const e of r.filter(e=>(e.pedidos_ids||[]).some(i=>String(i)===String(pid)))){
+      const rest=e.pedidos_ids.filter(i=>String(i)!==String(pid)),q='?id=eq.'+encodeURIComponent(e.id);
+      if(rest.length)await sbPatch('cobranca_envios',q,{pedidos_ids:rest});else await sbDel('cobranca_envios',q);
+    }
+    await cobCarregarCobrados(true);toast('Marcação removida.');
+  }catch(err){toast('Não foi possível remover: '+String(err.message||err).slice(0,80));}
+}
 function cobradoBadge(p){
-  const c=cobradosMap[String(p.id)];if(!c)return '';
+  const c=cobradosMap[String(p.id)];if(!c)return wppBadge(p);
   const dt=c.data?new Date(c.data).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'';
-  return `<div title="Este pedido já entrou numa cobrança anterior" style="margin-top:4px;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px;white-space:nowrap">🧾 JÁ COBRADO${cobradoNfLinks(c.nfe,p.id)}${c.manual?'':(c.boleto?` · <a role="button" tabindex="0" data-bol="${escLoc(c.boleto)}" onclick="event.stopPropagation();bolBaixarNumero(this)" onkeydown="if(event.key==='Enter')this.click()" title="Baixar o boleto nº ${escLoc(c.boleto)}" style="cursor:pointer;background:#DCFCE7;color:#166534;padding:0 4px;border-radius:3px;text-decoration:underline;text-underline-offset:2px">💲 BOLETO GERADO</a>`:' · <span style="background:#92400E;color:#fff;padding:0 4px;border-radius:3px">⚠ SEM BOLETO</span>')}${dt?' · '+dt:''}${c.manual?' · manual <a onclick="finDesmarcarCobrado(\''+p.id+'\')" title="Remover a marcação" style="cursor:pointer;margin-left:4px">✕</a>':''}</div>`;
+  return `<div title="Este pedido já entrou numa cobrança anterior" style="margin-top:4px;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px;white-space:nowrap">🧾 JÁ COBRADO${cobradoNfLinks(c.nfe,p.id)}${c.manual?'':(c.boleto?` · <a role="button" tabindex="0" data-bol="${escLoc(c.boleto)}" onclick="event.stopPropagation();bolBaixarNumero(this)" onkeydown="if(event.key==='Enter')this.click()" title="Baixar o boleto nº ${escLoc(c.boleto)}" style="cursor:pointer;background:#DCFCE7;color:#166534;padding:0 4px;border-radius:3px;text-decoration:underline;text-underline-offset:2px">💲 BOLETO GERADO</a>`:' · <span style="background:#92400E;color:#fff;padding:0 4px;border-radius:3px">⚠ SEM BOLETO</span>')}${dt?' · '+dt:''}${c.manual?' · manual <a onclick="finDesmarcarCobrado(\''+p.id+'\')" title="Remover a marcação" style="cursor:pointer;margin-left:4px">✕</a>':''}</div>`+wppBadge(p);
 }
 // Número(s) da NF na etiqueta "JÁ COBRADO": clicar baixa o PDF da nota (boleto agrupado traz vários números, cada um com seu link)
 const nfNumeroValido=n=>!!n&&!/^(manual|s\/?n)$/i.test(n);
@@ -9849,16 +9885,18 @@ async function cobCarregarCobrados(forcar){
   if(!forcar&&Date.now()-cobradosTs<60000)return;
   cobradosTs=Date.now();
   try{
-    const env=await sbGet('cobranca_envios','?order=created_at.asc&limit=1000&select=id,pedidos_ids,nfe_numero,boleto_nosso_numero,status,created_at,enviado_em');
-    const m={};
-    (env||[]).forEach(e=>{
+    const env=await sbGetAll('cobranca_envios','?order=created_at.asc,id&select=id,pedidos_ids,nfe_numero,boleto_nosso_numero,status,created_at,enviado_em');
+    if(!env)return; // sem resposta: mantém as etiquetas que já estão na tela
+    const m={},w={};
+    env.forEach(e=>{
+      if(e.status==='whatsapp'){(e.pedidos_ids||[]).forEach(i=>{(w[String(i)]=w[String(i)]||[]).push(e.enviado_em||e.created_at);});return;}
       // boleto cancelado/baixado no BB não conta mais como "boleto gerado" (a NF continua valendo)
       const bol=e.status==='cancelado'?'':(e.boleto_nosso_numero||'');
       if(!(e.nfe_numero||bol))return;
       (e.pedidos_ids||[]).forEach(i=>{const o=m[String(i)]||{};const manual=e.status==='manual';m[String(i)]={nfe:e.nfe_numero||o.nfe||'',boleto:bol||o.boleto||'',data:(bol||!o.data)?(e.enviado_em||e.created_at):o.data,envId:e.id,manual:manual&&!o.nfe&&!o.boleto&&!bol};});
     });
-    const antes=JSON.stringify(cobradosMap);cobradosMap=m;
-    if(antes!==JSON.stringify(m)){if(finCliSelecionado)renderExtratocliente();try{if(typeof renderFinanceiro==='function'&&document.getElementById('page-financeiro')&&document.getElementById('page-financeiro').classList.contains('active'))renderFinanceiro();}catch(e){}}
+    const antes=JSON.stringify([cobradosMap,wppEnviadosMap]);cobradosMap=m;wppEnviadosMap=w;
+    if(antes!==JSON.stringify([m,w])){if(finCliSelecionado)renderExtratocliente();try{if(typeof renderFinanceiro==='function'&&document.getElementById('page-financeiro')&&document.getElementById('page-financeiro').classList.contains('active'))renderFinanceiro();}catch(e){}}
   }catch(e){}
 }
 async function finMarcarCobrados(){
@@ -9912,13 +9950,14 @@ function renderExtratocliente(){
 
   // Tabela estilo Bling com checkboxes para PDF
   el.innerHTML = `
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
       <label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px;cursor:pointer">
         <input type="checkbox" id="sel-todos-fin" onchange="selecionarTodosFin(this.checked)" style="width:14px;height:14px;cursor:pointer;accent-color:var(--orange)">
         Selecionar todos não pagos
       </label>
       <span style="font-size:11px;color:var(--text3)">(marque os pedidos que deseja incluir no PDF)</span>
-      <button onclick="finMarcarCobrados()" title="Marca os pedidos selecionados como já cobrados (nota emitida fora do sistema)" style="margin-left:auto;font-size:11px;font-weight:700;color:#991B1B;background:#FEE2E2;border:1px solid #FCA5A5;border-radius:6px;padding:5px 10px;cursor:pointer">🧾 Marcar selecionados como já cobrados</button>
+      <button onclick="finMarcarWpp()" title="Marca os pedidos selecionados como cobrança já enviada no WhatsApp (enviada por fora do sistema)" style="margin-left:auto;font-size:11px;font-weight:700;color:#0F766E;background:#CCFBF1;border:1px solid #5EEAD4;border-radius:6px;padding:5px 10px;cursor:pointer">💬 Marcar como enviada no WhatsApp</button>
+      <button onclick="finMarcarCobrados()" title="Marca os pedidos selecionados como já cobrados (nota emitida fora do sistema)" style="font-size:11px;font-weight:700;color:#991B1B;background:#FEE2E2;border:1px solid #FCA5A5;border-radius:6px;padding:5px 10px;cursor:pointer">🧾 Marcar selecionados como já cobrados</button>
     </div>
     <div style="overflow-x:auto">
     <table style="width:100%;border-collapse:collapse;font-size:12px">
@@ -9974,7 +10013,7 @@ function renderExtratocliente(){
                 <button onclick="desmarcarEntregueFinItem(${p.id})" style="font-size:10px;color:var(--text3);background:none;border:1px solid var(--border);border-radius:3px;padding:2px 6px;cursor:pointer">↩ Desmarcar</button>
                </div>`
             : `<button onclick="toggleEntregueFinItem(${p.id})" style="font-size:11px;color:var(--od);background:var(--ol);border:1px solid rgba(224,122,47,.3);border-radius:3px;padding:3px 8px;cursor:pointer;font-weight:700">Marcar Entregue</button>`;
-          const rowBg = (cobradosMap[String(p.id)]&&!p.pago&&!p.brinde&&!p.troca&&!p.parceria) ? 'background:#FEF2F2' : p.brinde ? 'background:#FFF7ED' : p.parceria ? 'background:#EFF6FF' : p.troca ? 'background:#F5F3FF' : idx%2===1 ? 'background:#F8F9FC' : '';
+          const rowBg = (cobradosMap[String(p.id)]&&!p.pago&&!p.brinde&&!p.troca&&!p.parceria) ? 'background:#FEF2F2' : (wppEnviadoDe(p)&&!p.pago&&!p.brinde&&!p.troca&&!p.parceria) ? 'background:#F0FDFA' : p.brinde ? 'background:#FFF7ED' : p.parceria ? 'background:#EFF6FF' : p.troca ? 'background:#F5F3FF' : idx%2===1 ? 'background:#F8F9FC' : '';
           return `<tr style="border-bottom:1px solid var(--border);${rowBg}">
             <td style="padding:8px;text-align:center"><input type="checkbox" class="fin-sel-ped" data-id="${p.id}" data-pago="${p.pago?1:0}" style="width:14px;height:14px;cursor:pointer;accent-color:var(--orange)" ${(p.troca||p.parceria)?'disabled':''}></td>
             <td style="padding:8px 10px;color:var(--text3);font-weight:600">${num}</td>
@@ -17230,7 +17269,8 @@ function cobWhatsapp(){
     zb.disabled=true;zb.textContent='⏳ Preparando anexos…';
     let ax;try{ax=await anexos();}catch(e){zb.disabled=false;zb.textContent=lb;alert('Não consegui preparar o anexo.\n'+(e.message||e));return;}
     const nomes=ax.map(a=>a.filename).join(', ')||'nenhum';
-    if(!confirm('Enviar a cobrança para '+nomeCli+' (+'+num+') agora?\n\nAnexos: '+nomes)){zb.disabled=false;zb.textContent=lb;return;}
+    const _ja=peds.filter(wppEnviadoDe).length;
+    if(!confirm((_ja?'⚠ A cobrança de '+_ja+' destes pedidos já foi enviada no WhatsApp antes.\n\n':'')+'Enviar a cobrança para '+nomeCli+' (+'+num+') agora?\n\nAnexos: '+nomes)){zb.disabled=false;zb.textContent=lb;return;}
     zb.textContent='⏳ Enviando…';
     try{
       const r=await sbFetch(SUPABASE_FUNCTIONS_URL+'/enviar-cobranca-whatsapp',{method:'POST',headers:cobHdr(),body:JSON.stringify(tudo()?{cliente_id:cli.id,texto:'',anexos:ax,texto_depois:T().value}:{cliente_id:cli.id,texto:T().value,anexos:ax,texto_depois:comPix()?COB_PIX_CHAVE:''})});
@@ -17239,6 +17279,8 @@ function cobWhatsapp(){
       if(j.anexos!==ax.length)throw new Error('Só foram '+j.anexos+' de '+ax.length+' anexos. Confira na conversa o que chegou e mande o que faltou.');
       zb.textContent='✅ Enviado para +'+j.telefone;zb.style.background='#15803D';
       toast('✓ Cobrança enviada no WhatsApp!');
+      // a mensagem já foi: falha aqui não pode parecer falha no envio
+      wppRegistrar(cli,peds,'enviado pelo sistema').catch(()=>alert('A cobrança foi enviada, mas não consegui marcar os pedidos. Use o botão "Marcar como enviada no WhatsApp" na lista.'));
     }catch(e){zb.disabled=false;zb.textContent=lb;alert('Não consegui enviar pelo WhatsApp:\n'+(e.message||e));}
   };
 }
