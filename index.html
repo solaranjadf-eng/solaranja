@@ -201,11 +201,11 @@ label{font-size:11px;font-weight:600;color:var(--text3);display:block;margin-bot
 .gratis-gr{display:flex;align-items:baseline;gap:7px;white-space:nowrap;font-size:13px;font-weight:700}
 .gratis-gr b{font-size:16px;font-weight:800}
 .gratis-gr span{font-size:12px;font-weight:600}
-.gratis-gr.gb{color:#cc4a08}.gratis-gr.gp{color:#19532b}.gratis-gr.gd{color:#677900}.gratis-gr.gx{color:#7a2e0e}
+.gratis-gr.gb{color:#cc4a08}.gratis-gr.gp{color:#19532b}.gratis-gr.gd{color:#677900}.gratis-gr.gx{color:#7a2e0e}.gratis-gr.gt{color:var(--text)}
 .gratis-gr i{font-style:normal}
 .gratis-media{font-size:11px;color:var(--text3);white-space:nowrap}
-@media(min-width:769px) and (max-width:1500px){.gratis-gr i{display:none}} /* telas menores: só litros, para caber em uma linha */
-@media(max-width:1200px){.stat-card.brinde-faixa{padding:8px 12px;column-gap:10px}.gratis-gr{font-size:11px;gap:4px}.gratis-gr b{font-size:12.5px}.gratis-gr span{font-size:10.5px}.gratis-media{font-size:10px}}
+@media(min-width:769px) and (max-width:1780px){.gratis-gr i{display:none}} /* telas menores: só litros, para caber em uma linha */
+@media(max-width:1450px){.stat-card.brinde-faixa{padding:8px 12px;column-gap:10px}.gratis-gr{font-size:11px;gap:4px}.gratis-gr b{font-size:12.5px}.gratis-gr span{font-size:10.5px}.gratis-media{font-size:10px}}
 @media(max-width:900px){.dash-2col{grid-template-columns:1fr}}
 @media(max-width:768px){.stat-card.brinde-faixa{flex-direction:column;align-items:flex-start}.gratis-gr{font-size:13px}.gratis-gr b{font-size:15px}.gratis-gr span{font-size:12px}.gratis-media{font-size:11px}}
 @media(max-width:1300px){.kpi-grid .stat-val{font-size:21px}.kpi-grid .stat-card{padding-left:12px;padding-right:12px}}
@@ -690,7 +690,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-g</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-h</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1003,6 +1003,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
       <div class="gratis-gr gp" id="dash-gratis-parceria" onclick="dashAbrirParcerias()" title="Clique para ver os pedidos de parceria no Financeiro (nova aba)">🤝 Parcerias <b id="dash-gratis-parceria-val"></b><span id="dash-gratis-parceria-qtd"></span></div>
       <div class="gratis-gr gd">📣 Propaganda <b id="dash-gratis-propaganda-val"></b><span id="dash-gratis-propaganda-qtd"></span></div>
       <div class="gratis-gr gx">🗑️ Perdas <b id="dash-gratis-perda-val"></b><span id="dash-gratis-perda-qtd"></span></div>
+      <div class="gratis-gr gt" title="Brindes + Parcerias + Propaganda + Perdas">Total <b id="dash-gratis-total-val"></b><span id="dash-gratis-total-qtd"></span></div>
       <div class="gratis-media" id="dash-gratis-media" title="Valor vendido ÷ litros vendidos no período (sem contar o que saiu de graça)"></div>
     </div>
   </div>
@@ -4668,8 +4669,11 @@ function renderDash(){
     // sem venda no período (ex.: hoje cedo): usa a média de tudo que está carregado
     const media=mediaLitro(lista)||mediaLitro([...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()]);
     const rb=el('dash-brinde-row');if(rb)rb.style.display=Object.values(g).some(o=>o.u)?'':'none';
-    Object.entries(g).forEach(([t,o])=>{
-      if(el('dash-gratis-'+t+'-val'))el('dash-gratis-'+t+'-val').textContent=moeda(o.l*media);
+    // total soma os valores já arredondados, para bater com o que aparece na faixa
+    const tot={u:0,l:0,v:0};
+    Object.values(g).forEach(o=>{o.v=Math.round(o.l*media*100)/100;tot.u+=o.u;tot.l+=o.l;tot.v+=o.v;});
+    Object.entries({...g,total:tot}).forEach(([t,o])=>{
+      if(el('dash-gratis-'+t+'-val'))el('dash-gratis-'+t+'-val').textContent=moeda(o.v);
       if(el('dash-gratis-'+t+'-qtd'))el('dash-gratis-'+t+'-qtd').innerHTML='<i>'+o.u+' un · </i>'+o.l.toFixed(1).replace('.',',')+' L';
     });
     if(el('dash-gratis-parceria'))el('dash-gratis-parceria').style.cursor=listaParceria.length?'pointer':'';
