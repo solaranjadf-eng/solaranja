@@ -672,7 +672,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-a</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-b</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -5638,7 +5638,7 @@ function renderHistorico(){
           <div class="pedido-header">
             <div class="pedido-nome">${p.clienteNome}${p.localEntrega?` <span style="font-size:10px;background:#FFF3E0;color:#C2410C;border-radius:3px;padding:1px 6px;font-weight:700">📍 ${escLoc(p.localEntrega)}</span>`:''}
               <span class="status-badge ${p.entregue?'entregue':'pendente'}">${p.entregue?'Entregue':'Pendente'}</span>
-              ${p.pago?`<span class="status-badge ${p.pagoAuto?'pago-auto':'pago'}" title="${p.pagoAuto?'Pago automaticamente (boleto pago no BB)':'Pago (marcado manualmente)'}">Pago</span>`:''}
+              ${p.pago?`<span class="status-badge ${p.pagoAuto?'pago-auto':'pago'}" title="${p.pagoAuto?'Pago automaticamente (boleto pago no BB ou comprovante no WhatsApp)':'Pago (marcado manualmente)'}">Pago</span>`:''}
             </div>
             <div class="pedido-hora">${p.hora||''}</div>
           </div>
@@ -6218,7 +6218,7 @@ function renderDia(_semBusca){
         <div style="min-width:0;flex:1">
           <div class="pedido-nome">${p.clienteNome}${p.localEntrega?` <span style="font-size:10px;background:#FFF3E0;color:#C2410C;border-radius:3px;padding:1px 6px;font-weight:700">📍 ${escLoc(p.localEntrega)}</span>`:''}
             <span class="status-badge ${statusEnt}">${p.entregue?'Entregue':'Pendente'}</span>
-            ${p.entregue?`<span class="status-badge ${p.pago&&p.pagoAuto?'pago-auto':statusPag}" ${p.pago&&p.pagoAuto?'title="Pago automaticamente (boleto pago no BB)"':''}>${p.pago?'Pago':'A Receber'}</span>`:''}
+            ${p.entregue?`<span class="status-badge ${p.pago&&p.pagoAuto?'pago-auto':statusPag}" ${p.pago&&p.pagoAuto?'title="Pago automaticamente (boleto pago no BB ou comprovante no WhatsApp)"':''}>${p.pago?'Pago':'A Receber'}</span>`:''}
           </div>
           <div class="pedido-meta">CNPJ ${p.cnpj||'—'} · ${p.hora}${p.horaEntrega?' · Entregue '+p.horaEntrega:''}</div>
         </div>
@@ -9795,12 +9795,19 @@ function limparClienteFin(){
 let cobradosMap={}, cobradosTs=0;
 // Pedidos com a cobrança já enviada pelo WhatsApp: {pedidoId: [datas dos envios, da mais antiga para a mais nova]}
 let wppEnviadosMap={};
+// Comprovante que o cliente mandou no WhatsApp depois da cobrança (lido pelo ZapFlow): {pedidoId: {pago:data} ou {conferir:motivo}}
+let wppCompMap={};
+function wppCompBadge(p){
+  const c=wppCompMap[String(p.id)];if(!c)return '';
+  if(p.pago)return c.pago&&p.pagoAuto?`<div title="O cliente mandou o comprovante no WhatsApp e o valor bateu com a cobrança. Confira no banco se o dinheiro caiu." style="margin-top:4px;background:#CFFAFE;color:#0E7490;font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px;white-space:nowrap">📎 PAGO PELO COMPROVANTE · ${cobDiaMes(c.pago)}</div>`:'';
+  return c.conferir?`<div style="margin-top:4px;background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px">📎 CONFERIR COMPROVANTE<div style="font-weight:600">${escLoc(c.conferir)}</div></div>`:'';
+}
 const cobDiaMes=d=>new Date(d).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
 // Só para o pedido sem nota e sem boleto: com nota ou boleto, a etiqueta "JÁ COBRADO" já avisa
 function wppEnviadoDe(p){const c=cobradosMap[String(p.id)];return c&&!c.manual?null:(wppEnviadosMap[String(p.id)]||null);}
 function wppBadge(p){
   const ds=wppEnviadoDe(p);if(!ds)return '';
-  return `<div title="Cobrança enviada pelo WhatsApp em ${ds.map(cobDiaMes).join(', ')}" style="margin-top:4px;background:#0F766E;color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px;white-space:nowrap">💬 COBRANÇA ENVIADA NO WHATSAPP · ${cobDiaMes(ds[ds.length-1])}${ds.length>1?' ('+ds.length+'x)':''} <a role="button" tabindex="0" onclick="event.stopPropagation();wppDesmarcar('${escLoc(p.id)}')" onkeydown="if(event.key==='Enter')this.click()" title="Remover a marcação" style="cursor:pointer;color:#fff;margin-left:4px">✕</a></div>`;
+  return wppCompBadge(p)+`<div title="Cobrança enviada pelo WhatsApp em ${ds.map(cobDiaMes).join(', ')}" style="margin-top:4px;background:#0F766E;color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px;white-space:nowrap">💬 COBRANÇA ENVIADA NO WHATSAPP · ${cobDiaMes(ds[ds.length-1])}${ds.length>1?' ('+ds.length+'x)':''} <a role="button" tabindex="0" onclick="event.stopPropagation();wppDesmarcar('${escLoc(p.id)}')" onkeydown="if(event.key==='Enter')this.click()" title="Remover a marcação" style="cursor:pointer;color:#fff;margin-left:4px">✕</a></div>`;
 }
 // Guarda que a cobrança destes pedidos foi pelo WhatsApp (registro sem nota e sem boleto: não conta como "já cobrado")
 async function wppRegistrar(cli,peds,etapa){
@@ -9885,18 +9892,18 @@ async function cobCarregarCobrados(forcar){
   if(!forcar&&Date.now()-cobradosTs<60000)return;
   cobradosTs=Date.now();
   try{
-    const env=await sbGetAll('cobranca_envios','?order=created_at.asc,id&select=id,pedidos_ids,nfe_numero,boleto_nosso_numero,status,created_at,enviado_em');
+    const env=await sbGetAll('cobranca_envios','?order=created_at.asc,id&select=id,pedidos_ids,nfe_numero,boleto_nosso_numero,status,created_at,enviado_em,pago_em,erro');
     if(!env)return; // sem resposta: mantém as etiquetas que já estão na tela
-    const m={},w={};
+    const m={},w={},k={};
     env.forEach(e=>{
-      if(e.status==='whatsapp'){(e.pedidos_ids||[]).forEach(i=>{(w[String(i)]=w[String(i)]||[]).push(e.enviado_em||e.created_at);});return;}
+      if(e.status==='whatsapp'){(e.pedidos_ids||[]).forEach(i=>{(w[String(i)]=w[String(i)]||[]).push(e.enviado_em||e.created_at);if(e.pago_em)k[String(i)]={pago:e.pago_em};else if(e.erro&&!(k[String(i)]||{}).pago)k[String(i)]={conferir:e.erro};});return;}
       // boleto cancelado/baixado no BB não conta mais como "boleto gerado" (a NF continua valendo)
       const bol=e.status==='cancelado'?'':(e.boleto_nosso_numero||'');
       if(!(e.nfe_numero||bol))return;
       (e.pedidos_ids||[]).forEach(i=>{const o=m[String(i)]||{};const manual=e.status==='manual';m[String(i)]={nfe:e.nfe_numero||o.nfe||'',boleto:bol||o.boleto||'',data:(bol||!o.data)?(e.enviado_em||e.created_at):o.data,envId:e.id,manual:manual&&!o.nfe&&!o.boleto&&!bol};});
     });
-    const antes=JSON.stringify([cobradosMap,wppEnviadosMap]);cobradosMap=m;wppEnviadosMap=w;
-    if(antes!==JSON.stringify([m,w])){if(finCliSelecionado)renderExtratocliente();try{if(typeof renderFinanceiro==='function'&&document.getElementById('page-financeiro')&&document.getElementById('page-financeiro').classList.contains('active'))renderFinanceiro();}catch(e){}}
+    const antes=JSON.stringify([cobradosMap,wppEnviadosMap,wppCompMap]);cobradosMap=m;wppEnviadosMap=w;wppCompMap=k;
+    if(antes!==JSON.stringify([m,w,k])){if(finCliSelecionado)renderExtratocliente();try{if(typeof renderFinanceiro==='function'&&document.getElementById('page-financeiro')&&document.getElementById('page-financeiro').classList.contains('active'))renderFinanceiro();}catch(e){}}
   }catch(e){}
 }
 async function finMarcarCobrados(){
@@ -9989,7 +9996,7 @@ function renderExtratocliente(){
             : p.troca
             ? `<span style="background:#EDE9FE;color:#5B21B6;font-size:10px;font-weight:700;padding:3px 8px;border-radius:3px;text-transform:uppercase">🔄 Troca</span>`
             : p.pago
-            ? `<span ${p.pagoAuto?'title="Pago automaticamente (boleto pago no BB)"':''} style="background:${p.pagoAuto?'#CFFAFE':'#D1FAE5'};color:${p.pagoAuto?'#0E7490':'#065F46'};font-size:10px;font-weight:700;padding:3px 8px;border-radius:3px;text-transform:uppercase">Pago</span>`
+            ? `<span ${p.pagoAuto?'title="Pago automaticamente (boleto pago no BB ou comprovante no WhatsApp)"':''} style="background:${p.pagoAuto?'#CFFAFE':'#D1FAE5'};color:${p.pagoAuto?'#0E7490':'#065F46'};font-size:10px;font-weight:700;padding:3px 8px;border-radius:3px;text-transform:uppercase">Pago</span>`
             : p.entregue
             ? `<span style="background:#FEF3C7;color:#92400E;font-size:10px;font-weight:700;padding:3px 8px;border-radius:3px;text-transform:uppercase">Em aberto</span>`
             : `<span style="background:var(--bg2);color:var(--text3);font-size:10px;font-weight:700;padding:3px 8px;border-radius:3px;text-transform:uppercase">Pendente</span>`;
@@ -10952,7 +10959,7 @@ function verHistoricoCliente(id){
       </div>
       <div style="text-align:right">
         <div style="font-size:13px;font-weight:700;color:var(--orange-dark)">${moeda(p.total)}</div>
-        <span class="status-badge ${p.pago?(p.pagoAuto?'pago-auto':'pago'):'debito'}" ${p.pago&&p.pagoAuto?'title="Pago automaticamente (boleto pago no BB)"':''}>${p.pago?'Pago':'A Receber'}</span>
+        <span class="status-badge ${p.pago?(p.pagoAuto?'pago-auto':'pago'):'debito'}" ${p.pago&&p.pagoAuto?'title="Pago automaticamente (boleto pago no BB ou comprovante no WhatsApp)"':''}>${p.pago?'Pago':'A Receber'}</span>
       </div>
     </div>`).join(''):'<p style="font-size:13px;color:var(--text3)">Nenhum pedido ainda.</p>';
   document.getElementById('modal-cli-hist').classList.add('open');
