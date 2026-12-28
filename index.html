@@ -600,6 +600,8 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 
 /* Tela de entrada */
 .login-screen{background:var(--verde)!important;padding-bottom:120px}
+html.ja-logado .login-screen{display:none}
+html.ja-logado .loading-overlay{background:var(--creme)}
 .login-screen::after{content:"";position:absolute;left:0;right:0;bottom:0;height:96px;background:url(marca/faixa.jpg) center/auto 100% repeat-x}
 .login-logo-novo{width:280px;max-width:80vw;height:auto;margin-bottom:10px}
 .login-sub{color:var(--laranja-claro)!important;font-weight:800;letter-spacing:.14em;margin-bottom:26px}
@@ -613,6 +615,21 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 </head>
 <body>
 
+<!-- Já logado: esconde a entrada antes de o resto da página carregar, para ela não piscar ao atualizar.
+     Só decide o que aparece; quem confere o login continua sendo o script principal. -->
+<script>
+(function(){
+  try{
+    if(new URLSearchParams(location.search).get('acesso'))return;
+    var s=JSON.parse(localStorage.getItem('slj_sessao')||'null');
+    var p=JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+    if(['admin','gerente','entregador','estoquista'].indexOf(p.app_metadata.papel)<0)return;
+    var h=document.documentElement;
+    h.classList.add('ja-logado');
+    document.addEventListener('DOMContentLoaded',function(){h.classList.remove('ja-logado');},{once:true});
+  }catch(_){}
+})();
+</script>
 <div class="login-screen" id="login-screen">
   <img src="marca/logo-creme.png" alt="Só Laranja" class="login-logo-novo">
   <div class="login-sub">Sistema de Pedidos</div>
@@ -672,7 +689,7 @@ tr[style*="background:var(--text)"],th[style*="background:var(--text)"]{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-e</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-f</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
