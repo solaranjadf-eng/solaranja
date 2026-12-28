@@ -690,7 +690,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-h</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-i</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -4329,11 +4329,31 @@ function dashPagosHojeLista(){
   m.style.cssText='display:flex;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:12px';
   m.onclick=e=>{if(e.target===m)m.style.display='none';};
   const it=ph.itens||[];const tot=it.reduce((t,i)=>t+Number(i.valorPago||0),0);
+  window._phItens=it;
   m.innerHTML='<div style="background:var(--white,#fff);border-radius:14px;padding:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto">'+
     '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">✅ Boletos pagos hoje</div><button onclick="document.getElementById(\'modal-pg-hoje\').style.display=\'none\'" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button></div>'+
     '<div style="font-size:13px;color:#1D4ED8;font-weight:700;margin:6px 0 10px">'+it.length+' boleto(s) · '+moeda(tot)+(ph.credito?' · crédito na conta em '+ph.credito.replace(/\./g,'/'):'')+'</div>'+
-    (it.length?it.map(i=>'<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);padding:9px 4px;font-size:12px"><div><strong>'+escLoc(i.cliente||'Boleto nº '+i.nosso)+'</strong><div style="color:var(--text3)">Boleto '+escLoc(i.nosso)+' · venc. '+escLoc(i.vencimento)+(i.valorPago>i.valor+0.009?' · com juros/multa':'')+'</div>'+phDetalhe(i)+'</div><strong style="color:#1D4ED8;white-space:nowrap">'+moeda(i.valorPago)+'</strong></div>').join(''):'<div style="font-size:12px;color:var(--text3)">Nenhum boleto pago hoje.</div>')+
+    (it.length?it.map(i=>'<div onclick="dashPagoDetalhe(\''+escLoc(String(i.nosso))+'\')" title="Baixar boleto, nota fiscal e extrato" style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);padding:9px 4px;font-size:12px;cursor:pointer"><div style="min-width:0"><strong>'+escLoc(i.cliente||'Boleto nº '+i.nosso)+'</strong><div style="color:var(--text3)">Boleto '+escLoc(i.nosso)+' · venc. '+escLoc(i.vencimento)+(i.valorPago>i.valor+0.009?' · com juros/multa':'')+'</div>'+phDetalhe(i)+'</div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0"><strong style="color:#1D4ED8;white-space:nowrap">'+moeda(i.valorPago)+'</strong><span style="color:var(--text3);font-size:16px">›</span></div></div>').join(''):'<div style="font-size:12px;color:var(--text3)">Nenhum boleto pago hoje.</div>')+
     '<div style="font-size:10px;color:var(--text3);margin-top:10px">Fonte: Banco do Brasil (boletos liquidados com data de pagamento de hoje).</div></div>';
+}
+// Clique em um boleto pago hoje: janela com os downloads (mesmos botões do detalhe do boleto em aberto)
+async function dashPagoDetalhe(nosso){
+  const x=(window._phItens||[]).find(i=>String(i.nosso)===String(nosso));
+  const m=document.getElementById('modal-pg-hoje');if(!x||!m)return;
+  const ab=document.getElementById('modal-bb');if(ab){ab.style.display='none';ab.innerHTML='';} // os botões usam os mesmos ids
+  const n=escLoc(String(x.nosso));
+  const L=(k,v)=>'<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px"><span style="color:var(--text3)">'+k+'</span><strong style="text-align:right">'+v+'</strong></div>';
+  const B=(id,fn,txt,cor)=>'<button id="'+id+'" onclick="'+fn+'(\''+n+'\')" style="font-size:13px;'+cor+';border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:700">'+txt+'</button>';
+  const cinza='color:#344054;background:#fff;border:1px solid var(--border2,#D0D5DD)';
+  m.innerHTML='<div style="background:var(--white,#fff);border-radius:14px;padding:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">✅ Boleto '+n+' pago hoje</div><button onclick="document.getElementById(\'modal-pg-hoje\').style.display=\'none\'" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button></div>'+
+    L('Cliente',escLoc(x.cliente||'não identificado'))+L('Valor do boleto',moeda(Number(x.valor||0)))+L('Valor pago',moeda(Number(x.valorPago||0)))+L('Vencimento',escLoc(x.vencimento))+
+    (x.credito?L('Crédito na conta',escLoc(x.credito.replace(/\./g,'/'))):'')+'<div id="phd-nfs"></div>'+phDetalhe(x)+
+    '<div id="bbd-msg"></div><div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">'+
+    B('bbd-baixar','bbBaixarAtual','⬇ Baixar boleto','color:#1D4ED8;background:#EFF6FF;border:1px solid #93C5FD')+B('bbd-nf','bbBaixarNF','🧾 Baixar nota fiscal',cinza)+B('bbd-ext','bbBaixarExtrato','📄 Baixar extrato',cinza)+
+    '</div><div style="margin-top:10px;padding-top:12px;border-top:1px solid var(--border)"><button class="btn btn-outline" onclick="dashPagosHojeLista()">← Voltar à lista</button></div></div>';
+  const el=document.getElementById('phd-nfs');
+  try{const d=await bbDocs(x.nosso);if(d.nfs.length)el.innerHTML=L(d.nfs.length>1?'Notas fiscais':'Nota fiscal',d.nfs.map(e=>escLoc(String(e.nfe_numero))).join(', '));}catch(e){}
 }
 async function dashReceberAtualizar(silencioso){
   if(dashRecBusy||!dashRecVisivel())return;
@@ -16259,7 +16279,7 @@ async function baixaConsultarBB(){
     window._bbSec='';bbAbrirLista(d,aviso);
   }catch(e){toast('⚠ '+String(e.message||e).slice(0,100));}
 }
-function bbAcharBoleto(nosso){const d=window._bbD||{};const v=(d.vencidos||[]).find(b=>String(b.nosso)===String(nosso));if(v)return {x:v,venc:true};const a=(d.avencer||[]).find(b=>String(b.nosso)===String(nosso));return a?{x:a,venc:false}:null;}
+function bbAcharBoleto(nosso){const d=window._bbD||{};const pg=(window._phItens||[]).find(b=>String(b.nosso)===String(nosso));if(pg)return {x:pg,venc:false};const v=(d.vencidos||[]).find(b=>String(b.nosso)===String(nosso));if(v)return {x:v,venc:true};const a=(d.avencer||[]).find(b=>String(b.nosso)===String(nosso));return a?{x:a,venc:false}:null;}
 async function bbDetalhe(nosso){
   const f=bbAcharBoleto(nosso);if(!f)return;
   const {x,venc}=f;
