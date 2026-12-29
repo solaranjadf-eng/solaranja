@@ -4839,7 +4839,7 @@ function caixaLista(f){
   const juntar=(l,un,sai)=>{
     const g={};l.forEach(i=>{const k=i.nome+'|'+(i.venc||'');(g[k]=g[k]||[]).push(i);});
     return Object.values(g).sort((a,b)=>cxSoma(b)-cxSoma(a)).map(x=>linha(escLoc(x[0].nome||'(sem nome)')+' <span style="color:var(--text3)">· '
-      +(x[0].venc?'vence '+semFmt(x[0].venc)+' · ':'')+(x.length>1?x.length+' '+un[1]:sai?semFmt(x[0].data)+(x[0].est?' (estimado)':''):'1 '+un[0])+'</span>',cxSoma(x),sai)).join('');
+      +(x[0].venc?'vence '+semFmt(x[0].venc)+' · ':'')+(x.length>1?x.length+' '+un[1]:sai?(x[0].tipo==='Laranja'?'paga':semFmt(x[0].data))+(x[0].est?' (estimado)':''):'1 '+un[0])+'</span>',cxSoma(x),sai)).join('');
   };
   const peds=l=>grupos(l,x=>juntar(x,['pedido','pedidos'],false)),gastos=l=>grupos(l,x=>juntar(x,['vez','vezes'],true));
   const aberto=c.entra.filter(i=>!i.recebido);
