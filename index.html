@@ -739,7 +739,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-b</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-c</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -3876,6 +3876,7 @@ const CLIENTES_PADRAO=[
 ];
 
 // ── SINCRONIZAR ────────────────────────────────────────────────────────────
+let _pedidosDoBanco=false; // já chegou a primeira resposta do banco (antes disso, lista vazia não quer dizer sem pedido)
 async function sincronizar(){
   setSyncStatus('loading','Sincronizando...');
   // NÃO limpar dados aqui — usar o que está em memória
@@ -3890,7 +3891,9 @@ async function sincronizar(){
     // histórico guardado no aparelho por versão antiga do sistema (sem o campo perda): busca de novo já
     const cacheAntigo=Object.values(historico).flat().some(p=>p.perda===undefined);
     const primeiraVez=ultimaHistSync===0||cacheAntigo||Object.keys(historico).length===0;
-    const buscarHist=primeiraVez||agora2-ultimaHistSync>600000;
+    // O entregador só usa a Rota: busca só clientes, pedidos de ontem/hoje/amanhã e a ordem, e a tela abre logo
+    const soRota=perfilAtual==='entregador';
+    const buscarHist=!soRota&&(primeiraVez||agora2-ultimaHistSync>600000);
     const d90=new Date(hoje);d90.setDate(d90.getDate()-120);
     const noventaDiasAtras=d90.toLocaleDateString('pt-BR',{year:'numeric',month:'2-digit',day:'2-digit'}).split('/').reverse().join('-');
     const selectP='id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,entrega_por,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca';
@@ -3902,9 +3905,10 @@ async function sincronizar(){
     const pega=sbAdiantar([
       ['clientes','?order=nome'],
       ['pedidos',qPedidos(hojeKey)],['pedidos',qPedidos(ontemKey)],['pedidos',qPedidos(amanhaKey)],
-      ...(buscarHist?qHist.map(q=>['pedidos',q]):[]),
-      ['estoque',''],['est_minimos',''],['movimentos','?order=id.desc&limit=100'],
       ['bling_tokens','?id=eq.2&refresh_token=eq.rota_ordem'],
+      ...(buscarHist?qHist.map(q=>['pedidos',q]):[]),
+      ...(soRota?[]:[
+      ['estoque',''],['est_minimos',''],['movimentos','?order=id.desc&limit=100'],
       ['custos_op','?order=data.desc&limit=1000'],
       ['acompanhamento_semanal','?order=created_at'],['acompanhamento_marcados','?order=semana,id',true],
       ['cobrancas','?order=created_at'],['cobrancas_datas','?order=data&limit=2000'],
@@ -3915,6 +3919,7 @@ async function sincronizar(){
       ['fornecedores_laranja','?order=nome'],['compras_laranja','?order=data.desc&limit=500'],
       ['compras_cartao','?order=created_at'],['pagamentos_semanais','?order=created_at'],
       ['boletos','?order=created_at'],['notas','?order=created_at&limit=200'],
+      ]),
     ]);
     const dbC=await pega('clientes','?order=nome');
     if(dbC&&dbC.length>0){
@@ -3981,6 +3986,7 @@ async function sincronizar(){
     lsave('slj_ped_bk',pedidos);
     lsave('slj_ped_ontem_bk',pedidosOntem);
     lsave('slj_ped_amanha_bk',pedidosAmanha);
+    _pedidosDoBanco=true;
     if(buscarHist){
       const [dbH1,dbH2,dbH3,dbH4,dbH5]=await Promise.all(qHist.map(q=>pega('pedidos',q)));
       const dbH=[...(dbH1||[]),...(dbH2||[]),...(dbH3||[]),...(dbH4||[]),...(dbH5||[])];
@@ -3995,12 +4001,14 @@ async function sincronizar(){
       // Limpeza de fotos antigas — roda só 1x por dia, junto com a sync de histórico (economiza egress)
       limparFotosAntigas();
     }
+    if(!soRota){
     const dbE=await pega('estoque','');
     if(dbE&&dbE.length){dbE.forEach(e=>estoque[e.tam]=e.qty||0);estoqueCarregado=true;}
     const dbM=await pega('est_minimos','');
     if(dbM&&dbM.length)dbM.forEach(e=>estMinimos[e.tam]=e.qty||0);
     const dbMov=await pega('movimentos','?order=id.desc&limit=100');
     movimentos=(dbMov||[]).map(m=>({tipo:m.tipo,tam:m.tam,qtd:m.qtd,obs:m.obs,data:m.data,hora:m.hora}));
+    }
     // Restaurar rotaOrdem — buscar do bling_tokens id=2 (não fatal se falhar)
     const listaRotaIds=pedidos.filter(p=>p.data===hojeKey).map(p=>p.id);
     try{
@@ -4024,6 +4032,12 @@ async function sincronizar(){
     else{
       listaRotaIds.forEach(id=>{if(!rotaOrdem.some(x=>String(x)===String(id)))rotaOrdem.push(id);});
       // NÃO remover ids de outras datas — apenas garantir que os de hoje estão presentes
+    }
+    if(soRota){
+      setSyncStatus('ok','✓ Conectado — dados sincronizados');
+      syncErros=0;
+      renderRota();
+      return;
     }
     // Migrar dados locais para o banco se existirem e banco estiver vazio
     try{
@@ -4228,8 +4242,6 @@ async function sincronizar(){
     blingConfigSincronizar();
     renderClienteList();atualizarBadges();verificarAlertasEstoque();verificarAniversarios();
     TAMS.forEach(t=>{const el=document.getElementById('min-'+t);if(el&&estMinimos[t]>0)el.value=estMinimos[t];});
-    // Se entregador, atualizar rota
-    if(perfilAtual==='entregador') renderRota();
   }catch(e){
     syncErros=(syncErros||0)+1;
     console.error('Sync erro #'+syncErros+':', e?.message||e, e);
@@ -8055,8 +8067,12 @@ function renderRota(){
       return;
     }
   }
+  if(!listaRota.length&&!_pedidosDoBanco){
+    el.innerHTML='<div class="empty"><span class="spinner" style="display:inline-block"></span><p>Buscando as entregas...</p></div>';
+    return;
+  }
   if(!listaRota.length){
-    el.innerHTML='<div class="empty"><span class="empty-icon">○</span><p>Nenhum pedido nesta data.<br><small style="color:var(--text3)">Sincronizando...</small></p></div>';
+    el.innerHTML='<div class="empty"><span class="empty-icon">○</span><p>Nenhum pedido nesta data.</p></div>';
     return;
   }
   // Filtrar por viagem se selecionada
@@ -12559,6 +12575,14 @@ function aplicarPerfil(perfil){
   }
 }
 
+// Mostra que está entrando: sem isso a tela parece travada enquanto o servidor confere. Devolve a função que desfaz.
+function loginOcupado(bt,texto){
+  const antes=bt.innerHTML,todos=document.querySelectorAll('#login-screen button');
+  todos.forEach(b=>{b.disabled=true;});
+  bt.setAttribute('aria-busy','true');
+  bt.innerHTML='<span class="spinner"></span> '+texto;
+  return()=>{bt.innerHTML=antes;bt.removeAttribute('aria-busy');todos.forEach(b=>{b.disabled=false;});};
+}
 async function entrarComLogin(){
   const msg=document.getElementById('login-msg'),bt=document.getElementById('login-entrar');
   const u=(document.getElementById('login-usuario').value||'').trim().toLowerCase();
@@ -12566,7 +12590,7 @@ async function entrarComLogin(){
   msg.style.display='none';
   if(!u||!senha){msg.textContent='Preencha usuário e senha.';msg.style.display='block';return;}
   const email=u.includes('@')?u:u.replace(/[^a-z0-9._-]/g,'')+'@'+DOMINIO_USUARIO;
-  bt.disabled=true;bt.style.opacity='.6';
+  const pronto=loginOcupado(bt,'Entrando...');
   try{
     if(email==='entregador@'+DOMINIO_USUARIO)await sbAuth('entregador',{codigo:senha.trim()});
     else await sbAuth('password',{email,password:senha});
@@ -12575,7 +12599,7 @@ async function entrarComLogin(){
   }catch(e){
     msg.textContent=/bloquead/i.test(String(e.message||''))?'🔒 '+e.message:e.status===400?'Usuário ou senha incorretos.':'Não consegui entrar: '+(e.message||e);
     msg.style.display='block';
-  }finally{bt.disabled=false;bt.style.opacity='';}
+  }finally{pronto();}
 }
 // Botão "Entrar como Entregador": pede sempre o código, porque é ele que diz quem é a pessoa.
 // Depois de entrar, o aparelho continua logado até tocar em Sair.
@@ -12585,9 +12609,11 @@ function atualizarBotaoEntregador(){
 }
 async function entrarEntregadorSalvo(){
   const msg=document.getElementById('login-msg');
+  fetch(SB_AUTH_URL.replace(/\/auth\/v1$/,'/functions/v1/entrar-entregador')).catch(()=>{}); // acorda o servidor enquanto o código é digitado
   const cod=(prompt('Digite o seu código de entregador:')||'').trim();
   if(!cod)return;
   msg.style.display='none';
+  const pronto=loginOcupado(document.getElementById('login-entregador'),'Entrando...');
   try{
     await sbAuth('entregador',{codigo:cod});
     if(!entrarPeloPapel())sbSair(false);
@@ -12596,7 +12622,7 @@ async function entrarEntregadorSalvo(){
     else if(e.status===400)msg.textContent='Código errado. Confira e tente de novo.';
     else msg.textContent='Não consegui entrar: '+(e.message||e);
     msg.style.display='block';
-  }
+  }finally{pronto();}
 }
 function entrarPeloPapel(){
   const p=sbPapel();
@@ -12654,10 +12680,12 @@ async function entrarEstoquistaBotao(){
   const senha=prompt('Senha do Recebimento (pergunte ao Xavier):');
   if(!senha)return;
   msg.style.display='none';
+  const pronto=loginOcupado(document.getElementById('login-estoquista'),'Entrando...');
   try{
     await sbAuth('password',{email:'estoque@'+DOMINIO_USUARIO,password:senha});
     if(!entrarPeloPapel()){sbSair(false);msg.textContent='Este acesso ainda não está liberado. Fale com o Xavier.';msg.style.display='block';}
   }catch(e){msg.textContent=e.status===400?'Senha errada. Confira e tente de novo.':'Não consegui entrar: '+(e.message||e);msg.style.display='block';}
+  finally{pronto();}
 }
 
 function fazerLogout(){
