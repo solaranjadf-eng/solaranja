@@ -551,6 +551,8 @@ label{color:var(--text3);font-weight:800}
   body:has(#page-dash.active) .top-bar{display:none}
   body:has(#page-dash.active) .main-content{height:100vh}
 }
+#ent-saudacao{font-family:'Baloo 2',sans-serif;font-size:18px;font-weight:700;color:var(--verde);transition:opacity .6s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sidebar-nav #ent-saudacao{color:var(--creme);margin-left:auto;padding:0 8px}
 #dash-saudacao{font-family:'Baloo 2',sans-serif;color:var(--verde)!important;font-size:30px!important;font-weight:800!important;line-height:1.1}
 .sidebar-logo{flex-wrap:wrap}
 @media(min-width:769px){#app-versao{display:block;width:100%;margin:2px 0 0 2px!important}}
@@ -737,7 +739,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-a</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-b</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -12630,7 +12632,6 @@ function entrarEntregador(){
   document.getElementById('login-screen').classList.add('hidden');
   aplicarPerfil('entregador');
   registrarLog('entregador');
-  if(sbNomeUsuario())toast('Olá, '+sbNomeUsuario()+'!');
   iniciarSistemaEntregador();
 }
 
@@ -12771,7 +12772,19 @@ function _restaurarAba(t){
   }
 }
 
+// Cumprimento no cabeçalho, só ao abrir: aparece por alguns segundos e some.
+function saudarEntregador(){
+  const nome=sbNomeUsuario();if(!nome)return;
+  document.getElementById('ent-saudacao')?.remove();
+  const h=new Date().getHours(),el=document.createElement('span');
+  el.id='ent-saudacao';el.setAttribute('role','status');
+  el.textContent=(h>=5&&h<12?'Bom dia':h>=12&&h<18?'Boa tarde':'Boa noite')+', '+nome+'!';
+  if(innerWidth>768)document.querySelector('.top-bar-right').prepend(el);
+  else document.getElementById('sidebar-nav').append(el);
+  setTimeout(()=>{el.style.opacity='0';setTimeout(()=>el.remove(),700);},6000);
+}
 function iniciarSistemaEntregador(){
+  saudarEntregador();
   clientes=load('slj_cli_bk',CLIENTES_PADRAO);
   pedidos=load('slj_ped_bk',[]);
   const cacheOntem=load('slj_ped_ontem_bk',[]);
