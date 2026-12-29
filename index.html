@@ -747,7 +747,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-k</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-l</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1102,6 +1102,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
         <div style="font-size:11px;color:var(--text3);margin-top:2px" id="rec-pg-sub"></div>
       </div>
     </div>
+    <div id="rec-mudou"></div>
     <div style="font-size:10px;color:var(--text3);margin-top:8px" id="rec-atualizado">Ainda não consultado.</div>
   </div>
   <div class="card" id="dash-card-pix" style="margin:0">
@@ -3655,7 +3656,7 @@ function sbHdr(){return {'Content-Type':'application/json','apikey':SB_KEY,'Auth
 let _sbGravacoes=0; // aumenta no começo e no fim de cada gravação no banco (ver sbAdiantar)
 async function sbFetch(url,opts){
   // registro de acesso e consulta de boletos também são POST, mas não mudam o que a sincronização lê
-  const grava=!!(opts&&opts.method&&opts.method!=='GET')&&!/\/(log_acesso|boletos-abertos)$/.test(url);
+  const grava=!!(opts&&opts.method&&opts.method!=='GET')&&!/\/(log_acesso|boletos-abertos|vigiar-boletos)$/.test(url);
   if(!grava)return _sbFetch(url,opts);
   _sbGravacoes++;
   try{return await _sbFetch(url,opts);}finally{_sbGravacoes++;}
@@ -4600,6 +4601,81 @@ async function dashReceberAtualizar(silencioso){
     else if(st&&!silencioso)st.textContent='⚠ '+String(d.erro||'falha na consulta').slice(0,100);
   }catch(e){if(st&&!silencioso)st.textContent='⚠ Sem conexão com o BB.';}
   dashRecBusy=false;
+  // pelo botão Atualizar, confere também o que mudou (sozinho, o servidor confere a cada 30 min)
+  if(!silencioso){try{await cobChamarFn('vigiar-boletos',{});}catch(e){console.warn('[vigia]',e);}vmAtualizar(true);}
+}
+// ── Início: o que mudou nos vencidos e boletos que estão no banco e não estão no sistema ──
+// Quem confere e grava é a função vigiar-boletos, no servidor (boletos_vigia e vencidos_mov).
+const VM_DIAS=30;
+let vmDados=null,vmTs=0,vmBusy=false;
+const vmHoje=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date());
+const vmBr=d=>String(d||'').slice(0,10).split('-').reverse().join('/');
+const vmSoma=l=>l.reduce((t,x)=>t+Number(x.valor||0),0);
+async function vmAtualizar(forcar){
+  if(vmBusy||!dashRecVisivel()||!sbSessao||(!forcar&&Date.now()-vmTs<60000))return;
+  vmBusy=true;
+  try{
+    const desde=new Date(Date.now()-VM_DIAS*86400000).toISOString().slice(0,10);
+    const [vig,mov,ult]=await Promise.all([sbGet('boletos_vigia','?select=*&order=vencimento.asc,nosso'),sbGet('vencidos_mov','?dia=gte.'+desde+'&select=*&order=quando.desc,id.desc&limit=1000'),sbGet('app_kv','?chave=eq.boletos_vigia_ultimo&select=valor')]);
+    vmDados={vig:vig||[],mov:mov||[],em:ult&&ult[0]&&ult[0].valor&&ult[0].valor.em||''};vmTs=Date.now();vmRender();
+  }catch(e){console.warn('[vigia]',e);}
+  vmBusy=false;
+}
+// Boleto recém-gerado aparece no banco antes de ser gravado aqui: só conta depois de 25 min
+const vmFora=()=>vmDados.vig.filter(x=>x.fora&&x.fora_desde&&Date.now()-new Date(x.fora_desde).getTime()>=25*60000);
+// No Início só aparece uma linha pequena, e só quando há boleto fora do sistema. As mudanças ficam no clique do card Vencidos.
+function vmRender(){
+  const c=document.getElementById('rec-mudou');if(!c)return;
+  const f=vmDados&&vmDados.em?vmFora().filter(x=>!x.ignorado_em):[];
+  c.innerHTML=f.length?'<div onclick="vmAbrir()" style="font-size:11px;font-weight:700;color:#92400E;margin-top:8px;cursor:pointer">⚠ '+f.length+(f.length===1?' boleto':' boletos')+' no banco e não no sistema · '+moeda(vmSoma(f))+' ›</div>':'';
+}
+// Botões no alto da janela dos vencidos: a lista de sempre e o que mudou
+function vmAbas(mudou){
+  if(!dashRecVisivel()||!vmDados||!vmDados.em)return '';
+  const n=vmDados.mov.filter(x=>x.dia===vmHoje()).length,f=vmFora().some(x=>!x.ignorado_em);
+  const b=(at,fn,t)=>'<button type="button" onclick="'+fn+'" class="btn '+(at?'btn-primary':'btn-outline')+'" style="height:30px;font-size:12px;padding:0 12px">'+t+'</button>';
+  return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px">'+b(!mudou,"dashReceberLista('v')",'Em aberto')+b(mudou,'vmAbrir()',(f?'⚠ ':'')+'O que mudou'+(n?' · '+n+' hoje':''))+'</div>';
+}
+const VM_MOTIVO={pago:['✅ Pago','#1D4ED8'],cancelado:['✖ Cancelado no sistema','#475467'],encerrado:['🏦 Encerrado pelo banco, sem pagamento','#B42318'],adiado:['📅 Vencimento mudou','#475467'],antigo:['🗄 Saiu por ser antigo','#475467']};
+function vmLinha(x){
+  const sinal=x.tipo==='entrou'?'+ ':x.tipo==='saiu'?'− ':'';
+  const cor=x.tipo==='entrou'?'#B42318':x.tipo==='saiu'?'#067647':'var(--text)';
+  const mt=VM_MOTIVO[x.motivo]||[x.motivo,'#475467'];
+  const tag=x.tipo==='entrou'?['🔴 Entrou: venceu e não foi pago','#B42318']:x.tipo==='expirou'?['🏦 O banco encerrou sem pagamento. Continua nos vencidos: gere um boleto novo','#B42318']:mt;
+  // "Pago em" só ajuda quando o banco informou outro dia
+  const det=x.detalhe&&x.detalhe!=='Pago em '+vmBr(x.dia)?escLoc(x.detalhe):'';
+  const juros=x.motivo==='pago'&&Number(x.valor_pago)>Number(x.valor)+0.009?'Recebido '+moeda(Number(x.valor_pago))+', com juros e multa':'';
+  return '<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);padding:9px 4px;font-size:12px"><div style="min-width:0"><strong>'+escLoc(x.cliente)+'</strong><div style="color:'+tag[1]+';font-weight:700">'+tag[0]+'</div><div style="color:var(--text3)">Boleto '+escLoc(x.nosso)+' · venc. '+vmBr(x.vencimento)+(det?'<br>'+det:'')+(juros?'<br>'+juros:'')+(x.fora?'<br><span style="color:#92400E;font-weight:700">Não estava no sistema</span>':'')+'</div></div><strong style="white-space:nowrap;color:'+cor+'">'+sinal+moeda(Number(x.valor))+'</strong></div>';
+}
+function vmAbrir(){
+  if(!vmDados)return;
+  let m=document.getElementById('modal-bb');
+  if(!m){m=document.createElement('div');m.id='modal-bb';document.body.appendChild(m);}
+  m.style.cssText='display:flex;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:12px';
+  const fora=vmFora();
+  const cx=x=>'<div style="border-top:1px solid #FCD34D;padding:9px 0;font-size:12px'+(x.ignorado_em?';opacity:.6':'')+'"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+escLoc(x.cliente)+'</strong><strong style="white-space:nowrap">'+moeda(Number(x.valor))+'</strong></div><div>Boleto '+escLoc(x.nosso)+' · vencimento '+vmBr(x.vencimento)+(x.vencido?' (vencido)':'')+'</div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px"><span>'+(x.fora==='cancelado'?'Cancelado no sistema, mas o cliente ainda consegue pagar.':'Só existe no banco. Se for pago, a baixa não é automática.')+'</span>'+(x.ignorado_em?'<span>Resolvido</span>':'<button type="button" class="btn btn-outline" style="height:28px;font-size:11px;padding:0 10px;flex-shrink:0" onclick="vmResolver(\''+escLoc(x.nosso)+'\',this)">Já resolvi</button>')+'</div></div>';
+  // total no fim de cada dia: parte do total de agora e desfaz as mudanças, do dia mais novo para o mais antigo
+  const dias=[...new Set(vmDados.mov.map(x=>x.dia))].sort().reverse();
+  let tot=vmSoma(vmDados.vig.filter(x=>x.vencido));
+  const hist=dias.map(d=>{
+    const l=vmDados.mov.filter(x=>x.dia===d),e=vmSoma(l.filter(x=>x.tipo==='entrou')),s=vmSoma(l.filter(x=>x.tipo==='saiu'));
+    const fim=tot;tot=Math.round((tot-e+s)*100)/100;
+    return '<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--bg2);border-radius:8px;padding:7px 10px;font-size:12px"><strong>'+(d===vmHoje()?'Hoje':vmBr(d))+'</strong><span>'+(e||s?moeda(tot)+' → <strong>'+moeda(fim)+'</strong>':'')+'</span></div>'+l.map(vmLinha).join('')+'</div>';
+  }).join('');
+  m.innerHTML='<div style="background:var(--white,#fff);border-radius:14px;padding:16px;max-width:640px;width:100%;max-height:90vh;overflow:auto">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">🔴 Boletos vencidos</div><button onclick="document.getElementById(\'modal-bb\').style.display=\'none\'" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button></div>'+vmAbas(true)+
+    (fora.length?'<div style="background:#FEF3C7;border:1px solid #FCD34D;border-radius:10px;padding:10px 12px;margin-top:10px;color:#92400E"><div style="font-size:13px;font-weight:700;margin-bottom:6px">⚠ No banco e não no sistema</div>'+fora.map(cx).join('')+'</div>':'<div style="font-size:12px;color:#067647;margin-top:8px">✓ Todos os boletos em aberto no banco estão no sistema.</div>')+
+    (hist||'<div class="empty"><p>Nenhuma mudança nos últimos '+VM_DIAS+' dias.</p></div>')+
+    '<div style="font-size:10px;color:var(--text3);margin-top:12px">Últimos '+VM_DIAS+' dias. Conferido no Banco do Brasil a cada 30 minutos, das 6h às 23h40'+(vmDados.em?' · última conferência: '+new Date(vmDados.em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'')+'.</div></div>';
+}
+async function vmResolver(nosso,btn){
+  if(btn)btn.disabled=true;
+  try{
+    const em=new Date().toISOString();
+    await sb('PATCH','boletos_vigia',{ignorado_em:em},'?nosso=eq.'+encodeURIComponent(nosso));
+    const x=vmDados.vig.find(v=>v.nosso===nosso);if(x)x.ignorado_em=em;
+    vmRender();vmAbrir();
+  }catch(e){if(btn)btn.disabled=false;toast('Não foi possível salvar: '+String(e.message||e).slice(0,80));}
 }
 function dashReceberLista(sec){
   window._bbSec=sec||'';
@@ -4852,6 +4928,7 @@ function dashReceberInit(){
   dashReceberRender();
   if(!dashRecVisivel())return;
   dashPixRender();dashPixAtualizar(false);
+  vmRender();vmAtualizar(false);
   let ts=0;try{ts=(JSON.parse(localStorage.getItem('slj_bb_resumo')||'null')||{}).ts||0;}catch(e){}
   if(Date.now()-ts>60*60*1000)dashReceberAtualizar(true);
 }
@@ -18158,7 +18235,7 @@ function bbAbrirLista(d,aviso,mantem){
     const doDia=porDia[dt]||[];
     return botoes+'<div style="margin-top:12px;background:#ECFDF3;border:1px solid #86EFAC;border-radius:10px;padding:12px 14px;color:#067647"><div style="font-size:12px">Previsto para '+br(dt)+(fc?' · '+escLoc(fc):'')+'</div><div style="font-size:24px;font-weight:800">'+moeda(soma(doDia))+'</div><div style="font-size:12px">'+(doDia.length?doDia.length+' boleto'+(doDia.length===1?'':'s')+' com vencimento neste dia':'Nenhum boleto a vencer nesta data')+'</div></div>'+doDia.map(x=>linha(x,false)).join('');
   };
-  m.innerHTML='<div style="background:var(--white,#fff);border-radius:14px;padding:16px;max-width:640px;width:100%;max-height:90vh;overflow:auto"><div style="font-size:15px;font-weight:700">'+(secF==='v'?'🔴 Boletos vencidos':secF==='a'?'🟢 Boletos a vencer':'🔄 Boletos em aberto no BB')+'</div>'+(aviso?'<div style="font-size:12px;color:#067647;margin-top:4px">'+escLoc(aviso)+'</div>':'')+'<div style="font-size:12px;color:var(--text3);margin-top:2px">'+(fc?'Total em aberto deste cliente':'Total em aberto')+': <strong>'+moeda(secF==='v'?soma(venc):secF==='a'?soma(av):soma(venc)+soma(av))+'</strong></div>'+seletor+(secF!=='a'?sec('🔴 Vencidos','#b42318',venc,true):'')+(secF!=='v'?seletorData+'<div id="bb-avencer">'+window._bbAvHtml()+'</div>':'')+'<div style="text-align:right;margin-top:12px"><button class="btn btn-outline" onclick="document.getElementById(\'modal-bb\').style.display=\'none\'">Fechar</button></div></div>';
+  m.innerHTML='<div style="background:var(--white,#fff);border-radius:14px;padding:16px;max-width:640px;width:100%;max-height:90vh;overflow:auto"><div style="font-size:15px;font-weight:700">'+(secF==='v'?'🔴 Boletos vencidos':secF==='a'?'🟢 Boletos a vencer':'🔄 Boletos em aberto no BB')+'</div>'+(secF==='v'?vmAbas(false):'')+(aviso?'<div style="font-size:12px;color:#067647;margin-top:4px">'+escLoc(aviso)+'</div>':'')+'<div style="font-size:12px;color:var(--text3);margin-top:2px">'+(fc?'Total em aberto deste cliente':'Total em aberto')+': <strong>'+moeda(secF==='v'?soma(venc):secF==='a'?soma(av):soma(venc)+soma(av))+'</strong></div>'+seletor+(secF!=='a'?sec('🔴 Vencidos','#b42318',venc,true):'')+(secF!=='v'?seletorData+'<div id="bb-avencer">'+window._bbAvHtml()+'</div>':'')+'<div style="text-align:right;margin-top:12px"><button class="btn btn-outline" onclick="document.getElementById(\'modal-bb\').style.display=\'none\'">Fechar</button></div></div>';
 }
 function concParseExtrato(txt){
   const out=[];
