@@ -737,7 +737,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-ze</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1113,8 +1113,8 @@ html.ja-logado .loading-overlay{background:var(--creme)}
         <div style="font-size:20px;font-weight:700;color:var(--green);margin-top:2px" id="pix-ab-total">—</div>
         <div style="font-size:11px;color:var(--text3);margin-top:2px" id="pix-ab-sub"></div>
       </div>
-      <div class="rec-box" onclick="dashPixLista('p')" title="Ver o que já foi pago" style="background:#EFF6FF;border:1px solid #BFDBFE;cursor:pointer">
-        <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em">✅ Já pago</div>
+      <div class="rec-box" onclick="dashPixLista('p')" title="Ver o que foi pago hoje" style="background:#EFF6FF;border:1px solid #BFDBFE;cursor:pointer">
+        <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em">✅ Pago hoje</div>
         <div style="font-size:20px;font-weight:700;color:#1D4ED8;margin-top:2px" id="pix-pg-total">—</div>
         <div style="font-size:11px;color:var(--text3);margin-top:2px" id="pix-pg-sub"></div>
       </div>
@@ -4591,9 +4591,11 @@ function dashPixMontar(envios,peds,agora){
   });
   const limite=agora-PIX_DIAS*86400000;
   return peds.filter(p=>porPed.has(String(p.id))&&!comBoleto.has(String(p.id))&&Number(p.total)>0&&!p.troca&&!tipoGratis(p))
-    .map(p=>{const e=porPed.get(String(p.id));return {id:String(p.id),cliId:String(p.cliente_id),cliente:p.cliente_nome||'',data:p.data,total:Number(p.total),pago:!!p.pago,auto:!!p.pago_auto,quando:e.quando,conferir:p.pago?'':e.conferir};})
-    .filter(i=>!i.pago||new Date(i.quando).getTime()>=limite);
+    .map(p=>{const e=porPed.get(String(p.id));return {id:String(p.id),cliId:String(p.cliente_id),cliente:p.cliente_nome||'',data:p.data,total:Number(p.total),pago:!!p.pago,pagoEm:p.pago?(p.pago_em||''):'',auto:!!p.pago_auto,quando:e.quando,conferir:p.pago?'':e.conferir};})
+    .filter(i=>!i.pago||pixPagoHoje(i)||new Date(i.quando).getTime()>=limite);
 }
+const pixDia=d=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(d));
+function pixPagoHoje(i){return !!i.pagoEm&&pixDia(i.pagoEm)===pixDia(Date.now());}
 async function dashPixAtualizar(forcar){
   if(dashPixBusy||!dashRecVisivel()||!sbSessao)return;
   if(!forcar&&dashPixGrav===_sbGravacoes&&Date.now()-dashPixTs<60000)return;
@@ -4605,7 +4607,7 @@ async function dashPixAtualizar(forcar){
     if(!env)throw new Error('sem resposta do banco');
     const ids=[...new Set(env.filter(e=>e.status==='whatsapp').flatMap(e=>(e.pedidos_ids||[]).map(String)))].filter(i=>/^\d+$/.test(i));
     const partes=[];for(let i=0;i<ids.length;i+=200)partes.push(ids.slice(i,i+200));
-    const peds=(await Promise.all(partes.map(l=>sbGet('pedidos','?id=in.('+l.join(',')+')&select=id,cliente_id,cliente_nome,data,total,pago,pago_auto,troca,brinde,parceria,propaganda,perda')))).flatMap(l=>l||[]);
+    const peds=(await Promise.all(partes.map(l=>sbGet('pedidos','?id=in.('+l.join(',')+')&select=id,cliente_id,cliente_nome,data,total,pago,pago_em,pago_auto,troca,brinde,parceria,propaganda,perda')))).flatMap(l=>l||[]);
     dashPixDados=dashPixMontar(env,peds,Date.now());dashPixTs=Date.now();dashPixGrav=grav;
     dashPixRender();
   }catch(e){console.warn('[pix]',e);if(st)st.textContent='⚠ Não consegui atualizar. Tente de novo.';}
@@ -4619,27 +4621,28 @@ function dashPixRender(){
     set('pix-'+id+'-sub',l.length?new Set(l.map(i=>i.cliId)).size+' cliente(s) · '+l.length+' pedido(s)':vazio);
   };
   bloco('tot',dashPixDados,'Nenhuma cobrança enviada');
-  bloco('pg',dashPixDados.filter(i=>i.pago),'Nada pago ainda');
+  bloco('pg',dashPixDados.filter(pixPagoHoje),'Nenhum pagamento hoje');
   bloco('ab',dashPixDados.filter(i=>!i.pago),'Nada em aberto 🎉');
-  set('pix-atualizado','Últimos '+PIX_DIAS+' dias, mais o que ficou em aberto de antes · sem os pedidos com boleto · '+new Date(dashPixTs).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
+  const antes=dashPixDados.filter(i=>i.pago&&!pixPagoHoje(i)).reduce((t,i)=>t+i.total,0);
+  set('pix-atualizado',(antes?'Pago antes de hoje: '+moeda(antes)+' · ':'')+'Últimos '+PIX_DIAS+' dias, mais o que ficou em aberto de antes · sem os pedidos com boleto · '+new Date(dashPixTs).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
 }
-// f: '' = tudo, 'p' = pagos, 'a' = em aberto
+// f: '' = tudo, 'p' = pagos hoje, 'a' = em aberto
 function dashPixLista(f){
   if(!dashPixDados){toast('Ainda carregando. Tente de novo em instantes.');return;}
   let m=document.getElementById('modal-pix');
   if(!m){m=document.createElement('div');m.id='modal-pix';document.body.appendChild(m);}
   m.style.cssText='display:flex;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:12px';
-  const it=dashPixDados.filter(i=>f===''||i.pago===(f==='p'));
+  const it=dashPixDados.filter(i=>f===''||(f==='p'?pixPagoHoje(i):!i.pago));
   const cli=new Map();it.forEach(i=>{if(!cli.has(i.cliId))cli.set(i.cliId,[]);cli.get(i.cliId).push(i);});
   const soma=l=>l.reduce((t,i)=>t+i.total,0);
   // em aberto primeiro, do maior valor para o menor
   const grupos=[...cli.values()].sort((a,b)=>soma(b.filter(i=>!i.pago))-soma(a.filter(i=>!i.pago))||soma(b)-soma(a));
   const aba=(k,t)=>'<button onclick="dashPixLista(\''+k+'\')" class="btn '+(k===f?'btn-primary':'btn-outline')+'" style="height:30px;font-size:12px;padding:0 12px">'+t+'</button>';
   const linha=i=>'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;color:var(--text3)"><span>Pedido de '+cobFmtData(i.data)+' · cobrado em '+cobDiaMes(i.quando)+(i.conferir?'<br><span style="color:#92400E;font-weight:700">📎 Conferir comprovante: '+escLoc(i.conferir)+'</span>':'')+'</span>'+
-    '<span style="white-space:nowrap;font-weight:700;color:'+(i.pago?'#1D4ED8':'var(--green)')+'">'+moeda(i.total)+' · '+(i.pago?(i.auto?'pago (comprovante)':'pago'):'em aberto')+'</span></div>';
+    '<span style="white-space:nowrap;font-weight:700;color:'+(i.pago?'#1D4ED8':'var(--green)')+'">'+moeda(i.total)+' · '+(i.pago?'pago'+(i.pagoEm?' em '+cobDiaMes(i.pagoEm):'')+(i.auto?' (comprovante)':''):'em aberto')+'</span></div>';
   m.innerHTML='<div style="background:var(--white,#fff);border-radius:14px;padding:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto">'+
     '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">💬 Cobranças no PIX (WhatsApp)</div><button onclick="document.getElementById(\'modal-pix\').style.display=\'none\'" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button></div>'+
-    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">'+aba('','Tudo')+aba('a','Em aberto')+aba('p','Já pago')+'</div>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">'+aba('','Tudo')+aba('a','Em aberto')+aba('p','Pago hoje')+'</div>'+
     '<div style="font-size:13px;font-weight:700;margin-bottom:6px">'+cli.size+' cliente(s) · '+it.length+' pedido(s) · '+moeda(soma(it))+'</div>'+
     (grupos.length?grupos.map(l=>'<div style="border-bottom:1px solid var(--border);padding:9px 4px;font-size:12px"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+escLoc(l[0].cliente)+'</strong><strong style="white-space:nowrap">'+moeda(soma(l))+'</strong></div>'+l.sort((a,b)=>String(a.data).localeCompare(String(b.data))).map(linha).join('')+'</div>').join(''):'<div class="empty"><p>Nada aqui.</p></div>')+
     '<div style="font-size:10px;color:var(--text3);margin-top:10px">Cobranças enviadas pelo WhatsApp e ainda sem boleto. "Pago" é o que está marcado como pago no sistema, à mão ou pelo comprovante do cliente.</div></div>';
