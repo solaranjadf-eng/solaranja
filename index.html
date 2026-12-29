@@ -202,6 +202,14 @@ label{font-size:11px;font-weight:600;color:var(--text3);display:block;margin-bot
 .meta-dias{display:none;flex-direction:column;flex:1;margin-top:12px}
 .dash-2col:has(#dash-card-pix) .meta-dias{display:flex}
 .meta-dias-graf{position:relative;flex:1 1 75px;min-height:75px}
+.cx-boxes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cx-lbl{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em}
+.cx-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.cx-tab{width:100%;border-collapse:collapse;font-size:12px}
+.cx-tab th{font-size:10px;font-weight:700;color:var(--text3);text-align:right;padding:6px 4px;background:none}
+.cx-tab td{text-align:right;padding:7px 4px;border-top:1px solid var(--border);white-space:nowrap}
+.cx-tab th:first-child,.cx-tab td:first-child{text-align:left}
+@media(max-width:900px){.cx-boxes{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){#meta-comp-box{grid-column:1/-1}}
 .stat-card.brinde-faixa{background:#fff!important;border:1px solid var(--border)!important;padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px}
 .gratis-gr{display:flex;align-items:baseline;gap:7px;white-space:nowrap;font-size:13px;font-weight:700}
@@ -739,7 +747,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-f</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-g</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1764,6 +1772,46 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button class="fbtn active" id="fin-aba-lista" onclick="setFinAba('lista',this)" style="border-radius:0;border:none;border-bottom:2px solid var(--orange);margin-bottom:-2px;height:38px;padding:0 16px">Pedidos</button>
     <button class="fbtn" id="fin-aba-cliente" onclick="setFinAba('cliente',this)" style="border-radius:0;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;height:38px;padding:0 16px">Por Cliente</button>
     <button class="fbtn" id="fin-aba-novo" onclick="setFinAba('novo',this)" style="border-radius:0;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;height:38px;padding:0 16px">+ Novo Pedido</button>
+    <button class="fbtn" id="fin-aba-caixa" onclick="setFinAba('caixa',this)" style="border-radius:0;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;height:38px;padding:0 16px">📅 Previsão de caixa</button>
+  </div>
+
+  <!-- ABA PREVISÃO DE CAIXA: o que entra e o que sai nos próximos 30 dias — só admin -->
+  <div id="fin-view-caixa" style="display:none">
+  <div class="card" style="margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+      <div style="font-size:13px;font-weight:700;color:var(--text)">📅 Previsão de caixa <span style="font-weight:500;color:var(--text3)" id="cx-periodo"></span></div>
+      <button class="btn btn-outline" style="height:28px;font-size:11px;padding:0 10px" onclick="caixaLista('d')">Ver dia a dia</button>
+    </div>
+    <div class="cx-boxes">
+      <div class="rec-box" onclick="caixaLista('e')" title="Ver o que entra" style="background:var(--green-bg);border:1px solid var(--green-b);cursor:pointer">
+        <div class="cx-lbl">🟢 Entra</div>
+        <div style="font-size:20px;font-weight:700;color:var(--green);margin-top:2px" id="cx-e">—</div>
+        <div class="cx-sub" id="cx-e-sub"></div>
+      </div>
+      <div class="rec-box" onclick="caixaLista('s')" title="Ver o que sai" style="background:var(--red-bg);border:1px solid var(--red-b);cursor:pointer">
+        <div class="cx-lbl">🔴 Sai</div>
+        <div style="font-size:20px;font-weight:700;color:var(--red);margin-top:2px" id="cx-s">—</div>
+        <div class="cx-sub" id="cx-s-sub"></div>
+      </div>
+      <div class="rec-box" onclick="caixaLista('d')" title="Ver dia a dia" style="background:#EFF6FF;border:1px solid #BFDBFE;cursor:pointer">
+        <div class="cx-lbl" id="cx-r-lbl">⚖️ Diferença</div>
+        <div style="font-size:20px;font-weight:700;margin-top:2px" id="cx-r">—</div>
+        <div class="cx-sub" id="cx-r-sub"></div>
+      </div>
+      <div class="rec-box" onclick="caixaLista('t')" title="Ver o que falta receber sem data" style="background:var(--orange-bg,#FFF7ED);border:1px solid #FED7AA;cursor:pointer">
+        <div class="cx-lbl">🕐 A receber sem data certa</div>
+        <div style="font-size:20px;font-weight:700;color:#C2410C;margin-top:2px" id="cx-t">—</div>
+        <div class="cx-sub" id="cx-t-sub"></div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 8px;font-size:12px;color:var(--text2)">
+      <label for="cx-saldo">Quanto tem na conta hoje? (se quiser)</label>
+      <input type="text" id="cx-saldo" inputmode="text" placeholder="R$ 0,00" onchange="caixaSaldoSalvar()" style="width:120px;height:30px;font-size:12px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 8px">
+      <span id="cx-saldo-txt" style="font-weight:600"></span>
+    </div>
+    <div id="cx-semanas"></div>
+    <div style="font-size:10px;color:var(--text3);margin-top:8px" id="cx-obs"></div>
+  </div>
   </div>
 
   <!-- ABA PEDIDOS -->
@@ -4280,6 +4328,8 @@ function setTab(t){
   if(t==='resumo')   {renderResumo();atualizarMeta();}
   if(t==='producao') {renderProducao();try{renderBlingConfigTabela();}catch(e){}}
   if(t==='financeiro'){
+    document.getElementById('fin-aba-caixa').style.display=dashRecVisivel()?'':'none';
+    if(finAbaAtual==='caixa')setFinAba('caixa',document.getElementById('fin-aba-caixa'));
     const el=document.getElementById('fin-data');
     if(!el.value)el.value=hojeKey;
     renderFinanceiro();
@@ -4488,6 +4538,7 @@ function dashReceberRender(){
     set('rec-pg-sub',it.length?it.length+' boleto(s) liquidado(s)'+(ph.credito?' · crédito '+ph.credito.slice(0,5).replace('.','/'):''):'Nenhum boleto pago hoje');
   }else{set('rec-pg-total',ph?'R$ 0,00':'—');set('rec-pg-sub',ph?'Nenhum boleto pago hoje':'Clique em Atualizar');}
   set('rec-atualizado','Atualizado às '+new Date(d.ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' (consulta ao BB)');
+  try{caixaRender();}catch(e){}
 }
 function dashHojeBB(){const p=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date());return p.replace(/\//g,'.');}
 // Boletos liquidados hoje no BB. A lista do BB filtra pelo vencimento, então busca um período amplo
@@ -4626,6 +4677,7 @@ function dashPixRender(){
   bloco('tot',dashPixDados,'Nenhuma cobrança enviada');
   bloco('pg',dashPixDados.filter(pixPagoHoje),'Nenhum pagamento hoje');
   bloco('ab',dashPixDados.filter(i=>!i.pago),'Nada em aberto 🎉');
+  try{caixaRender();}catch(e){}
   const antes=dashPixDados.filter(i=>i.pago&&!pixPagoHoje(i)).reduce((t,i)=>t+i.total,0);
   set('pix-atualizado',(antes?'Pago antes de hoje: '+moeda(antes)+' · ':'')+'Últimos '+PIX_DIAS+' dias, mais o que ficou em aberto de antes · sem os pedidos com boleto · '+new Date(dashPixTs).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
 }
@@ -4649,6 +4701,216 @@ function dashPixLista(f){
     '<div style="font-size:13px;font-weight:700;margin-bottom:6px">'+cli.size+' cliente(s) · '+it.length+' pedido(s) · '+moeda(soma(it))+'</div>'+
     (grupos.length?grupos.map(l=>'<div style="border-bottom:1px solid var(--border);padding:9px 4px;font-size:12px"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+escLoc(l[0].cliente)+'</strong><strong style="white-space:nowrap">'+moeda(soma(l))+'</strong></div>'+l.sort((a,b)=>String(a.data).localeCompare(String(b.data))).map(linha).join('')+'</div>').join(''):'<div class="empty"><p>Nada aqui.</p></div>')+
     '<div style="font-size:10px;color:var(--text3);margin-top:10px">Cobranças enviadas pelo WhatsApp e ainda sem boleto. "Pago" é o que está marcado como pago no sistema, à mão ou pelo comprovante do cliente.</div></div>';
+}
+// ── Financeiro → Previsão de caixa dos próximos 30 dias (só admin) ──
+// Entra: boletos do BB a vencer, pelo vencimento. Sai: o que já se sabe que vai ser pago. Não conta venda nova nem compra
+// nova de laranja, fruta e gasolina. Boleto vencido, PIX em aberto e entrega ainda não cobrada ficam à parte, sem data.
+const CX_DIAS=30,CX_ENTREGAS_DIAS=45;            // entrega sem cobrança mais antiga que isso não entra como provável
+const CX_DIA_FIXO=10,CX_DIA_SALARIO=5,CX_DIA_IMPOSTO=20; // o sistema não guarda o dia do custo fixo e do salário: datas estimadas
+let cxBanco=null,cxTs=0,cxGrav=-1,cxBusy=false,cxAba='d';
+function cxMais(iso,n){const [a,m,d]=iso.split('-').map(Number);return semIso(new Date(a,m-1,d+n));}
+function cxNoMes(mes,dia){const [a,m]=mes.split('-').map(Number);return mes+'-'+String(Math.min(dia||31,new Date(a,m,0).getDate())).padStart(2,'0');}
+function cxNorm(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();}
+// Conta pura: recebe os dados e o dia de hoje, devolve as listas. x.est = dia ou valor estimado
+function caixaMontar(o){
+  const hj=o.hoje,fim=cxMais(hj,CX_DIAS),entra=[],sai=[],semData=[],dup=[],fora=[];
+  const meses=[...new Set([hj,cxMais(hj,15),fim].map(d=>d.slice(0,7)))].sort();
+  const dentro=d=>d>=hj&&d<=fim;
+  const por=(l,tipo,nome,valor,data,mais)=>{valor=Number(valor)||0;if(valor>0)l.push({tipo,nome,valor,data,...(mais||{})});};
+  // ENTRA
+  (o.avencer||[]).forEach(b=>{
+    const d=cobBrParaIso(String(b.vencimento||'').slice(0,10));
+    if(dentro(d))por(entra,'Boleto',b.cliente,b.valor,d);
+    else if(d&&d<hj)por(semData,'Boletos vencidos',b.cliente,b.valor,d);
+  });
+  (o.vencidos||[]).forEach(b=>por(semData,'Boletos vencidos',b.cliente,b.valor,cobBrParaIso(String(b.vencimento||'').slice(0,10))));
+  (o.pix||[]).forEach(p=>por(semData,'Cobrado no PIX, em aberto',p.cliente,p.total,p.data));
+  (o.entregas||[]).forEach(p=>por(semData,'Entregue e ainda não cobrado',p.cliente,p.total,p.data));
+  // SAI: contas com vencimento
+  const nomesMes={}; // contas já com data em cada mês, para o custo fixo de mesmo nome não contar de novo
+  const anota=(mes,nome)=>(nomesMes[mes]=nomesMes[mes]||[]).push(nome);
+  (o.boletos||[]).forEach(b=>{
+    if(!b.vencimento)return;
+    anota(b.vencimento.slice(0,7),b.desc);
+    if(!b.pago&&b.vencimento<=fim)por(sai,'Boletos a pagar',b.desc,b.valor,b.vencimento<hj?hj:b.vencimento,b.vencimento<hj?{atraso:b.vencimento}:null);
+  });
+  (o.cartao||[]).forEach(c=>(c.parcelas||[]).forEach((p,i)=>{
+    if(!p.mes)return;
+    anota(p.mes,c.nome);
+    const d=cxNoMes(p.mes,Number(c.diaVenc));
+    if(!p.pago&&d<=fim)por(sai,'Parcelas',c.nome+' ('+(i+1)+' de '+c.parcelas.length+')',p.valor,d<hj?hj:d,d<hj?{atraso:d}:c.diaVenc?null:{est:true});
+  }));
+  const semanais=(o.semanais||[]).filter(x=>x.ativo!==false&&x.inicio);
+  semanais.forEach(x=>{
+    let d=x.inicio,atr=0;
+    for(let i=0;i<7&&new Date(d+'T12:00:00').getDay()!==Number(x.dia);i++)d=cxMais(d,1);
+    for(;d<=fim&&!(x.fim&&d>x.fim);d=cxMais(d,7)){
+      if((x.pagos||{})[d])continue;
+      if(d<hj)atr++;else por(sai,'Pagamentos semanais',x.nome,x.valor,d);
+    }
+    if(atr)fora.push(atr+' semana'+(atr>1?'s':'')+' de '+x.nome+' sem marcar como paga'+(atr>1?'s':'')+' ('+moeda(atr*x.valor)+')');
+  });
+  (o.laranja||[]).forEach(c=>{if(!c.pago)por(sai,'Laranja a pagar','Laranja comprada em '+semFmt(c.data),(Number(c.total)||0)-(Number(c.valorPago)||0),hj,{semDia:true});});
+  // SAI: contas de todo mês
+  meses.forEach(mes=>{
+    const df=cxNoMes(mes,CX_DIA_FIXO),ds=cxNoMes(mes,CX_DIA_SALARIO),di=cxNoMes(mes,CX_DIA_IMPOSTO);
+    const nomes=nomesMes[mes]||[],fixos=(o.fixos||[]).filter(f=>f.inicio<=mes&&(!f.fim||f.fim>=mes));
+    const lancado=cat=>(o.custos||[]).some(c=>c.cat===cat&&c.data&&c.data.startsWith(mes));
+    if(dentro(df)){
+      fixos.forEach(f=>{
+        const cat=fixoCat(f.nome),n=cxNorm(f.nome);
+        if(cat!=='fixo'&&lancado(cat))return;
+        const igual=nomes.find(x=>cat!=='fixo'?fixoCat(x)===cat:cxNorm(x)===n)
+          // o resíduo da laranja vai para a Horta Girassol, paga por semana
+          ||(n==='residuo'&&(semanais.find(x=>/\b(residuo|horta)\b/.test(cxNorm(x.nome))&&!(x.fim&&x.fim<df))||{}).nome);
+        if(igual){dup.push(f.nome+' ('+moeda(f.valor)+'): já está em "'+igual+'"');return;}
+        por(sai,'Custo fixo',f.nome,f.valor,df,{est:true});
+      });
+      // luz: repete a última conta lançada, se for recente
+      const luz=(o.custos||[]).filter(c=>c.cat==='energia'&&c.data&&c.data<=hj).sort((a,b)=>b.data.localeCompare(a.data))[0];
+      if(luz&&luz.data>=cxMais(hj,-60)&&!lancado('energia')&&!fixos.some(f=>fixoCat(f.nome)==='energia')&&!nomes.some(x=>fixoCat(x)==='energia'))
+        por(sai,'Custo fixo','Energia (igual à última conta)',luz.valor,df,{est:true});
+    }
+    if(dentro(ds))(o.mensalistas||[]).filter(m=>m.ativo!==false).forEach(m=>por(sai,'Salários e diárias',m.nome,m.salario,ds,{est:true}));
+    if(dentro(di)){
+      const ant=fixoMesAnterior(mes),lanc=Number((o.impostos||{})[mes])||0;
+      por(sai,'Imposto','Imposto das notas de '+ant.slice(5)+'/'+ant.slice(0,4),lanc||(Number((o.notas||{})[ant])||0)*ALIQ_PCT/100,di,lanc?null:{est:true});
+    }
+    // entregador: semana já paga não entra; semana sem valor repete o último pagamento
+    (o.colaboradores||[]).filter(c=>c.ativo!==false).forEach(c=>{
+      const pg=(o.pagColab||[]).filter(p=>p.colabId===c.id);
+      const ult=pg.filter(p=>p.pago&&p.total>0).sort((a,b)=>b.dataSemana.localeCompare(a.dataSemana))[0];
+      if(!ult||ult.dataSemana<cxMais(hj,-35))return;
+      getSemanasDoMes(mes).filter(dentro).forEach(d=>{
+        const r=pg.find(p=>p.dataSemana===d);
+        if(r&&r.pago)return;
+        por(sai,'Salários e diárias',c.nome+' (semana)',r&&r.total>0?r.total:ult.total,d,{est:!(r&&r.total>0)});
+      });
+    });
+  });
+  // diaristas: média das 4 últimas semanas, paga aos sábados
+  (o.diaristas||[]).filter(d=>d.ativo).forEach(d=>{
+    let n=0;for(let i=1;i<=28;i++)if((o.dias||{})[d.id+'_'+cxMais(hj,-i)]==='ok')n++;
+    for(let i=0;n&&i<=CX_DIAS;i++){const k=cxMais(hj,i);if(new Date(k+'T12:00:00').getDay()===6)por(sai,'Salários e diárias',d.nome+' (diárias da semana)',n*(d.valorDia||0)/4,k,{est:true});}
+  });
+  const ord=(a,b)=>String(a.data).localeCompare(String(b.data))||b.valor-a.valor;
+  return {hoje:hj,fim,entra:entra.sort(ord),sai:sai.sort(ord),semData:semData.sort((a,b)=>b.valor-a.valor),dup,fora};
+}
+const cxSoma=l=>l.reduce((t,i)=>t+i.valor,0);
+function caixaDados(){
+  const ls=(k,v)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||v;}catch(e){return v;}};
+  const bb=(ls('slj_bb_resumo',{}).dados)||null,hj=semHoje(),impostos={};
+  [hj,cxMais(hj,CX_DIAS)].forEach(d=>{const m=d.slice(0,7);impostos[m]=load('slj_valor_imposto_'+m,0);});
+  return {bb,o:{hoje:hj,avencer:bb&&bb.avencer,vencidos:bb&&bb.vencidos,pix:(dashPixDados||[]).filter(i=>!i.pago),
+    entregas:cxBanco&&cxBanco.entregas,notas:cxBanco&&cxBanco.notas,impostos,boletos,cartao:comprasCartao,semanais:pagSemanais,
+    laranja:comprasLaranja,fixos:fixosLer(),custos:custosOp,mensalistas:ls('slj_mensalistas',[]),colaboradores,pagColab:pagamentosColab,
+    diaristas:ls('slj_diaristas',[]),dias:ls('slj_diaristas_dias',{})}};
+}
+// Entregas ainda não cobradas e total de notas por mês (o resto o sistema já tem carregado)
+async function caixaAtualizar(){
+  if(cxBusy||!dashRecVisivel()||!sbSessao)return;
+  if(cxGrav===_sbGravacoes&&Date.now()-cxTs<60000)return;
+  cxBusy=true;const grav=_sbGravacoes,hj=semHoje();
+  try{
+    const [env,peds]=await Promise.all([
+      sbGetAll('cobranca_envios','?created_at=gte.'+cxMais(hj,-100)+'&order=created_at.asc,id&select=pedidos_ids,boleto_nosso_numero,status,nfe_numero,valor,enviado_em,created_at'),
+      sbGetAll('pedidos','?entregue=eq.true&pago=not.is.true&data=gte.'+cxMais(hj,-CX_ENTREGAS_DIAS)+SEM_COBRANCA_BD+'&order=data,id&select=id,cliente_nome,data,total,troca,brinde,parceria,propaganda,perda')]);
+    if(!env||!peds)throw new Error('sem resposta do banco');
+    const cobrado=new Set(),notas={},visto=new Set();
+    env.forEach(e=>{
+      if(e.status==='whatsapp'||(e.boleto_nosso_numero&&e.status!=='cancelado'))(e.pedidos_ids||[]).forEach(i=>cobrado.add(String(i)));
+      const n=String(e.nfe_numero||'').trim();
+      if(!n||/^s\/?n$/i.test(n)||['cancelado','erro'].includes(e.status)||visto.has(n))return;
+      visto.add(n);const m=pixDia(e.enviado_em||e.created_at).split('/');
+      notas[m[2]+'-'+m[1]]=(notas[m[2]+'-'+m[1]]||0)+(Number(e.valor)||0);
+    });
+    cxBanco={notas,entregas:peds.filter(p=>!semCobranca(p)&&!cobrado.has(String(p.id))).map(p=>({cliente:p.cliente_nome,total:p.total,data:p.data}))};
+    cxTs=Date.now();cxGrav=grav;
+  }catch(e){console.warn('[caixa]',e);}
+  cxBusy=false;caixaRender();
+}
+function caixaSaldo(){try{const s=JSON.parse(localStorage.getItem('slj_caixa_saldo')||'null');return s&&s.dia===semHoje()?s.valor:null;}catch(e){return null;}}
+function caixaSaldoSalvar(){
+  const t=document.getElementById('cx-saldo').value.trim(),v=(/^\D*-/.test(t)?-1:1)*lerValorBR(t.replace(/-/g,''));
+  if(/\d/.test(t))localStorage.setItem('slj_caixa_saldo',JSON.stringify({dia:semHoje(),valor:v}));else localStorage.removeItem('slj_caixa_saldo');
+  caixaRender();
+}
+// Acumulado de cada dia com movimento, a partir do saldo informado (ou de zero)
+function caixaDiaADia(c,saldo){
+  const dias={};
+  c.entra.forEach(i=>{(dias[i.data]=dias[i.data]||{e:[],s:[]}).e.push(i);});
+  c.sai.forEach(i=>{(dias[i.data]=dias[i.data]||{e:[],s:[]}).s.push(i);});
+  let ac=saldo||0;
+  return Object.keys(dias).sort().map(d=>{ac+=cxSoma(dias[d].e)-cxSoma(dias[d].s);return {data:d,...dias[d],ac};});
+}
+function caixaVisivel(){return finAbaAtual==='caixa'&&dashRecVisivel()&&document.getElementById('page-financeiro').classList.contains('active');}
+// Usa as mesmas consultas do Início (boletos do BB e PIX). doInicio: o renderDash já chamou o dashReceberInit
+function caixaAbrir(doInicio){
+  if(!caixaVisivel())return;
+  if(!doInicio)dashReceberInit();
+  caixaRender();caixaAtualizar();
+}
+function caixaRender(){
+  if(!caixaVisivel())return;
+  const {bb,o}=caixaDados(),c=caixaMontar(o),saldo=caixaSaldo();
+  const set=(id,t)=>{document.getElementById(id).textContent=t;};
+  const E=cxSoma(c.entra),S=cxSoma(c.sai),T=cxSoma(c.semData),r=E-S+(saldo||0),cor=v=>v<0?'var(--red)':'var(--green)';
+  const pronto=!!(dashPixDados&&cxBanco),dm=semFmt;
+  set('cx-periodo','de '+dm(c.hoje)+' a '+dm(c.fim));
+  set('cx-e',bb?moeda(E):'—');set('cx-e-sub',bb?c.entra.length+' boleto(s) a vencer':'Aguardando a consulta ao BB');
+  set('cx-s',moeda(S));set('cx-s-sub','contas, parcelas, salários e imposto');
+  set('cx-r-lbl',saldo===null?'⚖️ Diferença':'⚖️ Saldo em '+dm(c.fim));
+  set('cx-r',bb?moeda(r):'—');document.getElementById('cx-r').style.color=bb?cor(r):'';
+  set('cx-r-sub',!bb?'':r<0?'falta entrar para cobrir tudo':'sobra depois de pagar tudo');
+  set('cx-t',bb&&pronto?moeda(T):'—');
+  set('cx-t-sub',!bb||!pronto?'Carregando...':'se receber tudo: '+(r+T<0?'falta ':'sobra ')+moeda(Math.abs(r+T)));
+  const inp=document.getElementById('cx-saldo');
+  if(document.activeElement!==inp)inp.value=saldo===null?'':(saldo<0?'-':'')+Math.abs(saldo).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const dd=caixaDiaADia(c,saldo),neg=saldo!==null&&bb&&dd.find(d=>d.ac<0),av=document.getElementById('cx-saldo-txt');
+  av.textContent=saldo===null||!bb?'':neg?'⚠ Pode faltar dinheiro a partir de '+dm(neg.data):'✓ Dá para pagar tudo no período';
+  av.style.color=neg?'var(--red)':'var(--green)';
+  // semana a semana
+  let h='';
+  for(let i=0;bb&&i<=CX_DIAS;i+=7){
+    const a=cxMais(c.hoje,i),b=cxMais(c.hoje,Math.min(i+6,CX_DIAS)),l=x=>cxSoma(x.filter(y=>y.data>=a&&y.data<=b));
+    const e=l(c.entra),s=l(c.sai),ult=dd.filter(d=>d.data<=b).pop(),ac=ult?ult.ac:(saldo||0);
+    h+='<tr><td>'+dm(a)+' a '+dm(b)+'</td><td style="color:var(--green)">'+moeda(e)+'</td><td style="color:var(--red)">'+moeda(s)+'</td><td style="font-weight:700;color:'+cor(ac)+'">'+moeda(ac)+'</td></tr>';
+  }
+  document.getElementById('cx-semanas').innerHTML=h?'<table class="cx-tab"><thead><tr><th>Semana</th><th>Entra</th><th>Sai</th><th>'+(saldo===null?'Acumulado':'Saldo')+'</th></tr></thead><tbody>'+h+'</tbody></table>':'';
+  set('cx-obs','Não conta vendas novas nem compras novas de laranja, fruta e gasolina. Custo fixo, salário e imposto usam dia estimado.');
+  if(document.getElementById('modal-caixa')?.style.display==='flex')caixaLista(cxAba);
+}
+// d = dia a dia, e = entra, s = sai, t = sem data
+function caixaLista(f){
+  cxAba=f;
+  let m=document.getElementById('modal-caixa');
+  if(!m){m=document.createElement('div');m.id='modal-caixa';document.body.appendChild(m);}
+  m.style.cssText='display:flex;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:12px';
+  const {bb,o}=caixaDados(),c=caixaMontar(o),saldo=caixaSaldo();
+  const aba=(k,t)=>'<button onclick="caixaLista(\''+k+'\')" class="btn '+(k===f?'btn-primary':'btn-outline')+'" style="height:30px;font-size:12px;padding:0 12px">'+t+'</button>';
+  const linha=(i,sinal,comData)=>'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;color:var(--text2)"><span style="min-width:0;overflow-wrap:anywhere">'
+    +(comData&&i.data&&!i.semDia?semFmt(i.data)+' · ':'')+escLoc(i.nome||'(sem nome)')
+    +(i.atraso?' <b style="color:var(--red)">atrasado, venceu '+semFmt(i.atraso)+'</b>':i.semDia?' <span style="color:var(--text3)">(sem dia marcado)</span>':i.est?' <span style="color:var(--text3)">(estimado)</span>':'')
+    +'</span><span style="white-space:nowrap;font-weight:700;color:'+(sinal<0?'var(--red)':'var(--green)')+'">'+(sinal<0?'− ':'')+moeda(i.valor)+'</span></div>';
+  const bloco=(tit,dir,corpo)=>'<div style="border-bottom:1px solid var(--border);padding:9px 4px;font-size:12px"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+tit+'</strong><strong style="white-space:nowrap">'+dir+'</strong></div>'+corpo+'</div>';
+  const grupos=(l,sinal)=>[...new Set(l.map(i=>i.tipo))].map(t=>{const x=l.filter(i=>i.tipo===t);return {t,x,v:cxSoma(x)};}).sort((a,b)=>b.v-a.v)
+    .map(g=>bloco(escLoc(g.t),moeda(g.v),g.x.map(i=>linha(i,sinal,true)).join(''))).join('');
+  const vazio='<div class="empty"><p>Nada aqui.</p></div>',semBB=bb?'':'<div style="font-size:12px;color:#92400E;margin-bottom:6px">A consulta ao Banco do Brasil ainda não chegou: faltam os boletos dos clientes.</div>';
+  const corpo=f==='e'?grupos(c.entra,1):f==='s'?grupos(c.sai,-1):f==='t'?grupos(c.semData,1)
+    :caixaDiaADia(c,saldo).map(d=>bloco(new Date(d.data+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}),
+      '<span style="font-weight:500;color:var(--text3)">'+(saldo===null?'acumulado ':'saldo ')+'</span><span style="color:'+(d.ac<0?'var(--red)':'var(--green)')+'">'+moeda(d.ac)+'</span>',
+      d.e.map(i=>linha(i,1)).join('')+d.s.map(i=>linha(i,-1)).join(''))).join('');
+  const total=f==='d'?'':'<div style="font-size:13px;font-weight:700;margin-bottom:6px">Total: '+moeda(cxSoma(f==='e'?c.entra:f==='s'?c.sai:c.semData))+'</div>';
+  const nota=(t,l)=>l.length?'<div style="margin-top:8px"><b>'+t+'</b><br>'+l.map(escLoc).join('<br>')+'</div>':'';
+  m.innerHTML='<div style="background:var(--white,#fff);border-radius:14px;padding:16px;max-width:600px;width:100%;max-height:90vh;overflow:auto">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">📅 Previsão de caixa · '+semFmt(c.hoje)+' a '+semFmt(c.fim)+'</div><button onclick="document.getElementById(\'modal-caixa\').style.display=\'none\'" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button></div>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">'+aba('d','Dia a dia')+aba('e','Entra')+aba('s','Sai')+aba('t','Sem data')+'</div>'
+    +semBB+total+(corpo||vazio)
+    +'<div style="font-size:11px;color:var(--text3);margin-top:10px">'
+    +(f==='t'?'Boletos vencidos, cobranças no PIX em aberto e entregas dos últimos '+CX_ENTREGAS_DIAS+' dias ainda sem boleto e sem cobrança no WhatsApp. Não entram no total de "Entra", porque não têm data para cair.'
+      :f==='e'?'Boletos no Banco do Brasil, pela data de vencimento. O dinheiro costuma cair no dia útil seguinte ao pagamento.'
+      :'"Estimado": custo fixo no dia '+CX_DIA_FIXO+', salário no dia '+CX_DIA_SALARIO+' e imposto no dia '+CX_DIA_IMPOSTO+'. As diárias seguem a média das 4 últimas semanas. Laranja sem pagar entra hoje.')
+    +(f==='s'||f==='d'?nota('Para não contar duas vezes, ficou de fora:',c.dup)+nota('Também não somei (confira se já pagou):',c.fora):'')+'</div></div>';
 }
 function dashReceberInit(){
   dashReceberRender();
@@ -5108,6 +5370,7 @@ function renderDash(){
   try{renderAvisoNota();}catch(e){}
   try{dashCarregarAntigos();}catch(e){}
   try{dashReceberInit();}catch(e){}
+  try{caixaAbrir(true);}catch(e){console.warn('[caixa]',e);}
   try{dashAtualizarRotulos();}catch(e){}
   const h=hoje.getHours();
   const sd=document.getElementById('dash-saudacao');if(sd)sd.textContent=(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+'!';
@@ -10676,14 +10939,17 @@ let novoFinQtds = {};
 let novoFinSaborAtual = 'laranja';
 
 function setFinAba(aba, btn){
+  if(aba==='caixa'&&!dashRecVisivel()){aba='lista';btn=document.getElementById('fin-aba-lista');}
   finAbaAtual = aba;
   try{localStorage.setItem('slj_fin_aba',aba);}catch(e){}
-  document.querySelectorAll('#page-financeiro .fbtn[id^="fin-aba"]').forEach(b=>b.style.borderBottomColor='transparent');
+  document.querySelectorAll('#page-financeiro .fbtn[id^="fin-aba"]').forEach(b=>{b.style.borderBottomColor='transparent';b.classList.toggle('active',b.id==='fin-aba-'+aba);});
   if(btn) btn.style.borderBottomColor='var(--orange)';
   document.getElementById('fin-view-lista').style.display = aba==='lista'?'':'none';
   document.getElementById('fin-view-cliente').style.display = aba==='cliente'?'':'none';
   document.getElementById('fin-view-novo').style.display = aba==='novo'?'':'none';
+  document.getElementById('fin-view-caixa').style.display = aba==='caixa'?'':'none';
   if(aba==='lista') renderFinanceiro();
+  if(aba==='caixa') caixaAbrir();
   if(aba==='novo') initNovoFinForm();
 }
 
