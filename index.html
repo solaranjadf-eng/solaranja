@@ -737,7 +737,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-zc</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-zd</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -3403,7 +3403,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button class="btn btn-outline btn-full" onclick="fecharModal('sem-custo')" style="margin-top:12px">Fechar</button>
   </div>
 </div>
-<div class="modal-bg" id="modal-det-card" onclick="if(event.target===this)fecharModal('det-card')">
+<div class="modal-bg" id="modal-det-card">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="det-card-titulo">
     <div class="modal-handle"></div>
     <div class="modal-title" id="det-card-titulo" style="margin-bottom:0"></div>
@@ -4516,7 +4516,6 @@ function dashPagosHojeLista(){
   let m=document.getElementById('modal-pg-hoje');
   if(!m){m=document.createElement('div');m.id='modal-pg-hoje';document.body.appendChild(m);}
   m.style.cssText='display:flex;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:12px';
-  m.onclick=e=>{if(e.target===m)m.style.display='none';};
   const it=ph.itens||[];const tot=it.reduce((t,i)=>t+Number(i.valorPago||0),0);
   window._phItens=it;
   m.innerHTML='<div style="background:var(--white,#fff);border-radius:14px;padding:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto">'+
@@ -4615,7 +4614,6 @@ function dashPixLista(f){
   let m=document.getElementById('modal-pix');
   if(!m){m=document.createElement('div');m.id='modal-pix';document.body.appendChild(m);}
   m.style.cssText='display:flex;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:12px';
-  m.onclick=e=>{if(e.target===m)m.style.display='none';};
   const it=dashPixDados.filter(i=>f===''||i.pago===(f==='p'));
   const cli=new Map();it.forEach(i=>{if(!cli.has(i.cliId))cli.set(i.cliId,[]);cli.get(i.cliId).push(i);});
   const soma=l=>l.reduce((t,i)=>t+i.total,0);
@@ -11992,6 +11990,54 @@ async function salvarTrocarLocal(){
   }
 }
 function fecharModal(m){const el=document.getElementById('modal-'+m);if(el){el.classList.remove('open');/* em .modal-bg o CSS já esconde; um display:none aqui impediria de abrir de novo */el.style.display=el.classList.contains('modal-bg')?'':'none';}}
+
+// ── CLICAR FORA FECHA A JANELA (vale para todas, inclusive as criadas na hora) ──
+// Aciona o próprio botão ✕/Fechar/Cancelar/Voltar da janela, para valerem as mesmas regras dele.
+// Com algo digitado e não salvo, pergunta antes. Com cobrança ou lançamento em andamento, não fecha.
+(()=>{
+  const antes=new Map(),mexidas=new Set(); // campo → valor antes de mexer · janelas em que se tocou em botão de escolha
+  const COM_BOTOES=['modal-edit','modal-reordenar','modal-nao-entregue','modal-trocar-local','modal-cliente','modal-foto','modal-inserir-foto'];
+  const FILTROS=['modal-bb']; // campos que só filtram a consulta
+  const visivel=e=>e.isConnected&&getComputedStyle(e).display!=='none';
+  const valor=c=>/^(checkbox|radio)$/.test(c.type)?c.checked:c.value;
+  function janelaDe(e){
+    for(;e&&e!==document.body&&e.nodeType===1;e=e.parentElement){
+      if(e.id==='loading'||/\blogin-/.test(e.className))return null;
+      if(getComputedStyle(e).position==='fixed'){const q=e.getBoundingClientRect();return q.width>=innerWidth-20&&q.height>=innerHeight-20?e:null;}
+    }
+    return null;
+  }
+  const botaoFechar=j=>[...j.querySelectorAll('button')].find(b=>/^(✕|×|fechar|cancelar|voltar)$/i.test(b.textContent.trim()));
+  function limpar(){ // janela que já fechou não guarda nada para a próxima vez
+    antes.forEach((_,c)=>{const j=c.isConnected&&janelaDe(c);if(!j||!visivel(j))antes.delete(c);});
+    mexidas.forEach(j=>{if(!visivel(j))mexidas.delete(j);});
+  }
+  const temAlteracao=j=>mexidas.has(j)||[...antes].some(([c,v])=>j.contains(c)&&valor(c)!==v);
+  const emAndamento=j=>(j.id==='modal-cob-auto'&&cobRodando)||(j.id==='modal-cob-lote'&&loteRodando)||(j.id==='modal-colar'&&colarLancando)||(j.id==='modal-juntar'&&juntarRodando);
+  function guardar(c,v){
+    if(!c.matches||!c.matches('input,select,textarea')||antes.has(c)||/busca/.test(c.id)||c.type==='search'||c.readOnly)return;
+    const j=janelaDe(c.type==='file'?c.parentElement:c);if(j&&!FILTROS.includes(j.id))antes.set(c,v===undefined?valor(c):v);
+  }
+  document.addEventListener('focusin',e=>guardar(e.target),true);
+  document.addEventListener('change',e=>{const c=e.target;if(/^(checkbox|radio)$/.test(c.type))guardar(c,!c.checked);else if(c.type==='file')guardar(c,'');},true);
+  async function fechar(j){
+    const b=botaoFechar(j);
+    if(!b||emAndamento(j))return;
+    if(temAlteracao(j)&&!await confirmarSLJ('Fechar sem salvar?\nO que você preencheu nesta janela vai ser perdido.','Fechar sem salvar'))return;
+    if(visivel(j))b.click();
+    limpar();
+  }
+  document.addEventListener('keydown',limpar,true);
+  let alvo=null;const ligadas=new WeakSet();
+  document.addEventListener('pointerdown',e=>{
+    limpar();
+    const j=janelaDe(e.target);
+    alvo=j&&e.target===j?j:null; // começou fora da caixa: arrastar de dentro para fora não fecha
+    if(j&&!alvo&&COM_BOTOES.includes(j.id)){const b=e.target.closest('button');if(b&&b!==botaoFechar(j))mexidas.add(j);}
+    // ligado na própria janela, porque o iPhone não avisa o documento de um toque em área sem botão
+    if(alvo&&!ligadas.has(j)){ligadas.add(j);j.addEventListener('click',ev=>{if(ev.target===j&&alvo===j){alvo=null;fechar(j);}});}
+  },true);
+})();
 
 // ── CLIENTES ───────────────────────────────────────────────────────────────
 function renderClientes(){
@@ -19818,7 +19864,7 @@ function selecionarClienteOrc(id){
 <div id="toast-el" class="toast"></div>
 
 
-<div id="troca-senha" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)fecharTrocaSenha()">
+<div id="troca-senha" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center;padding:16px">
   <div style="background:#fff;border-radius:14px;padding:18px;width:100%;max-width:340px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
     <div style="font-size:15px;font-weight:700;margin-bottom:12px">🔑 Trocar a minha senha</div>
     <input type="password" id="senha-nova" placeholder="Nova senha (mín. 8 caracteres)" autocomplete="new-password" style="width:100%;padding:11px 12px;border:1px solid #ddd;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:15px;margin-bottom:8px;box-sizing:border-box">
