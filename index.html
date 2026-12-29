@@ -739,7 +739,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-d</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-e</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -12970,6 +12970,7 @@ async function sincronizarRapido(){
     perfilAtual='gerente';
     document.getElementById('login-screen').classList.add('hidden');
     aplicarPerfil('gerente');
+    marcarUsoGerente();
     iniciarSistema();
   } else if(sessao==='entregador'){
     perfilAtual='entregador';
@@ -13591,9 +13592,25 @@ function registrarLog(perfil){
     logs.unshift({perfil,data:new Date().toISOString(),hora:new Date().toLocaleTimeString('pt-BR')});
     if(logs.length>200) logs.splice(200);
     localStorage.setItem('slj_log_acesso',JSON.stringify(logs));
-    sbUps('log_acesso',[{id:Date.now().toString(),perfil,created_at:new Date().toISOString()}]).catch(()=>{});
+    // marca o uso já aqui, para o login não avisar duas vezes; sem internet, desfaz e tenta no próximo toque
+    if(perfil==='gerente')localStorage.setItem('slj_gerente_uso',String(Date.now()));
+    sbUps('log_acesso',[{id:Date.now().toString(),perfil,created_at:new Date().toISOString()}])
+      .catch(()=>{if(perfil==='gerente')localStorage.removeItem('slj_gerente_uso');});
   }catch(e){}
 }
+// O Xavier é avisado no WhatsApp quando a gerente usa o sistema já logada (sem digitar a senha).
+// Conta como novo acesso só depois de 1 hora sem uso neste aparelho: F5 e troca de aba não avisam de novo.
+function marcarUsoGerente(){
+  const pausa=60*60*1000; // aqui dentro porque a abertura da página chama esta função antes desta parte do script
+  if(perfilAtual!=='gerente'||document.hidden)return;
+  try{
+    const ult=Number(localStorage.getItem('slj_gerente_uso'))||0;
+    if(Date.now()-ult>=pausa)registrarLog('gerente');
+    else localStorage.setItem('slj_gerente_uso',String(Date.now()));
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',marcarUsoGerente);
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,marcarUsoGerente,{capture:true,passive:true}));
 
 // ── 3. ALERTA DE CLIENTES SEM PAGAR ─────────────────────────────────────────
 function verificarClientesSemPagar(){
