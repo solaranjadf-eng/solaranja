@@ -739,7 +739,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-c</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-d</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -12677,14 +12677,14 @@ function iniciarSistemaEstoquista(){
 // Botão "Recebimento" da tela de login: entra com o usuário "estoque" pedindo só a senha.
 async function entrarEstoquistaBotao(){
   const msg=document.getElementById('login-msg');
-  const senha=prompt('Senha do Recebimento (pergunte ao Xavier):');
+  const senha=prompt('Digite o seu código do recebimento:');
   if(!senha)return;
   msg.style.display='none';
   const pronto=loginOcupado(document.getElementById('login-estoquista'),'Entrando...');
   try{
     await sbAuth('password',{email:'estoque@'+DOMINIO_USUARIO,password:senha});
     if(!entrarPeloPapel()){sbSair(false);msg.textContent='Este acesso ainda não está liberado. Fale com o Xavier.';msg.style.display='block';}
-  }catch(e){msg.textContent=e.status===400?'Senha errada. Confira e tente de novo.':'Não consegui entrar: '+(e.message||e);msg.style.display='block';}
+  }catch(e){msg.textContent=e.status===400?'Código errado. Confira e tente de novo.':'Não consegui entrar: '+(e.message||e);msg.style.display='block';}
   finally{pronto();}
 }
 
