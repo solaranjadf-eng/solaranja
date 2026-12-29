@@ -737,7 +737,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-zd</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-ze</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1572,6 +1572,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
   </div>
   <button id="btn-entregar-todos" class="btn btn-green btn-full" onclick="entregarTodosRota()" style="margin-bottom:12px;display:none">✅ Marcar todos como entregues</button>
   <button type="button" id="btn-quilometragem" class="btn btn-outline btn-full" onclick="setTab('quilometragem')" style="margin-bottom:12px;display:none">🚗 Ver quilometragem completa</button>
+  <button type="button" id="btn-entregadores" class="btn btn-outline btn-full" onclick="entregadoresAbrir()" style="margin-bottom:12px;display:none">👤 Entregadores e códigos</button>
   <button id="btn-extrato-rota" class="btn btn-outline btn-full" onclick="abrirExtrato()" style="margin-bottom:12px;display:none">📋 Extrato para WhatsApp</button>
 
   <!-- Modal extrato whatsapp -->
@@ -3411,6 +3412,19 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button class="btn btn-outline btn-full" onclick="fecharModal('det-card')" style="margin-top:14px">Fechar</button>
   </div>
 </div>
+<div class="modal-bg" id="modal-entregadores">
+  <div class="modal-box" style="max-width:480px">
+    <div class="modal-handle"></div>
+    <div class="modal-title">👤 Entregadores</div>
+    <div style="font-size:13px;color:var(--text3);margin-bottom:12px">Cada um entra com o próprio código, e a entrega fica com o nome de quem marcou.</div>
+    <div id="entregadores-lista"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <input type="text" id="entregador-nome" maxlength="60" autocomplete="off" placeholder="Nome do novo entregador" aria-label="Nome do novo entregador" onkeydown="if(event.key==='Enter')entregadorAdd()" style="flex:1;min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:14px">
+      <button type="button" class="btn btn-primary" onclick="entregadorAdd()">Adicionar</button>
+    </div>
+    <button class="btn btn-outline btn-full" onclick="fecharModal('entregadores')" style="margin-top:12px">Fechar</button>
+  </div>
+</div>
 <div class="modal-bg" id="modal-entregues">
   <div class="modal-box">
     <div class="modal-handle"></div>
@@ -3877,7 +3891,7 @@ async function sincronizar(){
     const buscarHist=primeiraVez||agora2-ultimaHistSync>600000;
     const d90=new Date(hoje);d90.setDate(d90.getDate()-120);
     const noventaDiasAtras=d90.toLocaleDateString('pt-BR',{year:'numeric',month:'2-digit',day:'2-digit'}).split('/').reverse().join('-');
-    const selectP='id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca';
+    const selectP='id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,entrega_por,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca';
     const qPedidos=dia=>`?data=eq.${dia}&order=id&select=${selectP}`;
     // Buscar histórico em partes para superar limite de 1000 do Supabase
     const qHist=[0,500,1000,1500,2000].map(off=>`?data=lt.${ontemKey}&data=gte.${noventaDiasAtras}&order=data.desc,id.desc&limit=500&select=${selectP}&offset=${off}`);
@@ -3931,9 +3945,9 @@ async function sincronizar(){
     // Capturar estado local ANTES de sobrescrever — timestamp para saber qual é mais recente
     const localState={};
     const agora=Date.now();
-    pedidos.forEach(p=>{localState[p.id]={entregue:p.entregue,horaEntrega:p.horaEntrega,pago:p.pago,foto:p.foto,naoEntregue:p.naoEntregue,motivoNaoEntregue:p.motivoNaoEntregue,ts:agora};});
-    pedidosOntem.forEach(p=>{localState[p.id]={entregue:p.entregue,horaEntrega:p.horaEntrega,pago:p.pago,foto:p.foto,naoEntregue:p.naoEntregue,motivoNaoEntregue:p.motivoNaoEntregue,ts:agora};});
-    pedidosAmanha.forEach(p=>{localState[p.id]={entregue:p.entregue,horaEntrega:p.horaEntrega,pago:p.pago,foto:p.foto,naoEntregue:p.naoEntregue,motivoNaoEntregue:p.motivoNaoEntregue,ts:agora};});
+    pedidos.forEach(p=>{localState[p.id]={entregue:p.entregue,horaEntrega:p.horaEntrega,entregaPor:p.entregaPor,pago:p.pago,foto:p.foto,naoEntregue:p.naoEntregue,motivoNaoEntregue:p.motivoNaoEntregue,ts:agora};});
+    pedidosOntem.forEach(p=>{localState[p.id]={entregue:p.entregue,horaEntrega:p.horaEntrega,entregaPor:p.entregaPor,pago:p.pago,foto:p.foto,naoEntregue:p.naoEntregue,motivoNaoEntregue:p.motivoNaoEntregue,ts:agora};});
+    pedidosAmanha.forEach(p=>{localState[p.id]={entregue:p.entregue,horaEntrega:p.horaEntrega,entregaPor:p.entregaPor,pago:p.pago,foto:p.foto,naoEntregue:p.naoEntregue,motivoNaoEntregue:p.motivoNaoEntregue,ts:agora};});
 
     function mesclar(p){
       const mapped=mapPedido(p);
@@ -3944,6 +3958,7 @@ async function sincronizar(){
         if(mapped.entregue===true || local.entregue===true){
           mapped.entregue=true;
           if(local.horaEntrega) mapped.horaEntrega=local.horaEntrega;
+          if(!mapped.entregaPor) mapped.entregaPor=local.entregaPor||null;
           if(local.foto) mapped.foto=local.foto;
         } else {
           mapped.entregue=false;
@@ -4227,7 +4242,7 @@ async function sincronizar(){
   }
 }
 
-function mapPedido(p){return{id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,tel:p.tel||'',hora:p.hora,obs:p.obs,itens:p.itens||[],itensTroca:p.itens_troca||[],total:p.total,precos:p.precos||{},entregue:p.entregue||false,horaEntrega:p.hora_entrega,data:p.data,pago:p.pago||false,pagoAuto:!!p.pago_auto,foto:p.foto||null,numeroPedido:p.numero_pedido||null,troca:p.troca||false,parceria:p.parceria||false,brinde:p.brinde||false,propaganda:p.propaganda||false,perda:p.perda||false,localEntrega:p.local_entrega||''};}
+function mapPedido(p){return{id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,tel:p.tel||'',hora:p.hora,obs:p.obs,itens:p.itens||[],itensTroca:p.itens_troca||[],total:p.total,precos:p.precos||{},entregue:p.entregue||false,horaEntrega:p.hora_entrega,entregaPor:p.entrega_por||null,data:p.data,pago:p.pago||false,pagoAuto:!!p.pago_auto,foto:p.foto||null,numeroPedido:p.numero_pedido||null,troca:p.troca||false,parceria:p.parceria||false,brinde:p.brinde||false,propaganda:p.propaganda||false,perda:p.perda||false,localEntrega:p.local_entrega||''};}
 
 // ── TABS ───────────────────────────────────────────────────────────────────
 const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','quilometragem':'Quilometragem','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','frutas':'Frutas e polpas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','mensagens':'Mensagens','nfse':'Nota Caixas','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
@@ -4310,7 +4325,7 @@ function dashCarregarAntigos(){
   const precisa=dashPeriodo==='ano'||(dashPeriodo==='mes'||dashPeriodo==='mesant')&&mesAntesDe(getMesDashKey())<=min.slice(0,7); // o quadro Meta do mês compara com o mês anterior
   if(!precisa||min<=ano+'-01-01')return;
   dashExtraBusy=true;
-  sbGetAll('pedidos','?data=gte.'+ano+'-01-01&data=lt.'+min+'&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,brinde,troca,parceria,propaganda,perda,itens_troca,local_entrega&order=data')
+  sbGetAll('pedidos','?data=gte.'+ano+'-01-01&data=lt.'+min+'&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,entrega_por,data,pago,pago_auto,numero_pedido,brinde,troca,parceria,propaganda,perda,itens_troca,local_entrega&order=data')
     .then(rows=>{dashExtra=(rows||[]).map(r=>{const p=mapPedido(r);p.total=Number(p.total)||0;return p;});dashExtraTs=Date.now();dashExtraBusy=false;try{renderDash();}catch(e){}})
     .catch(()=>{dashExtraTs=Date.now();dashExtraBusy=false;});
 }
@@ -7017,7 +7032,7 @@ function renderDia(_semBusca){
       if(!lista.find(x=>x.id===p.id)) lista.push(p);
     });
     // Buscar do banco para garantir foto atualizada (uma vez por renderização)
-    if(_semBusca!==true) sbGet('pedidos',`?data=eq.${dataSel}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca`).then(dbP=>{
+    if(_semBusca!==true) sbGet('pedidos',`?data=eq.${dataSel}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,entrega_por,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca`).then(dbP=>{
       if(dbP&&dbP.length){
         if(!historico[dataSel]) historico[dataSel]=[];
         historico[dataSel]=(dbP||[]).map(mapPedido);
@@ -7061,7 +7076,7 @@ function renderDia(_semBusca){
             <span class="status-badge ${statusEnt}">${p.entregue?'Entregue':'Pendente'}</span>
             ${p.entregue?`<span class="status-badge ${p.pago&&p.pagoAuto?'pago-auto':statusPag}" ${p.pago&&p.pagoAuto?'title="Pago automaticamente (boleto pago no BB ou comprovante no WhatsApp)"':''}>${p.pago?'Pago':semCobranca(p)?'Sem cobrança':'A Receber'}</span>`:''}
           </div>
-          <div class="pedido-meta">CNPJ ${p.cnpj||'—'} · ${p.hora}${p.horaEntrega?' · Entregue '+p.horaEntrega:''}</div>
+          <div class="pedido-meta">CNPJ ${p.cnpj||'—'} · ${p.hora}${p.horaEntrega?' · Entregue '+p.horaEntrega:''}${p.entregue&&p.entregaPor?' por '+escLoc(p.entregaPor):''}</div>
         </div>
         <div class="pedido-btns">
           ${isHoje&&i!==-1?(
@@ -7134,7 +7149,7 @@ function confirmarNaoEntregue(){
   const motivo=document.getElementById('nao-entregue-motivo').value.trim();
   const p=naoEntregePedido;
   p.naoEntregue=true;
-  p.motivoNaoEntregue=motivo||'Não informado';
+  p.motivoNaoEntregue=motivo||'Não informado';p.entregaPor=sbNomeUsuario();
   naoEntregePedido=null;
   gravarObsNaoEntregue(p,p.motivoNaoEntregue);
   fecharModal('nao-entregue');
@@ -7148,7 +7163,7 @@ function desfazerNaoEntregue(id){
   const p=listaRota.find(x=>x.id===id);
   if(!p)return;
   if(!confirm('Desfazer "não entregue" de '+p.clienteNome+'?'))return;
-  p.naoEntregue=false;p.motivoNaoEntregue='';
+  p.naoEntregue=false;p.motivoNaoEntregue='';p.entregaPor=null;
   gravarObsNaoEntregue(p,'');
   renderRota();
   toast('Marcação removida.');
@@ -7186,6 +7201,60 @@ async function delPedidoRota(id){
   }
 }
 
+// ── ENTREGADORES: um código por pessoa (só o administrador; tabela em banco/entregadores.sql) ──
+let entregadoresLista=[];
+async function entregadoresAbrir(){
+  document.getElementById('entregadores-lista').innerHTML='<div class="empty"><p>Carregando...</p></div>';
+  document.getElementById('modal-entregadores').classList.add('open');
+  await entregadoresCarregar();
+}
+async function entregadoresCarregar(){
+  const el=document.getElementById('entregadores-lista');
+  try{entregadoresLista=await sbGet('entregadores','?select=id,nome,codigo,ativo,ultimo_login&order=ativo.desc,nome')||[];}
+  catch(e){el.innerHTML='<div class="empty"><p>Não consegui buscar os entregadores. Confira a internet.</p></div>';return;}
+  el.innerHTML=entregadoresLista.map(x=>`<div style="border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:8px;${x.ativo?'':'opacity:.65'}">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+      <div style="font-size:15px;font-weight:700;color:var(--text);min-width:0;overflow-wrap:anywhere">${escLoc(x.nome)}</div>
+      <div style="font-size:${x.ativo?18:13}px;font-weight:700;color:${x.ativo?'var(--orange-dark)':'var(--text3)'};white-space:nowrap">${x.ativo?escLoc(x.codigo):'Desligado'}</div>
+    </div>
+    <div style="font-size:12px;color:var(--text3);margin:2px 0 8px">${x.ultimo_login?'Último login: '+new Date(x.ultimo_login).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Ainda não entrou'}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      ${x.ativo?`<button type="button" class="fbtn" onclick="entregadorCopiar(${x.id})">Copiar código</button><button type="button" class="fbtn" onclick="entregadorTrocar(${x.id})">Trocar código</button><button type="button" class="fbtn" onclick="entregadorLigar(${x.id},false)">Desligar</button>`
+      :`<button type="button" class="fbtn" onclick="entregadorLigar(${x.id},true)">Ligar de novo</button>`}
+    </div>
+  </div>`).join('')||'<div class="empty"><p>Nenhum entregador cadastrado.</p></div>';
+}
+let _entregadorSalvando=false;
+async function entregadorGravar(acao,ok){
+  if(_entregadorSalvando)return false;
+  _entregadorSalvando=true;
+  try{await acao();toast(ok);}
+  catch(e){toast('Não consegui salvar. Confira a internet e tente de novo.');return false;}
+  finally{_entregadorSalvando=false;}
+  await entregadoresCarregar();
+  return true;
+}
+async function entregadorAdd(){
+  const c=document.getElementById('entregador-nome'),nome=c.value.trim();
+  if(!nome){toast('Digite o nome do entregador.');c.focus();return;}
+  if(entregadoresLista.some(x=>x.nome.toLowerCase()===nome.toLowerCase())){toast('Já existe um entregador com esse nome.');return;}
+  if(await entregadorGravar(()=>sbPost('entregadores',{nome}),'✓ '+nome+' cadastrado, com código próprio.'))c.value='';
+}
+async function entregadorTrocar(id){
+  const x=entregadoresLista.find(e=>e.id===id);if(!x)return;
+  if(!await confirmarSLJ('Trocar o código de '+x.nome+'?\nO código atual para de valer e o aparelho dele vai pedir o novo em até 1 hora.','Trocar'))return;
+  entregadorGravar(()=>sbPatch('entregadores',`?id=eq.${id}`,{codigo:null}),'✓ Código novo criado.');
+}
+async function entregadorLigar(id,ligar){
+  const x=entregadoresLista.find(e=>e.id===id);if(!x)return;
+  if(!ligar&&!await confirmarSLJ('Desligar o acesso de '+x.nome+'?\nO código para de valer na hora. As entregas já feitas continuam com o nome.','Desligar'))return;
+  entregadorGravar(()=>sbPatch('entregadores',`?id=eq.${id}`,{ativo:ligar}),ligar?'✓ Acesso ligado.':'✓ Acesso desligado.');
+}
+function entregadorCopiar(id){
+  const x=entregadoresLista.find(e=>e.id===id);if(!x)return;
+  navigator.clipboard.writeText(x.codigo).then(()=>toast('✓ Código copiado.')).catch(()=>toast('Não consegui copiar. O código é '+x.codigo));
+}
+
 function abrirEntregues(){
   const _dk=getRotaDataKey();
   const listaRota=_dk===hojeKey?pedidos.filter(p=>p.data===hojeKey):_dk===ontemKey?pedidosOntem.filter(p=>p.data===ontemKey):_dk===amanhaKey?pedidosAmanha.filter(p=>p.data===amanhaKey):(historico[_dk]||[]);
@@ -7194,12 +7263,15 @@ function abrirEntregues(){
   if(!entregues.length){
     el.innerHTML='<div class="empty"><span class="empty-icon">○</span><p>Nenhuma entrega confirmada ainda hoje.</p></div>';
   }else{
-    el.innerHTML=entregues.map(p=>`
+    // Quantas entregas cada um fez no dia
+    const porQuem={};entregues.forEach(p=>{if(p.entregaPor)porQuem[p.entregaPor]=(porQuem[p.entregaPor]||0)+1;});
+    const nomes=Object.keys(porQuem).sort((a,b)=>porQuem[b]-porQuem[a]);
+    el.innerHTML=(nomes.length?`<div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px">${nomes.map(n=>'🚚 '+escLoc(n)+': '+porQuem[n]).join(' · ')}</div>`:'')+entregues.map(p=>`
       <div style="background:var(--green-light);border:1.5px solid #9FE0B4;border-radius:var(--radius);padding:12px 14px;margin-bottom:8px">
         <div style="display:flex;justify-content:space-between;align-items:flex-start">
           <div style="flex:1;min-width:0">
             <div style="font-size:14px;font-weight:700;color:var(--green)">✓ ${p.clienteNome}</div>
-            <div style="font-size:11px;color:var(--text3);margin-top:2px">${p.hora} · Entregue às ${p.horaEntrega||'—'}</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:2px">${p.hora} · Entregue às ${p.horaEntrega||'—'}${p.entregaPor?' por '+escLoc(p.entregaPor):''}</div>
             <div style="font-size:12px;color:var(--text2);margin-top:4px">${p.itens.map(it=>itemLabel(it)+' × '+it.qtd).join(' · ')} · ${moeda(p.total)}</div>
           </div>
           ${p.foto?`<button class="psm" style="background:var(--blue-light);color:var(--blue);margin-left:8px;flex-shrink:0" onclick="verFotoEntrega(${p.id})">📷 Foto</button>`:`<button class="psm" style="background:var(--bg);color:var(--text3);border:1px dashed var(--border2);margin-left:8px;flex-shrink:0" onclick="abrirInserirFoto(${p.id})">+ Foto</button>`}
@@ -7227,7 +7299,7 @@ async function verFotoEntrega(pedidoId){
     }catch(e){toast('Erro ao buscar foto.');return;}
   }
   document.querySelector('#modal-ver-foto .modal-title').textContent='📷 Comprovante de Entrega';
-  document.getElementById('ver-foto-nome').textContent=ped.clienteNome+' — '+ped.hora+(ped.horaEntrega?' · Entregue '+ped.horaEntrega:'');
+  document.getElementById('ver-foto-nome').textContent=ped.clienteNome+' — '+ped.hora+(ped.horaEntrega?' · Entregue '+ped.horaEntrega:'')+(ped.entregaPor?' por '+ped.entregaPor:'');
   document.getElementById('ver-foto-img').src=ped.foto;
   document.getElementById('modal-ver-foto').classList.add('open');
 }
@@ -7345,7 +7417,7 @@ function confirmarEntrega(){
 
   // Atualizar objeto direto
   pedido.entregue=true;
-  pedido.horaEntrega=hora;
+  pedido.horaEntrega=hora;pedido.entregaPor=sbNomeUsuario();
   if(foto) pedido.foto=foto;
 
   // Salvar no localStorage imediatamente
@@ -7967,7 +8039,7 @@ function renderRota(){
     listaRota=[...(historico[dataSel]||[])];
     // Se não tem, buscar do banco
     if(!listaRota.length){
-      sbGet('pedidos',`?data=eq.${dataSel}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca`).then(dbP=>{
+      sbGet('pedidos',`?data=eq.${dataSel}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,entrega_por,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca`).then(dbP=>{
         if(dbP&&dbP.length){
           if(!historico[dataSel]) historico[dataSel]=[];
           historico[dataSel]=(dbP||[]).map(mapPedido);
@@ -7997,6 +8069,7 @@ function renderRota(){
   // Ordenar pela ordem desta data
   // Mostrar botão extrato só para admin e gerente
   const btnExtrato=document.getElementById('btn-extrato-rota');
+  document.getElementById('btn-entregadores').style.display=perfilAtual==='admin'?'':'none';
   if(btnExtrato) btnExtrato.style.display=['admin','gerente'].includes(perfilAtual)?'':'none';
   const btnTodos=document.getElementById('btn-entregar-todos');
   if(btnTodos) btnTodos.style.display=(perfilAtual!=='entregador'&&listaFiltrada.some(p=>!p.entregue&&!p.naoEntregue))?'':'none';
@@ -8048,8 +8121,8 @@ function renderRota(){
           </div>
           ${mapsUrl?`<a href="${mapsUrl}" target="_blank" style="font-size:10px;background:var(--blue-light);color:var(--blue);padding:2px 7px;border-radius:4px;font-weight:700;text-decoration:none;white-space:nowrap">Maps ↗</a>`:''}
         </div>
-        ${p.horaEntrega?`<div style="font-size:11px;color:var(--green);margin-top:3px;font-weight:600">✓ Entregue às ${p.horaEntrega}</div>`:''}
-        ${p.naoEntregue?`<div style="font-size:11px;color:var(--red);margin-top:3px;font-weight:600">✗ Não entregue${p.motivoNaoEntregue?' — '+p.motivoNaoEntregue:''}</div>`:''}
+        ${p.horaEntrega?`<div style="font-size:11px;color:var(--green);margin-top:3px;font-weight:600">✓ Entregue às ${p.horaEntrega}${p.entregaPor?' · '+escLoc(p.entregaPor):''}</div>`:''}
+        ${p.naoEntregue?`<div style="font-size:11px;color:var(--red);margin-top:3px;font-weight:600">✗ Não entregue${p.motivoNaoEntregue?' — '+p.motivoNaoEntregue:''}${p.entregaPor?' · '+escLoc(p.entregaPor):''}</div>`:''}
         <!-- Seletor de viagem -->
         <div style="margin-top:6px">
           <select onchange="setViagemPedido(${p.id},parseInt(this.value))" style="height:26px;font-size:11px;border:1px solid var(--border2);border-radius:3px;padding:0 6px;background:var(--bg);color:${viagens[p.id]?'var(--orange)':'var(--text3)'}" onclick="event.stopPropagation()">
@@ -8242,7 +8315,7 @@ function toggleRotaCheck(id){
   if(!p)return;
   if(p.entregue){
     if(!confirm('Desfazer entrega de '+p.clienteNome+'?'))return;
-    p.entregue=false;p.horaEntrega=null;p.foto=null;
+    p.entregue=false;p.horaEntrega=null;p.entregaPor=null;p.foto=null;
     lsave('slj_ped_bk',pedidos);
     lsave('slj_ped_ontem_bk',pedidosOntem);
     renderRota();
@@ -8268,7 +8341,7 @@ async function entregarTodosRota(){
   const dtl=_dk.split('-').reverse().join('/');
   if(!confirm('Marcar '+alvo.length+' pedido(s) pendente(s) de '+dtl+(viagemFiltro>0?' (viagem '+viagemFiltro+')':'')+' como ENTREGUES agora?'))return;
   const hora=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-  alvo.forEach(p=>{p.entregue=true;p.horaEntrega=hora;});
+  alvo.forEach(p=>{p.entregue=true;p.horaEntrega=hora;p.entregaPor=sbNomeUsuario();});
   lsave('slj_ped_bk',pedidos);lsave('slj_ped_ontem_bk',pedidosOntem);
   registrarAtividadePedido();atualizarBadges();renderDia();renderRota();
   toast('✅ '+alvo.length+' pedido(s) marcados como entregues às '+hora+'.');
@@ -10924,7 +10997,7 @@ function toggleEntregueFinItem(pedidoId){
   if(!p) Object.values(historico).forEach(d=>d.forEach(x=>{if(x.id===pedidoId)p=x;}));
   if(!p){toast('Pedido não encontrado.');return;}
   const hora=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-  p.entregue=true;p.horaEntrega=hora;
+  p.entregue=true;p.horaEntrega=hora;p.entregaPor=sbNomeUsuario();
   lsave('slj_ped_bk',pedidos);
   sbPatch('pedidos',`?id=eq.${pedidoId}`,{entregue:true,hora_entrega:hora}).catch(()=>{});
   renderExtratocliente();renderFinanceiro();atualizarBadges();
@@ -10936,7 +11009,7 @@ function desmarcarEntregueFinItem(pedidoId){
   if(!p) Object.values(historico).forEach(d=>d.forEach(x=>{if(x.id===pedidoId)p=x;}));
   if(!p)return;
   if(!confirm('Desmarcar entrega de '+p.clienteNome+'?'))return;
-  aplicarPedidoLocal(pedidoId,{entregue:false,horaEntrega:null,pago:false});
+  aplicarPedidoLocal(pedidoId,{entregue:false,horaEntrega:null,entregaPor:null,pago:false});
   salvarPagoBanco(pedidoId,{entregue:false,hora_entrega:null,pago:false});
   renderExtratocliente();renderFinanceiro();atualizarBadges();
   toast('Entrega desmarcada.');
@@ -12469,7 +12542,7 @@ function aplicarPerfil(perfil){
       b.style.display=(b.getAttribute('onclick')||'').includes("'rota'")?'':'none';
     });
     document.querySelectorAll('.sidebar-section-lbl').forEach(s=>s.style.display='none');
-    document.querySelectorAll('#perfil-badge,#perfil-badge-mobile').forEach(el=>{el.textContent='Entregador 🚚';});
+    document.querySelectorAll('#perfil-badge,#perfil-badge-mobile').forEach(el=>{el.textContent=(sbNomeUsuario()||'Entregador')+' 🚚';});
   }else if(perfil==='estoquista'){
     document.querySelectorAll('.sidebar-item,.mobile-tab').forEach(b=>{
       b.style.display=(b.getAttribute('onclick')||'').includes("'entradas'")?'':'none';
@@ -12499,28 +12572,23 @@ async function entrarComLogin(){
     msg.style.display='block';
   }finally{bt.disabled=false;bt.style.opacity='';}
 }
-// Botão "Entrar como Entregador": só aparece no aparelho onde o link do entregador já foi aberto.
+// Botão "Entrar como Entregador": pede sempre o código, porque é ele que diz quem é a pessoa.
+// Depois de entrar, o aparelho continua logado até tocar em Sair.
 function atualizarBotaoEntregador(){
-  // O botão aparece sempre. No primeiro uso em cada aparelho ele pede o código do entregador e guarda.
   const b=document.getElementById('login-entregador');
   if(b)b.style.display='flex';
 }
 async function entrarEntregadorSalvo(){
   const msg=document.getElementById('login-msg');
-  let cod=localStorage.getItem('slj_acesso_entregador'),digitado=false;
-  if(!cod){
-    cod=(prompt('Código do entregador (pergunte ao Xavier ou à Kélita):')||'').trim();
-    if(!cod)return;
-    digitado=true;
-  }
+  const cod=(prompt('Digite o SEU código de entregador (pergunte ao Xavier ou à Kélita):')||'').trim();
+  if(!cod)return;
   msg.style.display='none';
   try{
     await sbAuth('entregador',{codigo:cod});
-    localStorage.setItem('slj_acesso_entregador',cod);
     if(!entrarPeloPapel())sbSair(false);
   }catch(e){
     if(/bloquead/i.test(String(e.message||''))){msg.textContent='🔒 '+e.message;}
-    else if(e.status===400){localStorage.removeItem('slj_acesso_entregador');msg.textContent=digitado?'Código do entregador errado. Confira e tente de novo.':'O código do entregador mudou. Toque no botão e digite o código novo.';}
+    else if(e.status===400)msg.textContent='Código errado. Confira e tente de novo.';
     else msg.textContent='Não consegui entrar: '+(e.message||e);
     msg.style.display='block';
   }
@@ -12559,6 +12627,7 @@ function entrarEntregador(){
   document.getElementById('login-screen').classList.add('hidden');
   aplicarPerfil('entregador');
   registrarLog('entregador');
+  if(sbNomeUsuario())toast('Olá, '+sbNomeUsuario()+'!');
   iniciarSistemaEntregador();
 }
 
@@ -12789,9 +12858,9 @@ async function sincronizarRapido(){
   if(!perfilAtual)return;
   try{
     const [dbP,dbPOntem,dbPAmanha]=await Promise.all([
-      sbGet('pedidos',`?data=eq.${hojeKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca`),
-      sbGet('pedidos',`?data=eq.${ontemKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca`),
-      sbGet('pedidos',`?data=eq.${amanhaKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca`)
+      sbGet('pedidos',`?data=eq.${hojeKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,entrega_por,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca`),
+      sbGet('pedidos',`?data=eq.${ontemKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,entrega_por,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca`),
+      sbGet('pedidos',`?data=eq.${amanhaKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,entrega_por,data,pago,pago_auto,numero_pedido,foto,local_entrega,brinde,troca,parceria,propaganda,perda,itens_troca`)
     ]);
     let atualizado=false;
     if(dbP&&dbP.length>=0){
@@ -12834,13 +12903,14 @@ async function sincronizarRapido(){
   }catch(e){}
 }
 (function(){
+  localStorage.removeItem('slj_acesso_entregador'); // versões antigas guardavam o código geral no aparelho
   localStorage.removeItem('slj_senha_admin');localStorage.removeItem('slj_senha_gerente');
   // Link do entregador (?acesso=...): entra sozinho e fica logado; o link some da barra de endereço.
   const _acesso=new URLSearchParams(location.search).get('acesso');
   if(_acesso){
     history.replaceState({},'',location.pathname);
     sbAuth('entregador',{codigo:_acesso})
-      .then(()=>{localStorage.setItem('slj_acesso_entregador',_acesso);atualizarBotaoEntregador();if(!entrarPeloPapel())sbSair(false);})
+      .then(()=>{atualizarBotaoEntregador();if(!entrarPeloPapel())sbSair(false);})
       .catch(e=>{const m=document.getElementById('login-msg');if(m){m.textContent=/bloquead/i.test(String(e.message||''))?'🔒 '+e.message:'Este link de acesso não vale mais. Peça um novo ao administrador.';m.style.display='block';}});
     return;
   }
@@ -16613,7 +16683,7 @@ async function abrirCobrancaLote(){
   // pedidos em aberto: banco (inclui os mais antigos) + memória local
   let doBanco=[];
   try{
-    const db=await sbGet('pedidos','?entregue=eq.true&pago=eq.false&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,brinde,troca,parceria,propaganda,perda,itens_troca,local_entrega&order=data&limit=2000');
+    const db=await sbGet('pedidos','?entregue=eq.true&pago=eq.false&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,entrega_por,data,pago,pago_auto,numero_pedido,brinde,troca,parceria,propaganda,perda,itens_troca,local_entrega&order=data&limit=2000');
     doBanco=(db||[]).map(mapPedido);
   }catch(e){}
   const locais=loteTodosLocais();
@@ -16958,7 +17028,7 @@ function cobDiaCiclo(c,cli,hoje){
 async function cobDiaBuscar(forcar){
   if(!forcar&&cobDiaBusca&&Date.now()-cobDiaBuscaTs<120000)return cobDiaBusca;
   const [rows,envios]=await Promise.all([
-    sbGetAll('pedidos','?entregue=eq.true&pago=eq.false&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,brinde,troca,parceria,propaganda,perda,itens_troca,local_entrega&order=data,id'),
+    sbGetAll('pedidos','?entregue=eq.true&pago=eq.false&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,entrega_por,data,pago,pago_auto,numero_pedido,brinde,troca,parceria,propaganda,perda,itens_troca,local_entrega&order=data,id'),
     sbGetAll('cobranca_envios','?order=created_at.asc,id&select=id,cliente_id,pedidos_ids,nfe_numero,boleto_nosso_numero,status,created_at')]);
   if(!Array.isArray(rows)||!Array.isArray(envios))throw new Error('sem resposta do banco');
   const valem=envios.filter(e=>e.nfe_numero||(e.boleto_nosso_numero&&e.status!=='cancelado'));
@@ -17877,7 +17947,7 @@ async function bbDocs(nosso){
   const peds=pids.map(id=>locais.find(p=>String(p.id)===id)).filter(Boolean);
   const faltam=pids.filter(id=>!peds.some(p=>String(p.id)===id));
   if(faltam.length){
-    try{const rows=await sbGet('pedidos','?id=in.('+faltam.map(i=>encodeURIComponent(i)).join(',')+')&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,pago_auto,numero_pedido,troca,parceria,propaganda,perda,itens_troca,local_entrega')||[];
+    try{const rows=await sbGet('pedidos','?id=in.('+faltam.map(i=>encodeURIComponent(i)).join(',')+')&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,entrega_por,data,pago,pago_auto,numero_pedido,troca,parceria,propaganda,perda,itens_troca,local_entrega')||[];
       rows.forEach(rw=>{const p=mapPedido(rw);p.total=Number(p.total)||0;peds.push(p);});}catch(e){console.warn('[bbDocs pedidos]',e);}
   }
   peds.sort((a,b)=>String(a.data).localeCompare(String(b.data)));
