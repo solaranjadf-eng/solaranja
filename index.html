@@ -1189,43 +1189,6 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 
   </div><!-- /dash-2col -->
 
-  <!-- Previsão de caixa: o que entra e o que sai nos próximos 30 dias — só admin -->
-  <div class="card" id="dash-card-caixa" style="display:none;margin-bottom:12px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
-      <div style="font-size:13px;font-weight:700;color:var(--text)">📅 Previsão de caixa <span style="font-weight:500;color:var(--text3)" id="cx-periodo"></span></div>
-      <button class="btn btn-outline" style="height:28px;font-size:11px;padding:0 10px" onclick="caixaLista('d')">Ver dia a dia</button>
-    </div>
-    <div class="cx-boxes">
-      <div class="rec-box" onclick="caixaLista('e')" title="Ver o que entra" style="background:var(--green-bg);border:1px solid var(--green-b);cursor:pointer">
-        <div class="cx-lbl">🟢 Entra</div>
-        <div style="font-size:20px;font-weight:700;color:var(--green);margin-top:2px" id="cx-e">—</div>
-        <div class="cx-sub" id="cx-e-sub"></div>
-      </div>
-      <div class="rec-box" onclick="caixaLista('s')" title="Ver o que sai" style="background:var(--red-bg);border:1px solid var(--red-b);cursor:pointer">
-        <div class="cx-lbl">🔴 Sai</div>
-        <div style="font-size:20px;font-weight:700;color:var(--red);margin-top:2px" id="cx-s">—</div>
-        <div class="cx-sub" id="cx-s-sub"></div>
-      </div>
-      <div class="rec-box" onclick="caixaLista('d')" title="Ver dia a dia" style="background:#EFF6FF;border:1px solid #BFDBFE;cursor:pointer">
-        <div class="cx-lbl" id="cx-r-lbl">⚖️ Diferença</div>
-        <div style="font-size:20px;font-weight:700;margin-top:2px" id="cx-r">—</div>
-        <div class="cx-sub" id="cx-r-sub"></div>
-      </div>
-      <div class="rec-box" onclick="caixaLista('t')" title="Ver o que falta receber sem data" style="background:var(--orange-bg,#FFF7ED);border:1px solid #FED7AA;cursor:pointer">
-        <div class="cx-lbl">🕐 A receber sem data certa</div>
-        <div style="font-size:20px;font-weight:700;color:#C2410C;margin-top:2px" id="cx-t">—</div>
-        <div class="cx-sub" id="cx-t-sub"></div>
-      </div>
-    </div>
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 8px;font-size:12px;color:var(--text2)">
-      <label for="cx-saldo">Quanto tem na conta hoje? (se quiser)</label>
-      <input type="text" id="cx-saldo" inputmode="text" placeholder="R$ 0,00" onchange="caixaSaldoSalvar()" style="width:120px;height:30px;font-size:12px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 8px">
-      <span id="cx-saldo-txt" style="font-weight:600"></span>
-    </div>
-    <div id="cx-semanas"></div>
-    <div style="font-size:10px;color:var(--text3);margin-top:8px" id="cx-obs"></div>
-  </div>
-
   <!-- GRÁFICO: Garrafas por embalagem hoje -->
   <div class="card" style="margin-bottom:12px">
     <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">📦 Mix de embalagens</div>
@@ -1809,6 +1772,46 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button class="fbtn active" id="fin-aba-lista" onclick="setFinAba('lista',this)" style="border-radius:0;border:none;border-bottom:2px solid var(--orange);margin-bottom:-2px;height:38px;padding:0 16px">Pedidos</button>
     <button class="fbtn" id="fin-aba-cliente" onclick="setFinAba('cliente',this)" style="border-radius:0;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;height:38px;padding:0 16px">Por Cliente</button>
     <button class="fbtn" id="fin-aba-novo" onclick="setFinAba('novo',this)" style="border-radius:0;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;height:38px;padding:0 16px">+ Novo Pedido</button>
+    <button class="fbtn" id="fin-aba-caixa" onclick="setFinAba('caixa',this)" style="border-radius:0;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;height:38px;padding:0 16px">📅 Previsão de caixa</button>
+  </div>
+
+  <!-- ABA PREVISÃO DE CAIXA: o que entra e o que sai nos próximos 30 dias — só admin -->
+  <div id="fin-view-caixa" style="display:none">
+  <div class="card" style="margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+      <div style="font-size:13px;font-weight:700;color:var(--text)">📅 Previsão de caixa <span style="font-weight:500;color:var(--text3)" id="cx-periodo"></span></div>
+      <button class="btn btn-outline" style="height:28px;font-size:11px;padding:0 10px" onclick="caixaLista('d')">Ver dia a dia</button>
+    </div>
+    <div class="cx-boxes">
+      <div class="rec-box" onclick="caixaLista('e')" title="Ver o que entra" style="background:var(--green-bg);border:1px solid var(--green-b);cursor:pointer">
+        <div class="cx-lbl">🟢 Entra</div>
+        <div style="font-size:20px;font-weight:700;color:var(--green);margin-top:2px" id="cx-e">—</div>
+        <div class="cx-sub" id="cx-e-sub"></div>
+      </div>
+      <div class="rec-box" onclick="caixaLista('s')" title="Ver o que sai" style="background:var(--red-bg);border:1px solid var(--red-b);cursor:pointer">
+        <div class="cx-lbl">🔴 Sai</div>
+        <div style="font-size:20px;font-weight:700;color:var(--red);margin-top:2px" id="cx-s">—</div>
+        <div class="cx-sub" id="cx-s-sub"></div>
+      </div>
+      <div class="rec-box" onclick="caixaLista('d')" title="Ver dia a dia" style="background:#EFF6FF;border:1px solid #BFDBFE;cursor:pointer">
+        <div class="cx-lbl" id="cx-r-lbl">⚖️ Diferença</div>
+        <div style="font-size:20px;font-weight:700;margin-top:2px" id="cx-r">—</div>
+        <div class="cx-sub" id="cx-r-sub"></div>
+      </div>
+      <div class="rec-box" onclick="caixaLista('t')" title="Ver o que falta receber sem data" style="background:var(--orange-bg,#FFF7ED);border:1px solid #FED7AA;cursor:pointer">
+        <div class="cx-lbl">🕐 A receber sem data certa</div>
+        <div style="font-size:20px;font-weight:700;color:#C2410C;margin-top:2px" id="cx-t">—</div>
+        <div class="cx-sub" id="cx-t-sub"></div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 8px;font-size:12px;color:var(--text2)">
+      <label for="cx-saldo">Quanto tem na conta hoje? (se quiser)</label>
+      <input type="text" id="cx-saldo" inputmode="text" placeholder="R$ 0,00" onchange="caixaSaldoSalvar()" style="width:120px;height:30px;font-size:12px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 8px">
+      <span id="cx-saldo-txt" style="font-weight:600"></span>
+    </div>
+    <div id="cx-semanas"></div>
+    <div style="font-size:10px;color:var(--text3);margin-top:8px" id="cx-obs"></div>
+  </div>
   </div>
 
   <!-- ABA PEDIDOS -->
@@ -4325,6 +4328,8 @@ function setTab(t){
   if(t==='resumo')   {renderResumo();atualizarMeta();}
   if(t==='producao') {renderProducao();try{renderBlingConfigTabela();}catch(e){}}
   if(t==='financeiro'){
+    document.getElementById('fin-aba-caixa').style.display=dashRecVisivel()?'':'none';
+    if(finAbaAtual==='caixa')setFinAba('caixa',document.getElementById('fin-aba-caixa'));
     const el=document.getElementById('fin-data');
     if(!el.value)el.value=hojeKey;
     renderFinanceiro();
@@ -4697,7 +4702,7 @@ function dashPixLista(f){
     (grupos.length?grupos.map(l=>'<div style="border-bottom:1px solid var(--border);padding:9px 4px;font-size:12px"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+escLoc(l[0].cliente)+'</strong><strong style="white-space:nowrap">'+moeda(soma(l))+'</strong></div>'+l.sort((a,b)=>String(a.data).localeCompare(String(b.data))).map(linha).join('')+'</div>').join(''):'<div class="empty"><p>Nada aqui.</p></div>')+
     '<div style="font-size:10px;color:var(--text3);margin-top:10px">Cobranças enviadas pelo WhatsApp e ainda sem boleto. "Pago" é o que está marcado como pago no sistema, à mão ou pelo comprovante do cliente.</div></div>';
 }
-// ── Início: previsão de caixa dos próximos 30 dias ──
+// ── Financeiro → Previsão de caixa dos próximos 30 dias (só admin) ──
 // Entra: boletos do BB a vencer, pelo vencimento. Sai: o que já se sabe que vai ser pago. Não conta venda nova nem compra
 // nova de laranja, fruta e gasolina. Boleto vencido, PIX em aberto e entrega ainda não cobrada ficam à parte, sem data.
 const CX_DIAS=30,CX_ENTREGAS_DIAS=45;            // entrega sem cobrança mais antiga que isso não entra como provável
@@ -4838,10 +4843,15 @@ function caixaDiaADia(c,saldo){
   let ac=saldo||0;
   return Object.keys(dias).sort().map(d=>{ac+=cxSoma(dias[d].e)-cxSoma(dias[d].s);return {data:d,...dias[d],ac};});
 }
+function caixaVisivel(){return finAbaAtual==='caixa'&&dashRecVisivel()&&document.getElementById('page-financeiro').classList.contains('active');}
+// Usa as mesmas consultas do Início (boletos do BB e PIX). doInicio: o renderDash já chamou o dashReceberInit
+function caixaAbrir(doInicio){
+  if(!caixaVisivel())return;
+  if(!doInicio)dashReceberInit();
+  caixaRender();caixaAtualizar();
+}
 function caixaRender(){
-  const card=document.getElementById('dash-card-caixa');if(!card)return;
-  if(!dashRecVisivel()){card.style.display='none';return;}
-  card.style.display='';
+  if(!caixaVisivel())return;
   const {bb,o}=caixaDados(),c=caixaMontar(o),saldo=caixaSaldo();
   const set=(id,t)=>{document.getElementById(id).textContent=t;};
   const E=cxSoma(c.entra),S=cxSoma(c.sai),T=cxSoma(c.semData),r=E-S+(saldo||0),cor=v=>v<0?'var(--red)':'var(--green)';
@@ -5360,7 +5370,7 @@ function renderDash(){
   try{renderAvisoNota();}catch(e){}
   try{dashCarregarAntigos();}catch(e){}
   try{dashReceberInit();}catch(e){}
-  try{caixaRender();caixaAtualizar();}catch(e){console.warn('[caixa]',e);}
+  try{caixaAbrir(true);}catch(e){console.warn('[caixa]',e);}
   try{dashAtualizarRotulos();}catch(e){}
   const h=hoje.getHours();
   const sd=document.getElementById('dash-saudacao');if(sd)sd.textContent=(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+'!';
@@ -10929,14 +10939,17 @@ let novoFinQtds = {};
 let novoFinSaborAtual = 'laranja';
 
 function setFinAba(aba, btn){
+  if(aba==='caixa'&&!dashRecVisivel()){aba='lista';btn=document.getElementById('fin-aba-lista');}
   finAbaAtual = aba;
   try{localStorage.setItem('slj_fin_aba',aba);}catch(e){}
-  document.querySelectorAll('#page-financeiro .fbtn[id^="fin-aba"]').forEach(b=>b.style.borderBottomColor='transparent');
+  document.querySelectorAll('#page-financeiro .fbtn[id^="fin-aba"]').forEach(b=>{b.style.borderBottomColor='transparent';b.classList.toggle('active',b.id==='fin-aba-'+aba);});
   if(btn) btn.style.borderBottomColor='var(--orange)';
   document.getElementById('fin-view-lista').style.display = aba==='lista'?'':'none';
   document.getElementById('fin-view-cliente').style.display = aba==='cliente'?'':'none';
   document.getElementById('fin-view-novo').style.display = aba==='novo'?'':'none';
+  document.getElementById('fin-view-caixa').style.display = aba==='caixa'?'':'none';
   if(aba==='lista') renderFinanceiro();
+  if(aba==='caixa') caixaAbrir();
   if(aba==='novo') initNovoFinForm();
 }
 
