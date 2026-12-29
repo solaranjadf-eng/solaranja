@@ -747,7 +747,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-i</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-k</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1760,17 +1760,16 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 
   <!-- KPIs -->
   <div class="stats-grid" style="margin-bottom:12px">
-    <div class="stat-card"><div class="stat-label">Recebido</div><div class="stat-val green" id="fin-recebido">R$ 0</div></div>
-    <div class="stat-card"><div class="stat-label">A Receber</div><div class="stat-val orange" id="fin-pendente">R$ 0</div></div>
-    <div class="stat-card full"><div class="stat-label">Total em débito — todos os períodos</div><div class="stat-val" id="fin-debito-total">R$ 0</div><div class="stat-sub" id="fin-debito-clientes"></div></div>
+    <div class="stat-card"><div class="stat-label">Recebido — pedidos de hoje</div><div class="stat-val green" id="fin-recebido">R$ 0</div></div>
+    <div class="stat-card"><div class="stat-label">A Receber — pedidos de hoje</div><div class="stat-val orange" id="fin-pendente">R$ 0</div></div>
+    <div class="stat-card full" onclick="finDebitosAbrir()" title="Ver todos os pedidos em débito" style="cursor:pointer"><div class="stat-label">Total em débito — todos os períodos</div><div class="stat-val" id="fin-debito-total">R$ 0</div><div class="stat-sub" id="fin-debito-clientes"></div><div style="font-size:11px;font-weight:700;color:var(--red);margin-top:4px">Ver todos em débito ›</div></div>
   </div>
 
   <button class="btn btn-primary btn-full" style="margin-bottom:12px" onclick="abrirCobrancaLote()">🚀 Cobrança em lote (vários clientes de uma vez)</button>
 
   <!-- ABAS INTERNAS -->
   <div style="display:flex;border-bottom:2px solid var(--border);margin-bottom:14px;gap:0">
-    <button class="fbtn active" id="fin-aba-lista" onclick="setFinAba('lista',this)" style="border-radius:0;border:none;border-bottom:2px solid var(--orange);margin-bottom:-2px;height:38px;padding:0 16px">Pedidos</button>
-    <button class="fbtn" id="fin-aba-cliente" onclick="setFinAba('cliente',this)" style="border-radius:0;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;height:38px;padding:0 16px">Por Cliente</button>
+    <button class="fbtn active" id="fin-aba-cliente" onclick="setFinAba('cliente',this)" style="border-radius:0;border:none;border-bottom:2px solid var(--orange);margin-bottom:-2px;height:38px;padding:0 16px">Por Cliente</button>
     <button class="fbtn" id="fin-aba-novo" onclick="setFinAba('novo',this)" style="border-radius:0;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;height:38px;padding:0 16px">+ Novo Pedido</button>
     <button class="fbtn" id="fin-aba-caixa" onclick="setFinAba('caixa',this)" style="border-radius:0;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;height:38px;padding:0 16px">📅 Previsão de caixa</button>
   </div>
@@ -1809,33 +1808,8 @@ html.ja-logado .loading-overlay{background:var(--creme)}
   </div>
   </div>
 
-  <!-- ABA PEDIDOS -->
-  <div id="fin-view-lista">
-    <!-- Filtros de período -->
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
-      <button class="fbtn active" id="fin-btn-hoje" onclick="setFinPeriodo('hoje',this)">Hoje</button>
-      <button class="fbtn" onclick="setFinPeriodo('ontem',this)">Ontem</button>
-      <button class="fbtn" onclick="setFinPeriodo('mes',this)">Este mês</button>
-      <button class="fbtn" onclick="setFinPeriodo('mesant',this)">Mês anterior</button>
-      <button class="fbtn" onclick="setFinPeriodo('ano',this)">Este ano</button>
-      <button class="fbtn" onclick="setFinPeriodo('data',this)">Data específica</button>
-    </div>
-    <div id="fin-data-wrap" style="display:none;margin-bottom:10px">
-      <input type="date" id="fin-data" onchange="renderFinanceiro()">
-    </div>
-    <!-- Filtros de situação -->
-    <div class="filter-bar" id="fin-filtros" style="margin-bottom:10px">
-      <button class="fbtn active" onclick="setFiltroFin('todos',this)">Todos</button>
-      <button class="fbtn" onclick="setFiltroFin('pendente',this)">A Receber</button>
-      <button class="fbtn" onclick="setFiltroFin('pago',this)">Pagos</button>
-      <button class="fbtn" onclick="setFiltroFin('debito-total',this)" style="color:var(--red)">Todos em débito</button>
-    </div>
-    <p class="sec-label" id="fin-sec-label"></p>
-    <div id="fin-list"></div>
-  </div>
-
   <!-- ABA POR CLIENTE -->
-  <div id="fin-view-cliente" style="display:none">
+  <div id="fin-view-cliente">
     <div class="search-wrap">
       <span class="si">⊙</span>
       <input type="search" id="fin-busca-cli" placeholder="Buscar cliente..." oninput="buscarClienteFin()" autocomplete="off">
@@ -3438,6 +3412,15 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button class="btn btn-outline btn-full" onclick="fecharModal('sem-custo')" style="margin-top:12px">Fechar</button>
   </div>
 </div>
+<!-- FINANCEIRO: todos os pedidos em débito, por cliente -->
+<div class="modal-bg" id="modal-fin-debitos">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-label="Todos em débito">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Todos em débito</div>
+    <div id="fin-debitos-corpo"></div>
+    <button class="btn btn-outline btn-full" onclick="fecharModal('fin-debitos')" style="margin-top:14px">Fechar</button>
+  </div>
+</div>
 <div class="modal-bg" id="modal-det-card">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="det-card-titulo">
     <div class="modal-handle"></div>
@@ -3841,7 +3824,7 @@ let comprasLaranja=load('slj_compras_lar',[]).map(c=>({...c,obs:larObsLimpa(c.ob
 let fornecedores=load('slj_fornecedores',[]);
 
 let rotaOrdem=load('slj_rota_ordem',[]);
-let filtroAtual='todos', filtroFin='todos';
+let filtroAtual='todos';
 let sel=null, qtds={}, qtdsTroca={}, editPedIdx=null, editPedQtds={}, editClienteId=null, editClienteIdModal=null;
 let fotoEntregaIdx=null, fotoBase64=null, fotoEntregaPedido=null;
 let saborAtualPedido='laranja';
@@ -4325,8 +4308,6 @@ function setTab(t){
   if(t==='financeiro'){
     document.getElementById('fin-aba-caixa').style.display=dashRecVisivel()?'':'none';
     if(finAbaAtual==='caixa')setFinAba('caixa',document.getElementById('fin-aba-caixa'));
-    const el=document.getElementById('fin-data');
-    if(!el.value)el.value=hojeKey;
     renderFinanceiro();
   }
   if(t==='estoque'){ renderEstoque(); atualizarSaldosEstoque(); }
@@ -4890,21 +4871,6 @@ function dashAtualizarRotulos(){
   set('dash-lbl-fat','Faturamento '+suf);set('dash-lbl-ped','Pedidos '+suf);set('dash-lbl-lit','Litros total '+suf);set('dash-lbl-nfe','NF-e emitidas '+suf);
   set('dash-lbl-lucro-pct','Lucro '+suf);set('dash-lbl-imposto-nf','Imposto '+suf);
 }
-function dashAbrirParcerias(){
-  const ids=(window._dashParcIds||[]);
-  if(!ids.length)return;
-  window.open(location.pathname+'?parcerias='+encodeURIComponent(ids.join(',')),'_blank','noopener');
-}
-function finParcMostrar(){
-  const el=document.getElementById('fin-list');if(!el||!finParcIds)return;
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido(String));
-  const ps=todos.filter(p=>finParcIds.includes(String(p.id))).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
-  const un=ps.reduce((s,p)=>p.itens.reduce((ss,it)=>ss+it.qtd,s),0);
-  el.innerHTML=`<div style="background:#EFF6FF;border:1px solid #93C5FD;border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-    <div style="font-size:13px;font-weight:700;color:#1D4ED8">🤝 Parcerias (entregas gratuitas) · ${ps.length} pedido(s) · ${un} un</div>
-    <button onclick="finParcIds=null;renderFinanceiro()" style="font-size:11px;background:var(--white);border:1px solid var(--border);border-radius:4px;padding:4px 10px;cursor:pointer">✕ Voltar ao financeiro</button>
-  </div>`+(ps.length?ps.map(p=>renderFinItem(p,p.data)).join(''):'<div class="empty"><p>Carregando pedidos...</p></div>');
-}
 // ── Início: imposto estimado = valor das NF-e emitidas × alíquota fixa ──
 // Alíquota = imposto pago ÷ total de notas do mês-base no Bling, valores confirmados pelo Xavier em 22/12/2026.
 const ALIQ_BASE={chave:'2026-11',mes:'novembro/2026',imposto:2897.76,notas:54638.7};
@@ -5151,8 +5117,7 @@ function detGratisRender(t){
     <div id="det-card-total" style="font-size:24px;font-weight:800;color:var(--verde);margin:2px 0">${moeda(o.v)}</div>
     <div style="font-size:12px;color:var(--text2);margin-bottom:6px">${o.u} un · ${detLitros(o.l)} × litro médio ${moeda(media)}</div>`
     +((t==='total'?Object.keys(DET_GRATIS).filter(k=>g[k].u).map(k=>detGrupo(DET_GRATIS[k]+' · '+g[k].u+' un · '+detLitros(g[k].l),moeda(g[k].v))+detGratisLinhas(k)).join(''):detGratisLinhas(t))
-      ||'<div style="font-size:13px;color:var(--text3);padding:10px 0">Nenhum pedido neste período.</div>')
-    +(t==='parceria'&&o.u?'<button class="btn btn-outline btn-full" onclick="dashAbrirParcerias()" style="margin-top:14px">Ver no Financeiro</button>':'');
+      ||'<div style="font-size:13px;color:var(--text3);padding:10px 0">Nenhum pedido neste período.</div>');
 }
 function detCardRender(){
   if(_detCardAberto.startsWith('g-')){detGratisRender(_detCardAberto.slice(2));return;}
@@ -5339,9 +5304,6 @@ function renderDash(){
   const arec=listaVendas.filter(p=>devendo(p)).reduce((s,p)=>s+p.total,0);
   const litros=listaVendas.reduce((s,p)=>p.itens.reduce((ss,it)=>ss+(LITROS[it.tam]||0)*it.qtd,s),0);
   const garrafas=listaVendas.reduce((s,p)=>p.itens.reduce((ss,it)=>ss+it.qtd,s),0);
-  // Parcerias do período
-  const listaParceria=lista.filter(p=>p.parceria);
-  window._dashParcIds=listaParceria.map(p=>p.id);
 
   const el=id=>document.getElementById(id);
   if(el('dash-fat'))     el('dash-fat').textContent=moeda(fat);
@@ -6738,7 +6700,6 @@ function renderHistorico(){
 }
 
 function setFiltro(f,btn){filtroAtual=f;document.querySelectorAll('.filter-bar .fbtn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderDia();}
-function setFiltroFin(f,btn){filtroFin=f;document.querySelectorAll('#page-financeiro .filter-bar .fbtn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderFinanceiro();}
 
 // ── BADGES ─────────────────────────────────────────────────────────────────
 function atualizarBadges(){
@@ -10671,65 +10632,6 @@ function imprimirOrdemProducao(){
 }
 
 // ── FINANCEIRO ─────────────────────────────────────────────────────────────
-let finPeriodo='hoje';
-
-function setFinPeriodo(p,btn){
-  finPeriodo=p;
-  if(filtroFin==='debito-total') filtroFin='todos';
-  document.querySelectorAll('#page-financeiro .action-row .fbtn').forEach(b=>b.classList.remove('active'));
-  if(btn)btn.classList.add('active');
-  const wrap=document.getElementById('fin-data-wrap');
-  if(wrap) wrap.style.display=p==='data'?'block':'none';
-  document.querySelectorAll('#fin-filtros .fbtn').forEach(b=>b.classList.remove('active'));
-  const primBtn=document.querySelector('#fin-filtros .fbtn');
-  if(primBtn)primBtn.classList.add('active');
-  filtroFin='todos';
-  renderFinanceiro();
-}
-
-function getPedidosPeriodo(){
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha];
-  Object.values(historico).forEach(d=>d.forEach(p=>{if(!todos.find(x=>x.id===p.id))todos.push(p);}));
-  const mesAtual=hojeKey.slice(0,7);
-  const anoAtual=hojeKey.slice(0,4);
-  const d=new Date(hoje);d.setMonth(d.getMonth()-1);
-  const mesAnt=d.toLocaleDateString('pt-BR',{year:'numeric',month:'2-digit'}).split('/').reverse().join('-').slice(0,7);
-  const ontem=new Date(hoje);ontem.setDate(ontem.getDate()-1);
-  const ontemKeyFin=ontem.toLocaleDateString('pt-BR',{year:'numeric',month:'2-digit',day:'2-digit'}).split('/').reverse().join('-');
-  if(finPeriodo==='hoje')   return todos.filter(p=>p.data===hojeKey);
-  if(finPeriodo==='ontem')  return todos.filter(p=>p.data===ontemKeyFin);
-  if(finPeriodo==='mes')    return todos.filter(p=>p.data&&p.data.startsWith(mesAtual));
-  if(finPeriodo==='mesant') return todos.filter(p=>p.data&&p.data.startsWith(mesAnt));
-  if(finPeriodo==='ano')    return todos.filter(p=>p.data&&p.data.startsWith(anoAtual));
-  if(finPeriodo==='data'){
-    const dataEl=document.getElementById('fin-data');
-    const dk=dataEl?dataEl.value:hojeKey;
-    return todos.filter(p=>p.data===dk);
-  }
-  return todos.filter(p=>p.data===hojeKey);
-}
-
-function getPeriodoLabel(){
-  const d=new Date(hoje);d.setMonth(d.getMonth()-1);
-  const ontem=new Date(hoje);ontem.setDate(ontem.getDate()-1);
-  const labels={
-    'hoje':'Hoje — '+hoje.toLocaleDateString('pt-BR',{day:'2-digit',month:'long'}),
-    'ontem':'Ontem — '+ontem.toLocaleDateString('pt-BR',{day:'2-digit',month:'long'}),
-    'mes':'Este mês — '+hoje.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),
-    'mesant':'Mês anterior — '+d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),
-    'ano':'Ano todo — '+hojeKey.slice(0,4),
-    'data':'Data específica',
-  };
-  return labels[finPeriodo]||'Período';
-}
-
-function setFiltroFin(f,btn){
-  filtroFin=f;
-  document.querySelectorAll('#fin-filtros .fbtn').forEach(b=>b.classList.remove('active'));
-  if(btn)btn.classList.add('active');
-  renderFinanceiro();
-}
-
 async function marcarPagoHistorico(pedidoId,dataKey){
   const atualizarNaLista=(lista)=>{
     const i=lista.findIndex(p=>p.id===pedidoId);
@@ -10744,110 +10646,53 @@ async function marcarPagoHistorico(pedidoId,dataKey){
   atualizarBadges();renderFinanceiro();toast('Pagamento confirmado.');
 }
 
-let finParcIds=null;
 function renderFinanceiro(){
   cobCarregarCobrados();
-  const lista=getPedidosPeriodo();
-  const periodoLabel=getPeriodoLabel();
-  const recebido=lista.filter(p=>p.pago).reduce((s,p)=>s+p.total,0);
-  const pendente=lista.filter(p=>devendo(p)).reduce((s,p)=>s+p.total,0);
-  const todosGeral=[...pedidos,...pedidosOntem];Object.values(historico).forEach(d=>d.forEach(p=>{if(!todosGeral.find(x=>x.id===p.id))todosGeral.push(p);}));
-  const debTotal=todosGeral.filter(p=>devendo(p)).reduce((s,p)=>s+p.total,0);
-  const debClientes=new Set(todosGeral.filter(p=>devendo(p)).map(p=>p.clienteId)).size;
+  const recebido=pedidos.filter(p=>p.pago).reduce((s,p)=>s+p.total,0);
+  const pendente=pedidos.filter(p=>devendo(p)).reduce((s,p)=>s+p.total,0);
+  const emDebito=[...pedidos,...pedidosOntem,...Object.values(historico).flat()].filter(semIdRepetido()).filter(p=>devendo(p));
   document.getElementById('fin-recebido').textContent=moeda(recebido);
   document.getElementById('fin-pendente').textContent=moeda(pendente);
-  document.getElementById('fin-debito-total').textContent=moeda(debTotal);
-  document.getElementById('fin-debito-clientes').textContent=debClientes+' cliente(s) em débito (total geral)';
-  const secLabel=document.getElementById('fin-sec-label');
-  if(secLabel) secLabel.textContent=finParcIds?'Pedidos de parceria':periodoLabel;
+  document.getElementById('fin-debito-total').textContent=moeda(emDebito.reduce((s,p)=>s+p.total,0));
+  document.getElementById('fin-debito-clientes').textContent=new Set(emDebito.map(p=>p.clienteId)).size+' cliente(s) em débito (total geral)';
+  if(document.getElementById('modal-fin-debitos').classList.contains('open'))finDebitosRender();
+}
 
-  if(finParcIds){finParcMostrar();return;}
-  if(filtroFin==='debito-total'){
-    const el=document.getElementById('fin-list');
-    el.innerHTML='<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">🔄 Consultando banco...</div>';
-    sbGet('pedidos','?entregue=eq.true&pago=eq.false&select=id,cliente_id,cliente_nome,cnpj,data,hora,total,itens,parceria&order=data.desc&limit=500'+SEM_COBRANCA_BD).then(dbDebitos=>{
-      if(!dbDebitos||!dbDebitos.length){
-        el.innerHTML='<div class="empty"><span class="empty-icon">○</span><p>Nenhum débito em aberto.</p></div>';
-        return;
-      }
-      // normalizar campos para o padrão local, excluir parcerias (não são dívidas)
-      const emDebito=dbDebitos.filter(p=>!p.parceria).map(p=>({
-        id:p.id,
-        clienteId:p.cliente_id,
-        clienteNome:p.cliente_nome,
-        cnpj:p.cnpj,
-        data:p.data,
-        hora:p.hora,
-        total:p.total,
-        itens:typeof p.itens==='string'?JSON.parse(p.itens):p.itens||[],
-        entregue:true,
-        pago:false
-      }));
-      const porCliente={};
-      emDebito.forEach(p=>{
-        if(!porCliente[p.clienteId])porCliente[p.clienteId]={nome:p.clienteNome,total:0,pedidos:[]};
-        porCliente[p.clienteId].total+=p.total;
-        porCliente[p.clienteId].pedidos.push(p);
-      });
-      const clientesOrd=Object.values(porCliente).sort((a,b)=>b.total-a.total);
-      const totalGeral=emDebito.reduce((s,p)=>s+p.total,0);
-      el.innerHTML=`<div style="background:var(--red-bg);border:1px solid var(--red-b);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center">
-        <div style="font-size:12px;font-weight:700;color:var(--red)">${emDebito.length} pedido(s) em aberto · ${clientesOrd.length} cliente(s)</div>
-        <div style="font-size:16px;font-weight:800;color:var(--red)">${moeda(totalGeral)}</div>
-      </div>`+clientesOrd.map(c=>`<div class="card" style="margin-bottom:8px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <div style="font-size:14px;font-weight:700">${c.nome}</div>
-          <div style="font-size:15px;font-weight:800;color:var(--red)">${moeda(c.total)}</div>
-        </div>
-        ${c.pedidos.map(p=>`<div style="border-top:1px solid var(--border);padding-top:6px;margin-top:6px">
-          ${renderFinItem(p,p.data)}
-        </div>`).join('')}
-      </div>`).join('');
-    }).catch(()=>{
-      // fallback para dados locais se banco falhar
-      const emDebito=todosGeral.filter(p=>devendo(p));
-      if(!emDebito.length){el.innerHTML='<div class="empty"><span class="empty-icon">○</span><p>Nenhum débito em aberto.</p></div>';return;}
-      const porData={};
-      emDebito.forEach(p=>{if(!porData[p.data])porData[p.data]=[];porData[p.data].push(p);});
-      const datasOrd=Object.keys(porData).sort((a,b)=>b.localeCompare(a));
-      el.innerHTML=datasOrd.map(dk=>{
-        const dFmt=new Date(dk+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});
-        const tval=porData[dk].reduce((s,p)=>s+p.total,0);
-        return`<div style="margin-bottom:14px"><div class="sec-label" style="margin-bottom:6px">${dFmt} · ${moeda(tval)} a receber</div>${porData[dk].map(p=>renderFinItem(p,dk)).join('')}</div>`;
-      }).join('');
-    });
-    return;
+// ── Financeiro: clicar em "Total em débito" mostra todos os pedidos em aberto, por cliente ──
+function finDebitosAbrir(){
+  document.getElementById('fin-debitos-corpo').innerHTML='<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">🔄 Consultando banco...</div>';
+  document.getElementById('modal-fin-debitos').classList.add('open');
+  finDebitosRender();
+}
+async function finDebitosRender(){
+  const el=document.getElementById('fin-debitos-corpo');
+  let emDebito;
+  try{
+    const db=await sbGet('pedidos','?entregue=eq.true&pago=eq.false&select=id,cliente_id,cliente_nome,cnpj,data,hora,total,itens,parceria&order=data.desc&limit=500'+SEM_COBRANCA_BD);
+    if(!db)throw new Error('sem resposta do banco');
+    // parceria não é dívida
+    emDebito=db.filter(p=>!p.parceria).map(p=>({id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,data:p.data,hora:p.hora,total:p.total,
+      itens:typeof p.itens==='string'?JSON.parse(p.itens):p.itens||[],entregue:true,pago:false}));
+  }catch(e){ // banco fora do ar: usa o que está no aparelho
+    emDebito=[...pedidos,...pedidosOntem,...Object.values(historico).flat()].filter(semIdRepetido()).filter(p=>devendo(p));
   }
-
-  let filtrada=lista.slice();
-  if(filtroFin==='pendente') filtrada=lista.filter(p=>devendo(p));
-  if(filtroFin==='pago')     filtrada=lista.filter(p=>p.pago);
-
-  const el=document.getElementById('fin-list');
-  if(!filtrada.length){
-    el.innerHTML='<div class="empty"><span class="empty-icon">○</span><p>Nenhum registro no período.</p></div>';
-    return;
-  }
-
-  if(finPeriodo==='mes'||finPeriodo==='mesant'||finPeriodo==='ano'){
-    const porData={};
-    filtrada.forEach(p=>{if(!porData[p.data])porData[p.data]=[];porData[p.data].push(p);});
-    const datasOrd=Object.keys(porData).sort((a,b)=>b.localeCompare(a));
-    el.innerHTML=datasOrd.map(dk=>{
-      const dFmt=new Date(dk+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});
-      const tval=porData[dk].reduce((s,p)=>s+p.total,0);
-      const tpago=porData[dk].filter(p=>p.pago).reduce((s,p)=>s+p.total,0);
-      return`<div style="margin-bottom:14px">
-        <div style="background:var(--sand);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 12px;margin-bottom:6px;display:flex;justify-content:space-between">
-          <div><div style="font-size:12px;font-weight:700;color:var(--text2)">${dFmt}</div>
-          <div style="font-size:11px;color:var(--text3)">${porData[dk].length} pedido(s) · Recebido: ${moeda(tpago)}</div></div>
-          <div style="font-family:'Inter',sans-serif;font-size:14px;color:var(--orange-dark)">${moeda(tval)}</div>
-        </div>
-        ${porData[dk].map(p=>renderFinItem(p,dk)).join('')}
-      </div>`;}).join('');
-  }else{
-    el.innerHTML=filtrada.slice().reverse().map(p=>renderFinItem(p,p.data)).join('');
-  }
+  if(!emDebito.length){el.innerHTML='<div class="empty"><span class="empty-icon">○</span><p>Nenhum débito em aberto.</p></div>';return;}
+  const porCliente={};
+  emDebito.forEach(p=>{
+    const c=porCliente[p.clienteId]||(porCliente[p.clienteId]={nome:p.clienteNome,total:0,pedidos:[]});
+    c.total+=p.total;c.pedidos.push(p);
+  });
+  const clientesOrd=Object.values(porCliente).sort((a,b)=>b.total-a.total);
+  el.innerHTML=`<div style="background:var(--red-bg);border:1px solid var(--red-b);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center">
+    <div style="font-size:12px;font-weight:700;color:var(--red)">${emDebito.length} pedido(s) em aberto · ${clientesOrd.length} cliente(s)</div>
+    <div style="font-size:16px;font-weight:800;color:var(--red)">${moeda(emDebito.reduce((s,p)=>s+p.total,0))}</div>
+  </div>`+clientesOrd.map(c=>`<div class="card" style="margin-bottom:8px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div style="font-size:14px;font-weight:700">${c.nome}</div>
+      <div style="font-size:15px;font-weight:800;color:var(--red)">${moeda(c.total)}</div>
+    </div>
+    ${c.pedidos.map(p=>`<div style="border-top:1px solid var(--border);padding-top:6px;margin-top:6px">${renderFinItem(p,p.data)}</div>`).join('')}
+  </div>`).join('');
 }
 
 function renderFinItem(p,dataKey){
@@ -10887,23 +10732,21 @@ async function getNextNumeroPedido(){
 }
 
 // ── FINANCEIRO — ABAS ──────────────────────────────────────────────────────
-let finAbaAtual = 'lista';
+let finAbaAtual = 'cliente';
 let finCliSelecionado = null;
 let novoFinCliSelecionado = null;
 let novoFinQtds = {};
 let novoFinSaborAtual = 'laranja';
 
 function setFinAba(aba, btn){
-  if(aba==='caixa'&&!dashRecVisivel()){aba='lista';btn=document.getElementById('fin-aba-lista');}
+  if(aba==='caixa'&&!dashRecVisivel()){aba='cliente';btn=document.getElementById('fin-aba-cliente');}
   finAbaAtual = aba;
   try{localStorage.setItem('slj_fin_aba',aba);}catch(e){}
   document.querySelectorAll('#page-financeiro .fbtn[id^="fin-aba"]').forEach(b=>{b.style.borderBottomColor='transparent';b.classList.toggle('active',b.id==='fin-aba-'+aba);});
   if(btn) btn.style.borderBottomColor='var(--orange)';
-  document.getElementById('fin-view-lista').style.display = aba==='lista'?'':'none';
   document.getElementById('fin-view-cliente').style.display = aba==='cliente'?'':'none';
   document.getElementById('fin-view-novo').style.display = aba==='novo'?'':'none';
   document.getElementById('fin-view-caixa').style.display = aba==='caixa'?'':'none';
-  if(aba==='lista') renderFinanceiro();
   if(aba==='caixa') caixaAbrir();
   if(aba==='novo') initNovoFinForm();
 }
@@ -12958,18 +12801,15 @@ function iniciarSistema(){
   // Carregar histórico do cache local — dados ficam disponíveis imediatamente
   const histCache=load('slj_hist_bk',{});
   if(Object.keys(histCache).length>0) historico=histCache;
-  const _parcUrl=new URLSearchParams(location.search).get('parcerias');
-  if(_parcUrl){window.history.replaceState({},'',location.pathname);finParcIds=_parcUrl.split(',').map(x=>x.trim()).filter(Boolean);}
   const _cidUrl=new URLSearchParams(location.search).get('cliente');
   const _abrirCli=()=>{try{const _c=clientes.find(c=>String(c.id)===String(_cidUrl));if(_c){setTab('financeiro');setFinAba('cliente',document.getElementById('fin-aba-cliente'));selecionarClienteFin(_c.id);return true;}}catch(e){}return false;};
   // Vindo de Cobranças: abre direto o financeiro do cliente (com dados do cache), sem passar pelo Início
   let _jaAbriu=false;
   if(_cidUrl){window.history.replaceState({},'',location.pathname);_jaAbriu=_abrirCli();}
-  if(finParcIds){setTab('financeiro');}
-  const abaAtiva=_jaAbriu||finParcIds?'financeiro':(localStorage.getItem('slj_aba_ativa')||'dash');
+  const abaAtiva=_jaAbriu?'financeiro':(localStorage.getItem('slj_aba_ativa')||'dash');
   // Ao atualizar a página: já abre na aba em que o usuário estava (com os dados do cache), sem passar pelo Início
   let _gen0=window._tabGen||0;
-  if(!_jaAbriu&&!finParcIds){
+  if(!_jaAbriu){
     // espera o resto do script carregar (algumas abas usam variáveis declaradas mais abaixo)
     const _ini=()=>{if((window._tabGen||0)!==_gen0)return;try{_restaurarAba(abaAtiva);}catch(e){}_gen0=window._tabGen||0;};
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_ini,{once:true});else setTimeout(_ini,0);
@@ -12981,7 +12821,6 @@ function iniciarSistema(){
     // Ir direto para a aba que estava ativa — mas só se o usuário não trocou de aba enquanto a sincronização rodava
     if((window._tabGen||0)!==_gen0){ /* usuário já escolheu outra aba: respeita */ }
     else if(_jaAbriu){ _abrirCli(); } else _restaurarAba(abaAtiva);
-    if(finParcIds) renderFinanceiro();
     // Re-renderizar rota/dia após sync completa (pode ter novos pedidos de amanhã)
     if(document.getElementById('page-rota')?.classList.contains('active')) renderRota();
     if(document.getElementById('page-dia')?.classList.contains('active')) renderDia();
@@ -12993,12 +12832,12 @@ function iniciarSistema(){
   if(pedidos.length>0||pedidosAmanha.length>0) registrarAtividadePedido();
 }
 
-// Abre a aba salva e também a sub-aba (Financeiro: Pedidos/Por cliente/Novo; Compras: Cartão/Boletos/Semanais)
+// Abre a aba salva e também a sub-aba (Financeiro: Por cliente/Novo/Previsão de caixa; Compras: Cartão/Boletos/Semanais)
 function _restaurarAba(t){
   setTab(t);
   if(t==='financeiro'){
     const sub=localStorage.getItem('slj_fin_aba');
-    if(sub&&sub!=='lista'&&document.getElementById('fin-aba-'+sub)){
+    if(sub&&document.getElementById('fin-aba-'+sub)){
       setFinAba(sub,document.getElementById('fin-aba-'+sub));
       const cid=localStorage.getItem('slj_fin_cli');
       if(sub==='cliente'&&cid){const c=clientes.find(x=>String(x.id)===cid);if(c)selecionarClienteFin(c.id);}
