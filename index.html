@@ -4597,15 +4597,18 @@ async function vmAtualizar(forcar){
 }
 // Boleto recém-gerado aparece no banco antes de ser gravado aqui: só conta depois de 25 min
 const vmFora=()=>vmDados.vig.filter(x=>x.fora&&x.fora_desde&&Date.now()-new Date(x.fora_desde).getTime()>=25*60000);
+// No Início só aparece uma linha pequena, e só quando há boleto fora do sistema. As mudanças ficam no clique do card Vencidos.
 function vmRender(){
-  const c=document.getElementById('rec-mudou');if(!c||!vmDados||!vmDados.em){if(c)c.innerHTML='';return;}
-  const h=vmDados.mov.filter(x=>x.dia===vmHoje()),e=h.filter(x=>x.tipo==='entrou'),s=h.filter(x=>x.tipo==='saiu'),f=vmFora().filter(x=>!x.ignorado_em);
-  const t=[];
-  if(e.length)t.push(e.length+(e.length===1?' entrou':' entraram')+' ('+moeda(vmSoma(e))+')');
-  if(s.length)t.push(s.length+(s.length===1?' saiu':' saíram')+' ('+moeda(vmSoma(s))+')');
-  const bt='display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;font-family:inherit;border-radius:8px;padding:9px 12px;margin-top:8px;cursor:pointer;font-size:12px;line-height:1.4;';
-  c.innerHTML=(f.length?'<button type="button" onclick="vmAbrir()" style="'+bt+'background:#FEF3C7;border:1px solid #FCD34D;color:#92400E"><span><strong>⚠ '+f.length+(f.length===1?' boleto':' boletos')+' no banco e não no sistema</strong><br>'+moeda(vmSoma(f))+' · '+escLoc(f[0].cliente)+(f.length>1?' e mais '+(f.length-1):'')+'</span><span>›</span></button>':'')+
-    '<button type="button" onclick="vmAbrir()" style="'+bt+'background:var(--bg2);border:1px solid var(--border);color:var(--text)"><span><strong>📋 O que mudou nos vencidos</strong><br><span style="color:var(--text3)">Hoje: '+(t.length?t.join(' · '):'nada mudou')+'</span></span><span style="color:var(--text3)">›</span></button>';
+  const c=document.getElementById('rec-mudou');if(!c)return;
+  const f=vmDados&&vmDados.em?vmFora().filter(x=>!x.ignorado_em):[];
+  c.innerHTML=f.length?'<div onclick="vmAbrir()" style="font-size:11px;font-weight:700;color:#92400E;margin-top:8px;cursor:pointer">⚠ '+f.length+(f.length===1?' boleto':' boletos')+' no banco e não no sistema · '+moeda(vmSoma(f))+' ›</div>':'';
+}
+// Botões no alto da janela dos vencidos: a lista de sempre e o que mudou
+function vmAbas(mudou){
+  if(!dashRecVisivel()||!vmDados||!vmDados.em)return '';
+  const n=vmDados.mov.filter(x=>x.dia===vmHoje()).length,f=vmFora().some(x=>!x.ignorado_em);
+  const b=(at,fn,t)=>'<button type="button" onclick="'+fn+'" class="btn '+(at?'btn-primary':'btn-outline')+'" style="height:30px;font-size:12px;padding:0 12px">'+t+'</button>';
+  return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px">'+b(!mudou,"dashReceberLista('v')",'Em aberto')+b(mudou,'vmAbrir()',(f?'⚠ ':'')+'O que mudou'+(n?' · '+n+' hoje':''))+'</div>';
 }
 const VM_MOTIVO={pago:['✅ Pago','#1D4ED8'],cancelado:['✖ Cancelado no sistema','#475467'],encerrado:['🏦 Encerrado pelo banco, sem pagamento','#B42318'],adiado:['📅 Vencimento mudou','#475467'],antigo:['🗄 Saiu por ser antigo','#475467']};
 function vmLinha(x){
@@ -4620,8 +4623,8 @@ function vmLinha(x){
 }
 function vmAbrir(){
   if(!vmDados)return;
-  let m=document.getElementById('modal-venc-mov');
-  if(!m){m=document.createElement('div');m.id='modal-venc-mov';document.body.appendChild(m);}
+  let m=document.getElementById('modal-bb');
+  if(!m){m=document.createElement('div');m.id='modal-bb';document.body.appendChild(m);}
   m.style.cssText='display:flex;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:12px';
   const fora=vmFora();
   const cx=x=>'<div style="border-top:1px solid #FCD34D;padding:9px 0;font-size:12px'+(x.ignorado_em?';opacity:.6':'')+'"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+escLoc(x.cliente)+'</strong><strong style="white-space:nowrap">'+moeda(Number(x.valor))+'</strong></div><div>Boleto '+escLoc(x.nosso)+' · vencimento '+vmBr(x.vencimento)+(x.vencido?' (vencido)':'')+'</div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px"><span>'+(x.fora==='cancelado'?'Cancelado no sistema, mas o cliente ainda consegue pagar.':'Só existe no banco. Se for pago, a baixa não é automática.')+'</span>'+(x.ignorado_em?'<span>Resolvido</span>':'<button type="button" class="btn btn-outline" style="height:28px;font-size:11px;padding:0 10px;flex-shrink:0" onclick="vmResolver(\''+escLoc(x.nosso)+'\',this)">Já resolvi</button>')+'</div></div>';
@@ -4633,8 +4636,8 @@ function vmAbrir(){
     const fim=tot;tot=Math.round((tot-e+s)*100)/100;
     return '<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--bg2);border-radius:8px;padding:7px 10px;font-size:12px"><strong>'+(d===vmHoje()?'Hoje':vmBr(d))+'</strong><span>'+(e||s?moeda(tot)+' → <strong>'+moeda(fim)+'</strong>':'')+'</span></div>'+l.map(vmLinha).join('')+'</div>';
   }).join('');
-  m.innerHTML='<div style="background:var(--white,#fff);border-radius:14px;padding:16px;max-width:580px;width:100%;max-height:90vh;overflow:auto">'+
-    '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">📋 O que mudou nos vencidos</div><button onclick="document.getElementById(\'modal-venc-mov\').style.display=\'none\'" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button></div>'+
+  m.innerHTML='<div style="background:var(--white,#fff);border-radius:14px;padding:16px;max-width:640px;width:100%;max-height:90vh;overflow:auto">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">🔴 Boletos vencidos</div><button onclick="document.getElementById(\'modal-bb\').style.display=\'none\'" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button></div>'+vmAbas(true)+
     (fora.length?'<div style="background:#FEF3C7;border:1px solid #FCD34D;border-radius:10px;padding:10px 12px;margin-top:10px;color:#92400E"><div style="font-size:13px;font-weight:700;margin-bottom:6px">⚠ No banco e não no sistema</div>'+fora.map(cx).join('')+'</div>':'<div style="font-size:12px;color:#067647;margin-top:8px">✓ Todos os boletos em aberto no banco estão no sistema.</div>')+
     (hist||'<div class="empty"><p>Nenhuma mudança nos últimos '+VM_DIAS+' dias.</p></div>')+
     '<div style="font-size:10px;color:var(--text3);margin-top:12px">Últimos '+VM_DIAS+' dias. Conferido no Banco do Brasil a cada 30 minutos, das 6h às 23h40'+(vmDados.em?' · última conferência: '+new Date(vmDados.em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'')+'.</div></div>';
@@ -18172,7 +18175,7 @@ function bbAbrirLista(d,aviso,mantem){
     const doDia=porDia[dt]||[];
     return botoes+'<div style="margin-top:12px;background:#ECFDF3;border:1px solid #86EFAC;border-radius:10px;padding:12px 14px;color:#067647"><div style="font-size:12px">Previsto para '+br(dt)+(fc?' · '+escLoc(fc):'')+'</div><div style="font-size:24px;font-weight:800">'+moeda(soma(doDia))+'</div><div style="font-size:12px">'+(doDia.length?doDia.length+' boleto'+(doDia.length===1?'':'s')+' com vencimento neste dia':'Nenhum boleto a vencer nesta data')+'</div></div>'+doDia.map(x=>linha(x,false)).join('');
   };
-  m.innerHTML='<div style="background:var(--white,#fff);border-radius:14px;padding:16px;max-width:640px;width:100%;max-height:90vh;overflow:auto"><div style="font-size:15px;font-weight:700">'+(secF==='v'?'🔴 Boletos vencidos':secF==='a'?'🟢 Boletos a vencer':'🔄 Boletos em aberto no BB')+'</div>'+(aviso?'<div style="font-size:12px;color:#067647;margin-top:4px">'+escLoc(aviso)+'</div>':'')+'<div style="font-size:12px;color:var(--text3);margin-top:2px">'+(fc?'Total em aberto deste cliente':'Total em aberto')+': <strong>'+moeda(secF==='v'?soma(venc):secF==='a'?soma(av):soma(venc)+soma(av))+'</strong></div>'+seletor+(secF!=='a'?sec('🔴 Vencidos','#b42318',venc,true):'')+(secF!=='v'?seletorData+'<div id="bb-avencer">'+window._bbAvHtml()+'</div>':'')+'<div style="text-align:right;margin-top:12px"><button class="btn btn-outline" onclick="document.getElementById(\'modal-bb\').style.display=\'none\'">Fechar</button></div></div>';
+  m.innerHTML='<div style="background:var(--white,#fff);border-radius:14px;padding:16px;max-width:640px;width:100%;max-height:90vh;overflow:auto"><div style="font-size:15px;font-weight:700">'+(secF==='v'?'🔴 Boletos vencidos':secF==='a'?'🟢 Boletos a vencer':'🔄 Boletos em aberto no BB')+'</div>'+(secF==='v'?vmAbas(false):'')+(aviso?'<div style="font-size:12px;color:#067647;margin-top:4px">'+escLoc(aviso)+'</div>':'')+'<div style="font-size:12px;color:var(--text3);margin-top:2px">'+(fc?'Total em aberto deste cliente':'Total em aberto')+': <strong>'+moeda(secF==='v'?soma(venc):secF==='a'?soma(av):soma(venc)+soma(av))+'</strong></div>'+seletor+(secF!=='a'?sec('🔴 Vencidos','#b42318',venc,true):'')+(secF!=='v'?seletorData+'<div id="bb-avencer">'+window._bbAvHtml()+'</div>':'')+'<div style="text-align:right;margin-top:12px"><button class="btn btn-outline" onclick="document.getElementById(\'modal-bb\').style.display=\'none\'">Fechar</button></div></div>';
 }
 function concParseExtrato(txt){
   const out=[];
