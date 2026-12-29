@@ -733,7 +733,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-za</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-zb</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2636,24 +2636,13 @@ html.ja-logado .loading-overlay{background:var(--creme)}
   </div>
   <div class="card" style="margin-bottom:14px">
     <div class="card-title">Configuração de Inatividade</div>
-    <div class="action-row" style="gap:8px;align-items:center">
+    <div class="action-row" style="gap:8px;flex-wrap:wrap;align-items:center">
       <label style="font-size:12px;color:var(--text3);white-space:nowrap">Inativo após</label>
       <input type="number" id="dias-inativo" min="1" placeholder="30" inputmode="numeric" style="width:80px;padding:8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;text-align:center">
       <label style="font-size:12px;color:var(--text3);white-space:nowrap">dias sem pedir</label>
       <button class="btn btn-outline" style="height:36px;padding:0 12px;font-size:12px" onclick="salvarDiasInativo()">Salvar</button>
     </div>
   </div>
-  <!-- GERENCIAR SABORES -->
-  <div class="card" style="margin-bottom:14px">
-    <div class="card-title">🧃 Sabores de Suco</div>
-    <div id="sabores-lista" style="margin-bottom:10px"></div>
-    <div style="display:flex;gap:8px;align-items:center">
-      <input type="text" id="novo-sabor-nome" placeholder="Nome do sabor (ex: Manga)" maxlength="30" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:inherit">
-      <button class="btn btn-orange" style="height:36px;padding:0 14px;font-size:12px;white-space:nowrap" onclick="adicionarSabor()">+ Adicionar</button>
-    </div>
-    <p style="font-size:11px;color:var(--text3);margin-top:8px">O sabor aparece em todos os aparelhos. Para vender, coloque o preço dele no cadastro do cliente.</p>
-  </div>
-
   <p class="sec-label">Clientes por faturamento</p>
   <div id="ranking-list"></div>
 
@@ -4279,7 +4268,7 @@ function setTab(t){
   if(t==='laranjas') renderLaranjas();
   if(t==='frutas') renderFrutas();
   if(t==='historico')renderHistorico();
-  if(t==='ranking'){renderRanking();renderSaboresLista();renderBlingConfigTabela();}
+  if(t==='ranking')renderRanking();
   if(t==='clientes') renderClientes();
   if(t==='mensagens') renderMsgSuco();
   if(t==='nfse') nfseAbrir();
@@ -11360,15 +11349,6 @@ async function salvarPedidoRetroativo(){
     toast('Erro ao salvar: '+e.message);
   }
 }
-function renderSaboresLista(){
-  const el=document.getElementById('sabores-lista');
-  if(!el)return;
-  if(!_saboresList.length){el.innerHTML='<p style="font-size:12px;color:var(--text3)">Nenhum sabor cadastrado.</p>';return;}
-  el.innerHTML=_saboresList.map((s,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:6px">
-    <span style="font-size:13px;font-weight:500">${s.nome} <span style="font-size:11px;color:var(--text3)">(${s.id})</span></span>
-    ${s.id==='laranja'?'':'<button onclick="removerSabor(\''+s.id+'\')" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:18px;line-height:1;padding:0 4px" title="Remover">×</button>'}
-  </div>`).join('');
-}
 // Grava uma mudança na lista compartilhada: relê o banco antes, para não apagar o que outro aparelho incluiu
 async function _saborGravar(item){
   const por=c=>[..._saboresComp.filter(x=>x.id!==c.id),c];
@@ -11406,7 +11386,6 @@ function _saboresTela(){
   else _renderProdSaborSel();
   _printSaboresSel.forEach(s=>{if(!SABORES.includes(s))_printSaboresSel.delete(s);});
   renderPrintSaborSel();
-  renderSaboresLista();
   _saboresTelaBling();
 }
 // Tabela de códigos de barras da NF-e: mostra os sabores atuais sem perder o que foi digitado e ainda não salvo
@@ -11432,10 +11411,6 @@ function _saborIncluir(nomeDigitado){
   _saborGravar({id,nome}).then(ok=>toast(ok?'✓ Sabor "'+nome+'" adicionado.':'Sabor "'+nome+'" salvo só neste aparelho. Confira a internet.'));
   _saboresTela();
   return id;
-}
-function adicionarSabor(){
-  const input=document.getElementById('novo-sabor-nome');
-  if(_saborIncluir(input.value))input.value='';
 }
 function removerSabor(id){
   if(id==='laranja'){toast('A Laranja não pode ser removida.');return;}
@@ -11464,9 +11439,9 @@ function prodSaborAdd(){
 }
 function _renderProdSaborExcluir(){
   const el=document.getElementById('prod-sabor-excluir');if(!el)return;
-  const s=_prodSaborAtual,padrao=SABORES_PADRAO.some(p=>p.id===s);
-  el.style.display=padrao?'none':'block';
-  el.innerHTML=padrao?'':`<button onclick="removerSabor('${s}')" style="border:none;background:none;color:var(--red);cursor:pointer;font-size:12px;padding:0;text-decoration:underline">Remover o sabor ${_fmEsc(SL[s])}</button>`;
+  const s=_prodSaborAtual,fixo=s==='laranja'; // só a Laranja não pode ser removida
+  el.style.display=fixo?'none':'block';
+  el.innerHTML=fixo?'':`<button onclick="removerSabor('${s}')" style="border:none;background:none;color:var(--red);cursor:pointer;font-size:12px;padding:0;text-decoration:underline">Remover o sabor ${_fmEsc(SL[s])}</button>`;
 }
 // ── BLING CONFIG POR SABOR+TAMANHO ───────────────────────────────────────────
 function getBlingConfig(){
