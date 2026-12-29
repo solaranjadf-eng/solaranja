@@ -739,7 +739,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-e</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-f</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1214,17 +1214,6 @@ html.ja-logado .loading-overlay{background:var(--creme)}
   </div>
 
   </div><!-- /dash-2col gráficos -->
-
-  <!-- GRÁFICO COMPARATIVO -->
-  <div class="card" style="margin-bottom:12px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <div style="font-size:13px;font-weight:700;color:var(--text)">📊 Comparativo anual</div>
-      <button class="btn btn-outline" style="font-size:11px;padding:4px 10px" onclick="renderGraficoComparativo()">Atualizar</button>
-    </div>
-    <div style="position:relative;height:160px">
-      <canvas id="chart-comparativo"></canvas>
-    </div>
-  </div>
 
   <!-- BOTÃO RELATÓRIO PDF -->
   <div class="card" style="margin-bottom:12px">
@@ -13752,25 +13741,6 @@ function gerarRelatorioMensal(){
   w.document.write(html);
   w.document.close();
   setTimeout(()=>w.print(),800);
-}
-
-// ── 5. GRÁFICO COMPARATIVO DE MESES ─────────────────────────────────────────
-function renderGraficoComparativo(){
-  const el=document.getElementById('chart-comparativo');
-  if(!el) return;
-  const ctx=el.getContext('2d');
-  if(!ctx) return;
-  if(window._chartComp){try{window._chartComp.destroy();}catch(e){}}
-  const todos=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido());
-  const meses=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-  const anoAtual=hoje.getFullYear();
-  const labels=[];const data1=[];const data2=[];
-  for(let m=0;m<12;m++){
-    const prefixo=`${anoAtual}-${String(m+1).padStart(2,'0')}`;
-    const fat=todos.filter(p=>p.data&&p.data.startsWith(prefixo)).reduce((s,p)=>s+(p.total||0),0);
-    if(fat>0||(m<=hoje.getMonth())){labels.push(meses[m].slice(0,3));data1.push(fat);}
-  }
-  window._chartComp=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Faturamento '+anoAtual,data:data1,backgroundColor:'rgba(224,122,47,.7)',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true}},scales:{y:{beginAtZero:true,ticks:{callback:v=>'R$'+v.toLocaleString('pt-BR')}}}}});
 }
 
 // ── 6. RANKING DE CLIENTES ───────────────────────────────────────────────────
