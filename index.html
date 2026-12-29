@@ -384,6 +384,10 @@ a{color:var(--orange);text-decoration:none}
 .prod-label{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px}
 /* RANKING */
 .rank-item{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+.rank-clic{cursor:pointer;transition:box-shadow .15s}
+.rank-clic:hover,.rank-clic:focus-visible{box-shadow:0 0 0 1.5px var(--orange);outline:none}
+.cli-hist-item{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-bottom:1px solid var(--border)}
+.rank-seta{font-size:18px;line-height:1;color:var(--od);flex-shrink:0}
 .rank-num{width:25px;height:25px;border-radius:50%;background:var(--bg2);color:var(--text3);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .rank-num.gold{background:#FEF9C3;color:#A16207}
 .rank-num.silver{background:#F1F5F9;color:#64748B}
@@ -733,7 +737,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-zb</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/28-zc</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2643,7 +2647,8 @@ html.ja-logado .loading-overlay{background:var(--creme)}
       <button class="btn btn-outline" style="height:36px;padding:0 12px;font-size:12px" onclick="salvarDiasInativo()">Salvar</button>
     </div>
   </div>
-  <p class="sec-label">Clientes por faturamento</p>
+  <p class="sec-label">Clientes por faturamento (últimos 4 meses)</p>
+  <div class="search-wrap"><span class="si">⊙</span><input type="search" id="rank-busca" placeholder="Pesquisar cliente..." aria-label="Pesquisar cliente" oninput="renderRanking()" autocomplete="off"></div>
   <div id="ranking-list"></div>
 
   <!-- RANKING DO MÊS -->
@@ -11614,34 +11619,42 @@ function getBlingCodigoNome(sabor,tam){
     nome: cur.nome||('Garrafa de suco de '+nomeSaborDisp+' '+TL[tam]+' natural')
   };
 }
+const rankNorm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+// Deixa a linha do cliente clicável (mouse, toque e teclado): abre todos os pedidos dele
+function rankClique(id,nome){return `role="button" tabindex="0" aria-haspopup="dialog" data-nome="${escLoc(nome)}" onclick="verHistoricoCliente(${Number(id)},this.dataset.nome)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"`;}
+function rankLitro(peds){const m=mediaLitro(peds);return m>0?` · <b style="color:var(--od)">Litro médio ${moeda(m)}</b>`:'';}
 function renderRanking(){
-  const todos=[...pedidos];Object.values(historico).forEach(d=>d.forEach(p=>todos.push(p)));
+  const todos=[...pedidos,...pedidosOntem,...Object.values(historico).flat()].filter(semIdRepetido());
   const mapa={};
   todos.forEach(p=>{
-    if(!mapa[p.clienteId])mapa[p.clienteId]={nome:p.clienteNome,total:0,pedidos:0,qtd:0,litros:0,pago:0,debito:0,ultimaData:null};
-    mapa[p.clienteId].total+=p.total;mapa[p.clienteId].pedidos++;
-    mapa[p.clienteId].qtd+=p.itens.reduce((s,i)=>s+i.qtd,0);
-    mapa[p.clienteId].litros+=calcLitros(p.itens);
-    if(p.pago)mapa[p.clienteId].pago+=p.total;
-    if(devendo(p))mapa[p.clienteId].debito+=p.total;
-    if(!mapa[p.clienteId].ultimaData||p.data>mapa[p.clienteId].ultimaData)mapa[p.clienteId].ultimaData=p.data;
+    const c=mapa[p.clienteId]||(mapa[p.clienteId]={id:p.clienteId,nome:p.clienteNome,total:0,qtd:0,litros:0,debito:0,ultimaData:null,peds:[]});
+    c.total+=p.total;c.peds.push(p);
+    c.qtd+=p.itens.reduce((s,i)=>s+i.qtd,0);
+    c.litros+=calcLitros(p.itens);
+    if(devendo(p))c.debito+=p.total;
+    if(!c.ultimaData||p.data>c.ultimaData)c.ultimaData=p.data;
   });
   const lista=Object.values(mapa).sort((a,b)=>b.total-a.total);
   document.getElementById('rank-total-val').textContent=moeda(lista.reduce((s,c)=>s+c.total,0));
-  document.getElementById('rank-total-ped').textContent=lista.reduce((s,c)=>s+c.pedidos,0);
+  document.getElementById('rank-total-ped').textContent=todos.length;
   const el=document.getElementById('ranking-list');
   if(!lista.length){el.innerHTML='<div class="empty"><span class="empty-icon">○</span><p>Nenhum pedido.</p></div>';return;}
+  lista.forEach((c,i)=>c.pos=i); // a posição no ranking não muda com a pesquisa
+  const palavras=rankNorm(document.getElementById('rank-busca')?.value).split(/\s+/).filter(Boolean);
+  const cad=new Map(palavras.length?clientes.map(c=>[c.id,c]):[]);
+  const vis=lista.filter(c=>{const t=rankNorm(c.nome+' '+(cad.get(c.id)?.apelido||'')+' '+(cad.get(c.id)?.nome||''));return palavras.every(w=>t.includes(w));});
+  if(!vis.length){el.innerHTML='<div class="empty"><span class="empty-icon">○</span><p>Nenhum cliente encontrado.</p></div>';return;}
   const cores=['gold','silver','bronze'];
-  el.innerHTML=lista.map((c,i)=>{
-    const diff=c.ultimaData?(new Date(hojeKey)-new Date(c.ultimaData))/(1000*60*60*24):999;
+  el.innerHTML=vis.map(c=>{
+    const n=c.peds.length,diff=c.ultimaData?(new Date(hojeKey)-new Date(c.ultimaData))/(1000*60*60*24):999;
     const inativo=diff>diasInativo;
-    return`<div class="rank-item">
-      <div class="rank-num ${cores[i]||''}">${i+1}</div>
+    return`<div class="rank-item rank-clic" ${rankClique(c.id,c.nome)}>
+      <div class="rank-num ${cores[c.pos]||''}">${c.pos+1}</div>
       <div class="rank-info">
-        <div class="rank-nome">${c.nome}${inativo?'<span class="status-badge debito" style="margin-left:6px">Inativo</span>':''}</div>
-        <div class="rank-sub">${c.pedidos} pedido(s) · ${c.qtd} un. · ${c.litros.toFixed(1)} L · Ticket ${moeda(c.total/c.pedidos)}${c.debito>0?` · <span style="color:var(--red)">Débito: ${moeda(c.debito)}</span>`:''}</div>
+        <div class="rank-nome">${escLoc(c.nome)}${inativo?'<span class="status-badge debito" style="margin-left:6px">Inativo</span>':''}</div>
+        <div class="rank-sub">${n} pedido(s) · ${c.qtd} un. · ${c.litros.toFixed(1)} L · Ticket ${moeda(c.total/n)}${rankLitro(c.peds)}${c.debito>0?` · <span style="color:var(--red)">Débito: ${moeda(c.debito)}</span>`:''}</div>
       </div>
-      <div class="rank-val">${moeda(c.total)}</div>
+      <div class="rank-val">${moeda(c.total)}</div><span class="rank-seta" aria-hidden="true">›</span>
     </div>`;}).join('');
 }
 
@@ -11764,14 +11777,25 @@ async function salvarEdicaoPedido(){
 }
 
 // ── MODAL CLIENTE HISTÓRICO ────────────────────────────────────────────────
-function verHistoricoCliente(id){
-  const c=clientes.find(x=>x.id===id);if(!c)return;
-  const todos=[...pedidos];Object.values(historico).forEach(d=>d.forEach(p=>todos.push(p)));
-  const mine=todos.filter(p=>p.clienteId===id).sort((a,b)=>b.id-a.id);
+// Abre na hora com os pedidos que já estão no aparelho (4 meses) e completa com os mais antigos do banco
+let _cliHistVez=0;
+function verHistoricoCliente(id,nome){
+  const c=clientes.find(x=>x.id===id)||(nome?{id,nome}:null);if(!c)return;
+  const vez=++_cliHistVez;
+  const locais=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()].filter(semIdRepetido()).filter(p=>p.clienteId===id);
+  cliHistRender(c,locais,'Buscando os pedidos mais antigos...');
+  document.getElementById('modal-cli-hist').classList.add('open');
+  document.querySelector('#modal-cli-hist .modal-box').scrollTop=0; // começa sempre no nome do cliente
+  sbGetAll('pedidos','?cliente_id=eq.'+id+'&order=data.desc,id.desc&select=id,cliente_id,cliente_nome,hora,obs,itens,total,entregue,data,pago,pago_auto,numero_pedido,local_entrega,brinde,troca,parceria,propaganda,perda')
+    .then(r=>{if(!r)throw 0;if(vez===_cliHistVez)cliHistRender(c,r.map(mapPedido),'');})
+    .catch(()=>{if(vez===_cliHistVez)cliHistRender(c,locais,'Não consegui buscar os pedidos mais antigos. Mostrando os últimos 4 meses.');});
+}
+function cliHistRender(c,peds,aviso){
+  const mine=[...peds].sort((a,b)=>String(b.data).localeCompare(String(a.data))||b.id-a.id);
   const total=mine.reduce((s,p)=>s+p.total,0);
-  const pago=mine.filter(p=>p.pago).reduce((s,p)=>s+p.total,0);
   const debito=mine.filter(p=>devendo(p)).reduce((s,p)=>s+p.total,0);
   const litros=mine.reduce((s,p)=>s+calcLitros(p.itens),0);
+  const media=mediaLitro(mine);
   document.getElementById('modal-cli-nome').textContent=c.nome;
   document.getElementById('modal-cli-stats').innerHTML=`
     <div class="stats-row" style="margin-bottom:8px">
@@ -11781,21 +11805,30 @@ function verHistoricoCliente(id){
     <div class="stats-row">
       <div class="stat-card ${debito>0?'red':'green'}"><div class="stat-label">Débito</div><div class="stat-val">${moeda(debito)}</div></div>
       <div class="stat-card sand"><div class="stat-label">Litros</div><div class="stat-val">${litros.toFixed(1)} L</div></div>
+      <div class="stat-card sand"><div class="stat-label">Litro médio</div><div class="stat-val">${media>0?moeda(media):'—'}</div></div>
     </div>
+    <div id="modal-cli-aviso" style="font-size:12px;color:var(--text3);margin-top:8px">${aviso||(mine.length?'Todos os pedidos desde '+detData(mine[mine.length-1].data):'')}</div>
     ${c.aniver?`<div style="font-size:12px;color:var(--text3);margin-top:8px">🎂 Aniversário: ${new Date(c.aniver+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'long'})}</div>`:''}`;
-  document.getElementById('modal-cli-pedidos').innerHTML=mine.length?mine.map(p=>`
+  const meses={};mine.forEach(p=>{const m=String(p.data||'').slice(0,7);(meses[m]||(meses[m]=[])).push(p);});
+  document.getElementById('modal-cli-pedidos').innerHTML=mine.length?Object.keys(meses).map(m=>
+    detGrupo((m?mesNome(m).replace(/^./,l=>l.toUpperCase())+' de '+m.slice(0,4):'Sem data')+' · '+meses[m].length+' pedido'+(meses[m].length>1?'s':''),moeda(meses[m].reduce((s,p)=>s+p.total,0)))
+    +meses[m].map(cliHistLinha).join('')).join(''):'<p style="font-size:13px;color:var(--text3)">Nenhum pedido ainda.</p>';
+}
+function cliHistLinha(p){
+  const [cls,txt]=p.pago?[p.pagoAuto?'pago-auto':'pago','Pago']:semCobranca(p)?['entregue','Sem cobrança']:p.entregue?['debito','A Receber']:['pendente','Não entregue'];
+  return `
     <div class="cli-hist-item">
-      <div>
-        <div style="font-size:13px;font-weight:600;color:var(--text)">${new Date(p.data+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})} · ${p.hora}</div>
-        <div style="font-size:11px;color:var(--text3)">${p.itens.map(it=>`${itemLabel(it)}×${it.qtd}`).join(' · ')}</div>
+      <div style="min-width:0">
+        <div style="font-size:13px;font-weight:600;color:var(--text)">${detData(p.data)}${p.hora?' · '+escLoc(p.hora):''}${p.numeroPedido?' · #'+escLoc(p.numeroPedido):''}</div>
+        <div style="font-size:11px;color:var(--text3)">${p.itens.map(it=>`${escLoc(itemLabel(it))}×${it.qtd}`).join(' · ')}</div>
+        ${p.localEntrega?`<div style="font-size:11px;color:var(--text3)">📍 ${escLoc(p.localEntrega)}</div>`:''}
+        ${p.obs?`<div style="font-size:11px;color:var(--text3);overflow-wrap:anywhere">${escLoc(p.obs)}</div>`:''}
       </div>
-      <div style="text-align:right">
+      <div style="text-align:right;flex-shrink:0">
         <div style="font-size:13px;font-weight:700;color:var(--orange-dark)">${moeda(p.total)}</div>
-        <span class="status-badge ${p.pago?(p.pagoAuto?'pago-auto':'pago'):semCobranca(p)?'entregue':'debito'}" ${p.pago&&p.pagoAuto?'title="Pago automaticamente (boleto pago no BB ou comprovante no WhatsApp)"':''}>${p.pago?'Pago':semCobranca(p)?'Sem cobrança':'A Receber'}</span>
+        <span class="status-badge ${cls}" ${p.pago&&p.pagoAuto?'title="Pago automaticamente (boleto pago no BB ou comprovante no WhatsApp)"':''}>${txt}</span>
       </div>
-    </div>`).join(''):'<p style="font-size:13px;color:var(--text3)">Nenhum pedido ainda.</p>';
-  document.getElementById('modal-cli-hist').classList.add('open');
-  document.querySelector('#modal-cli-hist .modal-box').scrollTop=0; // começa sempre no nome do cliente
+    </div>`;
 }
 
 // ── MODAL EDITAR CLIENTE ───────────────────────────────────────────────────
@@ -13572,7 +13605,8 @@ function renderRankingClientes(){
   const lista=todos.filter(p=>p.data&&p.data.startsWith(prefixo));
   const rank={};
   lista.forEach(p=>{
-    if(!rank[p.clienteNome]) rank[p.clienteNome]={total:0,qtd:0,litros:0};
+    if(!rank[p.clienteNome]) rank[p.clienteNome]={id:p.clienteId,total:0,qtd:0,litros:0,peds:[]};
+    rank[p.clienteNome].peds.push(p);
     rank[p.clienteNome].total+=(p.total||0);
     rank[p.clienteNome].qtd++;
     rank[p.clienteNome].litros+=calcLitros(p.itens);
@@ -13583,11 +13617,11 @@ function renderRankingClientes(){
     const bg=i<3?'var(--orange)':'var(--bg2)';
     const cor=i<3?'#fff':'var(--text2)';
     const plural=d.qtd>1?'s':'';
-    return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">'
+    return '<div class="rank-clic" '+rankClique(d.id,nome)+' style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">'
       +'<div style="width:24px;height:24px;border-radius:50%;background:'+bg+';color:'+cor+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">'+(i+1)+'</div>'
       +'<div style="flex:1;min-width:0">'
-      +'<div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+nome+'</div>'
-      +'<div style="font-size:11px;color:var(--text3)">'+d.qtd+' pedido'+plural+' · '+d.litros.toFixed(1)+' L</div>'
+      +'<div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escLoc(nome)+'</div>'
+      +'<div style="font-size:11px;color:var(--text3)">'+d.qtd+' pedido'+plural+' · '+d.litros.toFixed(1)+' L'+rankLitro(d.peds)+'</div>'
       +'</div>'
       +'<div style="font-size:14px;font-weight:700;color:var(--orange)">'+moeda(d.total)+'</div>'
       +'</div>';
