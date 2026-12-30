@@ -390,6 +390,30 @@ a{color:var(--orange);text-decoration:none}
 .custo-card>div[style*="grid-template-columns:1fr 1fr"]{padding:0 14px 14px}
 @media(max-width:420px){.custo-row{grid-template-columns:1fr 1fr 1fr;gap:6px}.custo-card .pfw input{padding:7px 6px;font-size:13px}}
 .prod-label{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px}
+/* MAPA DE VENDAS */
+.mapa-grade{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+.mapa-moldura{position:relative;z-index:0;isolation:isolate;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border)}
+#mapa-df{height:min(68vh,680px);min-height:380px;background:#eef0ee;font-family:inherit}
+#mapa-df .leaflet-tile-pane{filter:grayscale(1) contrast(.9) brightness(1.08)}
+#mapa-df .leaflet-popup-content{margin:12px 14px;font-size:13px;line-height:1.45;color:var(--text2)}
+#mapa-df .leaflet-popup-content b{color:var(--text);font-size:14px}
+#mapa-df .leaflet-heatmap-layer{opacity:.85}
+#mapa-regioes{max-height:calc(min(68vh,680px) - 62px);min-height:318px;overflow-y:auto}
+#mapa-df.marcando{cursor:crosshair}
+.mapa-legenda{position:absolute;left:10px;bottom:10px;z-index:600;background:rgba(255,255,255,.94);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;font-size:11px;color:var(--text2);pointer-events:none;width:200px}
+.mapa-legenda i{display:block;height:10px;border-radius:5px;margin:5px 0 3px}
+.mapa-legenda span{display:flex;justify-content:space-between}
+.mapa-marcar{position:absolute;left:10px;right:54px;top:10px;margin-left:44px;z-index:700;background:#fff;border:2px solid var(--orange);border-radius:var(--radius-sm);padding:10px 12px;font-size:13px;color:var(--text);display:none}
+.mapa-marcar.on{display:block}
+.mapa-reg{display:block;width:100%;text-align:left;background:none;border:none;padding:7px 6px;border-radius:var(--radius-sm);cursor:pointer;font-family:inherit;color:var(--text)}
+.mapa-reg:hover,.mapa-reg:focus-visible{background:var(--bg2);outline:none}
+.mapa-reg-l{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700}
+.mapa-reg-b{height:8px;border-radius:4px;margin:4px 0 2px;min-width:4px}
+.mapa-reg small{font-size:11px;color:var(--text3)}
+.mapa-sem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:13px}
+.mapa-sem small{display:block;color:var(--text3);font-size:11px}
+@media(max-width:1000px){.mapa-grade{grid-template-columns:minmax(0,1fr)}#mapa-df{height:58vh}#mapa-regioes{max-height:none;min-height:0}}
+@media(max-width:600px){.mapa-legenda{width:176px;padding:6px 8px}}
 /* RANKING */
 .rank-item{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:6px;display:flex;align-items:center;gap:10px}
 .rank-clic{cursor:pointer;transition:box-shadow .15s}
@@ -747,7 +771,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/29-l</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/30-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -806,6 +830,10 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button class="sidebar-item" onclick="setTab('ranking')">
       <svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
       <span>Ranking</span>
+    </button>
+    <button class="sidebar-item" onclick="setTab('mapa')">
+      <svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+      <span>Mapa de vendas</span>
     </button>
     <button class="sidebar-item" onclick="setTab('historico')">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
@@ -925,6 +953,10 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button class="mobile-tab" onclick="setTab('ranking')">
       <svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
       Ranking
+    </button>
+    <button class="mobile-tab" onclick="setTab('mapa')">
+      <svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+      Mapa
     </button>
     <button class="mobile-tab" onclick="setTab('historico')">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
@@ -2671,6 +2703,31 @@ html.ja-logado .loading-overlay{background:var(--creme)}
   </div>
 </main>
 
+<!-- MAPA DE VENDAS: onde estão os clientes no DF e onde vende mais -->
+<main class="page" id="page-mapa">
+  <div class="action-row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center" id="mapa-filtros">
+    <button class="fbtn" data-per="mes" onclick="mapaPeriodo('mes')">Este mês</button>
+    <button class="fbtn" data-per="mesant" onclick="mapaPeriodo('mesant')">Mês passado</button>
+    <button class="fbtn active" data-per="4m" onclick="mapaPeriodo('4m')">Últimos 4 meses</button>
+    <button class="fbtn" data-per="tudo" onclick="mapaPeriodo('tudo')">Desde o início</button>
+    <span style="width:8px"></span>
+    <button class="fbtn active" data-med="valor" onclick="mapaMedida('valor')">Em R$</button>
+    <button class="fbtn" data-med="litros" onclick="mapaMedida('litros')">Em litros</button>
+    <span style="width:8px"></span>
+    <button class="fbtn" id="mapa-btn-calor" onclick="mapaCamada()">Esconder mancha de calor</button>
+  </div>
+  <p id="mapa-resumo" style="font-size:13px;color:var(--text2);margin-bottom:10px"></p>
+  <div class="mapa-grade">
+    <div class="mapa-moldura">
+      <div id="mapa-df" role="region" aria-label="Mapa de calor das vendas no Distrito Federal"></div>
+      <div class="mapa-marcar" id="mapa-marcar"></div>
+      <div class="mapa-legenda" id="mapa-legenda"></div>
+    </div>
+    <div class="card" style="margin:0"><div class="card-title">Onde vende mais</div><div id="mapa-regioes"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px" id="mapa-sem-card"><div class="card-title">Sem lugar no mapa</div><div id="mapa-sem"></div></div>
+</main>
+
 <!-- MENSAGENS: dia e hora em que a Kélita pergunta ao cliente se vai querer suco -->
 <main class="page" id="page-mensagens">
   <div id="msg-suco"></div>
@@ -4257,6 +4314,7 @@ async function sincronizar(){
     (async()=>{try{const tokens=blingGetTokens();if(tokens?.refresh_token)await blingGetToken();}catch(e){}})();
     blingConfigSincronizar();
     renderClienteList();atualizarBadges();verificarAlertasEstoque();verificarAniversarios();
+    mapaAtualizar();
     TAMS.forEach(t=>{const el=document.getElementById('min-'+t);if(el&&estMinimos[t]>0)el.value=estMinimos[t];});
   }catch(e){
     syncErros=(syncErros||0)+1;
@@ -4275,7 +4333,7 @@ async function sincronizar(){
 function mapPedido(p){return{id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,tel:p.tel||'',hora:p.hora,obs:p.obs,itens:p.itens||[],itensTroca:p.itens_troca||[],total:p.total,precos:p.precos||{},entregue:p.entregue||false,horaEntrega:p.hora_entrega,entregaPor:p.entrega_por||null,data:p.data,pago:p.pago||false,pagoAuto:!!p.pago_auto,foto:p.foto||null,numeroPedido:p.numero_pedido||null,troca:p.troca||false,parceria:p.parceria||false,brinde:p.brinde||false,propaganda:p.propaganda||false,perda:p.perda||false,localEntrega:p.local_entrega||''};}
 
 // ── TABS ───────────────────────────────────────────────────────────────────
-const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','quilometragem':'Quilometragem','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','frutas':'Frutas e polpas','historico':'Histórico','ranking':'Ranking','clientes':'Clientes','mensagens':'Mensagens','nfse':'Nota Caixas','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
+const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','quilometragem':'Quilometragem','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','frutas':'Frutas e polpas','historico':'Histórico','ranking':'Ranking','mapa':'Mapa de vendas','clientes':'Clientes','mensagens':'Mensagens','nfse':'Nota Caixas','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
 
 function setTab(t){
   if(perfilAtual==='entregador')t='rota';
@@ -4319,6 +4377,7 @@ function setTab(t){
   if(t==='frutas') renderFrutas();
   if(t==='historico')renderHistorico();
   if(t==='ranking')renderRanking();
+  if(t==='mapa')mapaAbrir();
   if(t==='clientes') renderClientes();
   if(t==='mensagens') renderMsgSuco();
   if(t==='nfse') nfseAbrir();
@@ -11880,6 +11939,276 @@ function renderRanking(){
     </div>`;}).join('');
 }
 
+// ── MAPA DE VENDAS (v12/30-a) ──────────────────────────────────────────────
+// Lugar de cada cliente, nesta ordem: coordenada do link do Maps, CEP, ou o bairro escrito no cadastro (aproximado).
+// As coordenadas dos CEPs ficam guardadas em bling_tokens id=6 (refresh_token='mapa_ceps') para não consultar de novo.
+const MAPA_CORES=[[0,'#ffd36b'],[.3,'#ffa53a'],[.55,'#f86015'],[.8,'#c22a12'],[1,'#7a0f16']]; // vende menos → vende mais
+const MAPA_DF=[[-16.05,-48.016],[-16.05,-47.309],[-16.036,-47.31],[-16.036,-47.317],[-16.026,-47.322],[-16.02,-47.335],[-16.007,-47.348],[-16.008,-47.36],[-16.001,-47.37],[-15.978,-47.378],[-15.962,-47.377],[-15.959,-47.373],[-15.945,-47.37],[-15.937,-47.374],[-15.929,-47.362],[-15.922,-47.362],[-15.919,-47.369],[-15.908,-47.367],[-15.907,-47.375],[-15.887,-47.379],[-15.874,-47.372],[-15.852,-47.368],[-15.827,-47.366],[-15.824,-47.357],[-15.814,-47.354],[-15.795,-47.34],[-15.781,-47.336],[-15.772,-47.328],[-15.767,-47.329],[-15.746,-47.315],[-15.738,-47.314],[-15.719,-47.321],[-15.711,-47.314],[-15.697,-47.313],[-15.69,-47.319],[-15.684,-47.331],[-15.675,-47.327],[-15.653,-47.327],[-15.63,-47.334],[-15.619,-47.328],[-15.598,-47.322],[-15.597,-47.316],[-15.586,-47.322],[-15.59,-47.327],[-15.588,-47.335],[-15.579,-47.348],[-15.58,-47.361],[-15.576,-47.378],[-15.567,-47.381],[-15.567,-47.39],[-15.558,-47.394],[-15.547,-47.406],[-15.546,-47.418],[-15.502,-47.418],[-15.502,-48.2],[-15.623,-48.2],[-15.623,-48.218],[-15.642,-48.234],[-15.66,-48.235],[-15.667,-48.235],[-15.687,-48.241],[-15.697,-48.239],[-15.706,-48.241],[-15.71,-48.231],[-15.708,-48.223],[-15.713,-48.211],[-15.718,-48.208],[-15.75,-48.209],[-15.768,-48.217],[-15.778,-48.232],[-15.784,-48.232],[-15.797,-48.243],[-15.802,-48.257],[-15.808,-48.268],[-15.824,-48.281],[-15.831,-48.282],[-15.845,-48.286],[-15.86,-48.279],[-15.876,-48.277],[-15.884,-48.272],[-15.892,-48.276],[-15.899,-48.274],[-15.909,-48.275],[-15.919,-48.27],[-15.923,-48.275],[-15.93,-48.276],[-15.933,-48.269],[-15.928,-48.264],[-15.932,-48.256],[-15.94,-48.253],[-15.956,-48.251],[-15.967,-48.26],[-15.983,-48.258],[-15.985,-48.262],[-16.011,-48.272],[-16.022,-48.27],[-16.032,-48.272],[-16.042,-48.279],[-16.05,-48.278]]; // contorno do DF (IBGE)
+// [como aparece no cadastro, região, latitude, longitude, 1=ponto conhecido (não é centro de região)]. A ordem importa: o mais específico vem antes.
+const MAPA_LUGARES=[
+  [/patio brasil/,'Asa Sul',-15.7960,-47.8920,1],[/conjunto nacional|\bsdn\b/,'Asa Norte',-15.7911,-47.8836,1],
+  [/terraco shopping/,'Octogonal',-15.8030,-47.9390,1],[/\bceasa\b/,'SIA',-15.7790,-47.9480,1],
+  [/hosp\w* (de )?base\b/,'Asa Sul',-15.8005,-47.8890,1],[/aeroporto/,'Lago Sul',-15.8700,-47.9190,1],
+  [/feira dos importados/,'SIA',-15.7950,-47.9500,1],[/parque da cidade/,'Asa Sul',-15.8000,-47.9080,1],
+  [/clube iate|iate clube|\bscen\b/,'Asa Norte',-15.7680,-47.8560,1],[/\bsces\b/,'Asa Sul',-15.8150,-47.8430,1],
+  [/\bsmas\b|\bsgcv\b|park ?sul/,'Guará',-15.8330,-47.9540,1],[/\bsig\b/,'Sudoeste',-15.7970,-47.9150,1],
+  [/mangueiral/,'Jardins Mangueiral',-15.8900,-47.8070],[/lago norte|\bshin\b|habitacoes individuais norte/,'Lago Norte',-15.7350,-47.8560],
+  [/lago sul|\bshis\b|habitacoes individuais sul|dom bosco/,'Lago Sul',-15.8400,-47.8720],
+  [/sudoeste|\bclsw\b|\bsqsw\b/,'Sudoeste',-15.7960,-47.9260],[/noroeste|\bsqnw\b|\bclnw\b/,'Noroeste',-15.7430,-47.9100],[/octogonal/,'Octogonal',-15.8080,-47.9380],
+  [/asa sul|\bcls\b|\bsqs\b|\bshcs\b|\bshs\b|\bscs\b|\bcrs\b|\bsgas\b|hot\w* sul|\beqs\b|w3 sul/,'Asa Sul',-15.8120,-47.8980],
+  [/asa norte|\bcln\b|\bsqn\b|\bshcn\b|\bshn\b|\bscn\b|\bsgan\b|hot\w* norte|w3 norte/,'Asa Norte',-15.7640,-47.8830],
+  [/planalto|civico|esplanada/,'Esplanada e Vila Planalto',-15.7960,-47.8640],[/cruzeiro|\bsres\b/,'Cruzeiro',-15.7900,-47.9380],
+  [/estrutural|\bscia\b/,'Estrutural',-15.7820,-47.9930],[/guara\b/,'Guará',-15.8230,-47.9800],[/\bsia\b/,'SIA',-15.8020,-47.9540],
+  [/arniqueira/,'Arniqueira',-15.8590,-48.0060],[/areal/,'Areal',-15.8560,-48.0280],[/aguas claras/,'Águas Claras',-15.8390,-48.0260],[/vicente pires/,'Vicente Pires',-15.8030,-48.0300],
+  [/ceilandia|\bcei\b|sol nascente|\bqn[mnop]\b/,'Ceilândia',-15.8190,-48.1080],[/samambaia/,'Samambaia',-15.8750,-48.0880],[/taguatinga|\btagua\b/,'Taguatinga',-15.8310,-48.0600],
+  [/riacho fundo (ii|2)\b/,'Riacho Fundo II',-15.9010,-48.0480],[/riacho fundo/,'Riacho Fundo',-15.8830,-48.0170],
+  [/bandeirante/,'Núcleo Bandeirante',-15.8710,-47.9680],[/candangolandia/,'Candangolândia',-15.8530,-47.9500],[/park ?way|\bsmpw\b/,'Park Way',-15.9000,-47.9600],
+  [/recanto das emas/,'Recanto das Emas',-15.9110,-48.0620],[/santa maria/,'Santa Maria',-16.0150,-48.0130],[/\bgama\b/,'Gama',-16.0150,-48.0650],
+  [/jardim botanico/,'Jardim Botânico',-15.8690,-47.7950],[/sao sebastiao/,'São Sebastião',-15.9020,-47.7740],[/itapoa\b|itapua\b/,'Itapoã',-15.7480,-47.7700],[/paranoa/,'Paranoá',-15.7740,-47.7790],
+  [/varjao/,'Varjão',-15.7100,-47.8770],[/sobradinho/,'Sobradinho',-15.6530,-47.8000],[/planaltina/,'Planaltina',-15.6190,-47.6530],[/brazlandia/,'Brazlândia',-15.6750,-48.2010],
+  [/valparaiso/,'Valparaíso (GO)',-16.0650,-47.9800],[/luziania/,'Luziânia (GO)',-16.2530,-47.9500]];
+let mapaObj=null,mapaCalor=null,mapaPontos=null,mapaPer='4m',mapaMed='valor',mapaComCalor=true,mapaVista=[],mapaRegs=[];
+let mapaCeps=load('slj_mapa_ceps',{}),mapaCepsBanco=false,mapaCepBusy=false,mapaCepTimer=0,mapaLibs=null,mapaAntigos=null,mapaAntigosErro=false;
+let mapaAlvo=null,mapaAlvoPino=null;
+const mapaNaPagina=()=>!!document.getElementById('page-mapa')?.classList.contains('active');
+
+function mapaCarregarLibs(){
+  if(window.L&&L.heatLayer)return Promise.resolve();
+  if(mapaLibs)return mapaLibs;
+  const js=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s);});
+  const css=document.createElement('link');css.rel='stylesheet';css.href='mapa/leaflet.css';document.head.appendChild(css);
+  mapaLibs=js('mapa/leaflet.js').then(()=>js('mapa/leaflet-heat.js'));
+  mapaLibs.catch(()=>{mapaLibs=null;css.remove();});
+  return mapaLibs;
+}
+async function mapaAbrir(){
+  try{await mapaCarregarLibs();}
+  catch(e){document.getElementById('mapa-resumo').textContent='Não consegui abrir o mapa. Confira a internet e clique na aba de novo.';return;}
+  if(!mapaNaPagina())return;
+  if(!mapaObj)mapaMontar();
+  mapaObj.invalidateSize();
+  mapaDesenhar(true);
+  if(!mapaCepsBanco){
+    try{
+      const r=await sbGet('bling_tokens','?id=eq.6&refresh_token=eq.mapa_ceps');
+      if(r&&r[0])mapaCeps={...mapaCeps,...JSON.parse(r[0].access_token||'{}')};
+      mapaCepsBanco=true;lsave('slj_mapa_ceps',mapaCeps);mapaDesenhar(true);
+    }catch(e){}
+  }
+  mapaBuscarCeps();
+}
+function mapaAtualizar(){if(mapaNaPagina()&&mapaObj&&!mapaAlvo){mapaDesenhar();mapaBuscarCeps();}}
+function mapaMontar(){
+  mapaObj=L.map('mapa-df',{zoomSnap:.5,minZoom:9,maxZoom:18,maxBounds:[[-16.7,-48.9],[-15,-46.8]]}).fitBounds([[-15.98,-48.15],[-15.68,-47.74]]);
+  mapaObj.attributionControl.setPrefix(false);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(mapaObj);
+  L.polygon([[[-20,-54],[-20,-42],[-12,-42],[-12,-54]],MAPA_DF],{stroke:false,fillColor:'#fff9ef',fillOpacity:.6,interactive:false}).addTo(mapaObj);
+  L.polygon(MAPA_DF,{color:'#19532b',weight:2,fill:false,interactive:false}).addTo(mapaObj);
+  mapaPontos=L.layerGroup().addTo(mapaObj);
+  mapaObj.on('click',e=>{if(mapaAlvo)mapaPorPino(e.latlng);});
+  mapaObj.on('zoomend',()=>mapaPontos.eachLayer(m=>m.setRadius((3.5+8*m.options.t)*mapaEscala())));
+  const g=MAPA_CORES.map(([p,c])=>c+' '+p*100+'%').join(',');
+  document.getElementById('mapa-legenda').innerHTML=`<b>Cor de cada ponto</b><i style="background:linear-gradient(90deg,${g})"></i><span><span>Vende menos</span><span>Vende mais</span></span><span id="mapa-leg-val" style="color:var(--text3)"></span>`;
+}
+function mapaPeriodo(p){
+  mapaPer=p;document.querySelectorAll('#mapa-filtros [data-per]').forEach(b=>b.classList.toggle('active',b.dataset.per===p));
+  if(mapaObj){mapaDesenhar(true);mapaBuscarCeps();}
+}
+function mapaMedida(m){
+  mapaMed=m;document.querySelectorAll('#mapa-filtros [data-med]').forEach(b=>b.classList.toggle('active',b.dataset.med===m));
+  if(mapaObj)mapaDesenhar();
+}
+function mapaCamada(){
+  mapaComCalor=!mapaComCalor;document.getElementById('mapa-btn-calor').textContent=(mapaComCalor?'Esconder':'Mostrar')+' mancha de calor';
+  if(mapaObj)mapaDesenhar();
+}
+// Vendas do período. O aparelho guarda ~120 dias; o que é mais antigo vem do banco uma vez.
+function mapaPedidos(){
+  const loc=[...pedidos,...pedidosOntem,...pedidosAmanha,...Object.values(historico).flat()];
+  let ini='',fim='9999';
+  if(mapaPer==='mes'){ini=hojeKey.slice(0,7);fim=ini+'-99';}
+  else if(mapaPer==='mesant'){const d=new Date(+hojeKey.slice(0,4),+hojeKey.slice(5,7)-2,1);ini=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');fim=ini+'-99';}
+  else if(mapaPer==='tudo'){
+    if(!mapaAntigos){
+      mapaAntigos=[];mapaAntigosErro=false;
+      sbGetAll('pedidos','?data=lt.'+dashMinLocal()+'&order=data,id&select=id,cliente_id,cliente_nome,itens,total,data,entregue,pago,local_entrega,brinde,troca,parceria,propaganda,perda')
+        .then(r=>{if(!r)throw 0;mapaAntigos=r.map(mapPedido);mapaAntigos.pronto=true;if(mapaNaPagina())mapaDesenhar(true);mapaBuscarCeps();})
+        .catch(()=>{mapaAntigos=null;mapaAntigosErro=true;if(mapaNaPagina())mapaResumo();});
+    }
+    loc.push(...(mapaAntigos||[]));
+  }
+  return loc.filter(semIdRepetido()).filter(p=>p.data&&p.data>=ini&&p.data<=fim&&!semCobranca(p));
+}
+const mapaCepDe=c=>{
+  const n=String(c.cep||'').replace(/\D/g,'');if(n.length===8)return n;
+  const m=String(c.endereco||'').match(/\b(\d{5})-?(\d{3})\b/);return m?m[1]+m[2]:'';
+};
+const mapaPerto=(la,ln)=>la>-16.6&&la<-15.3&&ln>-48.7&&ln<-47; // DF e entorno
+function mapaLugarTexto(campos){
+  for(const t of campos){const n=rankNorm(t);if(!n)continue;const l=MAPA_LUGARES.find(x=>x[0].test(n));if(l)return{lat:l[2],lng:l[3],regiao:l[1]};}
+  return null;
+}
+function mapaRegiaoPerto(la,ln){
+  let m=null,d=1e9;MAPA_LUGARES.forEach(l=>{if(l[4])return;const x=distKm(la,ln,l[2],l[3]);if(x<d){d=x;m=l[1];}});
+  return d<15?m:'Fora do DF';
+}
+// Devolve {lat,lng,regiao,tipo:'link'|'cep'|'bairro'} ou null
+function mapaLugarDe(c,local){
+  const alvo=local||c,link=extrairCoordenadas(alvo.maps||'');
+  const texto=local?mapaLugarTexto([local.nome,local.endereco]):mapaLugarTexto([c.bairro,c.endereco,c.regiao,c.nome+' '+(c.apelido||'')]);
+  const reg=(la,ln)=>texto&&distKm(la,ln,texto.lat,texto.lng)<=6?texto.regiao:mapaRegiaoPerto(la,ln);
+  if(link&&mapaPerto(link.lat,link.lng))return{...link,regiao:reg(link.lat,link.lng),tipo:'link'};
+  const k=mapaCeps[mapaCepDe(alvo)];
+  // CEP longe do bairro escrito costuma ser CEP errado no cadastro: vale o bairro
+  if(k&&(!texto||distKm(k[0],k[1],texto.lat,texto.lng)<=6))return{lat:k[0],lng:k[1],regiao:reg(k[0],k[1]),tipo:'cep'};
+  return texto?{...texto,tipo:'bairro'}:null;
+}
+function mapaGrupos(){
+  const cad=new Map(clientes.map(c=>[c.id,c])),g=new Map();
+  mapaPedidos().forEach(p=>{
+    const c=cad.get(p.clienteId)||{id:p.clienteId,nome:p.clienteNome||'Cliente'};
+    const local=p.localEntrega&&Array.isArray(c.locais)?c.locais.find(l=>l&&l.nome===p.localEntrega)||null:null;
+    const k=c.id+'|'+(local?local.nome:'');
+    let x=g.get(k);if(!x)g.set(k,x={k,c,local,nome:(c.apelido||c.nome)+(local?' ('+local.nome+')':''),valor:0,litros:0,n:0});
+    x.valor+=Number(p.total)||0;x.litros+=calcLitros(p.itens);x.n++;
+  });
+  return [...g.values()].map(x=>({...x,v:x[mapaMed],lugar:mapaLugarDe(x.c,x.local)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+}
+// Pontos menores no mapa afastado e maiores quando aproxima
+const mapaEscala=()=>Math.max(1,Math.min(1.6,1+(mapaObj.getZoom()-11)*.15));
+const mapaFmt=v=>mapaMed==='valor'?moeda(v):v.toLocaleString('pt-BR',{maximumFractionDigits:0})+' L';
+// Raiz quadrada: sem ela, um ou dois clientes grandes deixariam todos os outros da mesma cor
+const mapaForca=(v,max)=>max>0?Math.sqrt(v/max):0;
+function mapaCor(t){
+  let i=1;while(i<MAPA_CORES.length-1&&t>MAPA_CORES[i][0])i++;
+  const [p0,c0]=MAPA_CORES[i-1],[p1,c1]=MAPA_CORES[i],f=Math.max(0,Math.min(1,(t-p0)/(p1-p0)));
+  const h=(c,j)=>parseInt(c.slice(1+j*2,3+j*2),16);
+  return 'rgb('+[0,1,2].map(j=>Math.round(h(c0,j)+(h(c1,j)-h(c0,j))*f)).join(',')+')';
+}
+function mapaDesenhar(enquadrar){
+  if(!mapaObj||!mapaNaPagina())return;
+  const todos=mapaGrupos(),com=todos.filter(x=>x.lugar),max=com.length?com[0].v:0;
+  mapaVista=todos;
+  // Quem cai exatamente no mesmo lugar abre em espiral, para um ponto não esconder o outro
+  const usados={};
+  com.forEach(x=>{
+    const k=x.lugar.lat.toFixed(4)+','+x.lugar.lng.toFixed(4),n=usados[k]=(usados[k]??-1)+1;
+    const r=(x.lugar.tipo==='bairro'?.0022:.0004)*Math.sqrt(n),a=n*2.4;
+    x.pos=[x.lugar.lat+r*Math.sin(a),x.lugar.lng+r*Math.cos(a)];
+  });
+  if(mapaCalor){mapaCalor.remove();mapaCalor=null;}
+  if(mapaComCalor&&com.length)mapaCalor=L.heatLayer(com.map(x=>[...x.pos,Math.pow(x.v/max,.65)]),{radius:window.innerWidth<=768?18:25,blur:22,maxZoom:9,max:1,minOpacity:.15,gradient:Object.fromEntries(MAPA_CORES)}).addTo(mapaObj);
+  mapaPontos.clearLayers();
+  // do maior para o menor: os pequenos ficam por cima e continuam clicáveis
+  com.forEach(x=>{
+    const t=mapaForca(x.v,max);
+    L.circleMarker(x.pos,{radius:(3.5+8*t)*mapaEscala(),t,color:'#fff',weight:2,fillColor:mapaCor(t),fillOpacity:.95})
+      .bindTooltip(`<b>${escLoc(x.nome)}</b><br>${mapaFmt(x.v)}`).bindPopup(()=>mapaPopup(x)).addTo(mapaPontos);
+  });
+  const lv=document.getElementById('mapa-leg-val');
+  if(lv)lv.innerHTML=com.length?`<span>${mapaFmt(com[com.length-1].v)}</span><span>${mapaFmt(max)}</span>`:'';
+  mapaRegioes(com);mapaSemLugar(todos.filter(x=>!x.lugar));mapaResumo();
+  if(enquadrar&&com.length)mapaEnquadrar(com);
+}
+function mapaEnquadrar(l){mapaObj.fitBounds(L.latLngBounds(l.map(x=>x.pos)).pad(.06),{maxZoom:15,animate:false});}
+function mapaPopup(x){
+  const i=mapaVista.indexOf(x),como={link:'Lugar exato, pelo link do Maps.',cep:'Lugar pelo CEP do cadastro.',bairro:'Lugar aproximado, pelo bairro.'}[x.lugar.tipo];
+  return `<b>${escLoc(x.nome)}</b><br>${escLoc(x.lugar.regiao)}<br>${moeda(x.valor)} · ${x.litros.toLocaleString('pt-BR',{maximumFractionDigits:1})} L · ${x.n} pedido${x.n>1?'s':''}
+    <div style="font-size:11px;color:var(--text3);margin:4px 0 8px">${como}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="psm psm-edit" data-nome="${escLoc(x.c.nome)}" onclick="verHistoricoCliente(${Number(x.c.id)},this.dataset.nome)">Ver pedidos</button>${clientes.includes(x.c)?`<button class="psm psm-edit" onclick="mapaMarcar(${i})">Corrigir lugar</button>`:''}</div>`;
+}
+function mapaRegioes(com){
+  const m={};com.forEach(x=>{const r=m[x.lugar.regiao]||(m[x.lugar.regiao]={nome:x.lugar.regiao,v:0,l:[]});r.v+=x.v;r.l.push(x);});
+  mapaRegs=Object.values(m).sort((a,b)=>b.v-a.v);
+  const max=mapaRegs.length?mapaRegs[0].v:0,tot=mapaRegs.reduce((s,r)=>s+r.v,0);
+  document.getElementById('mapa-regioes').innerHTML=mapaRegs.map((r,i)=>`<button class="mapa-reg" onclick="mapaIrRegiao(${i})">
+      <span class="mapa-reg-l"><span>${escLoc(r.nome)}</span><span>${mapaFmt(r.v)}</span></span>
+      <span class="mapa-reg-b" style="display:block;width:${(r.v/max*100).toFixed(1)}%;background:${mapaCor(mapaForca(r.v,max))}"></span>
+      <small>${r.l.length} cliente${r.l.length>1?'s':''} · ${(r.v/tot*100).toLocaleString('pt-BR',{maximumFractionDigits:1})}%</small></button>`).join('')||'<p style="font-size:13px;color:var(--text3)">Nenhuma venda no período.</p>';
+}
+function mapaIrRegiao(i){
+  const r=mapaRegs[i];if(!r)return;
+  mapaEnquadrar(r.l);
+  if(window.innerWidth<=1000)document.getElementById('mapa-df').scrollIntoView({block:'center',behavior:'smooth'});
+}
+function mapaSemLugar(l){
+  document.getElementById('mapa-sem-card').style.display=l.length?'':'none';
+  document.getElementById('mapa-sem').innerHTML=`<p style="font-size:13px;color:var(--text2);margin-bottom:8px">Estes clientes compraram no período, mas o cadastro não diz onde ficam. Clique em "Marcar no mapa" e depois toque no lugar certo.</p>`+
+    l.map(x=>`<div class="mapa-sem"><span>${escLoc(x.nome)}<small>${mapaFmt(x.v)} · ${x.n} pedido${x.n>1?'s':''}</small></span>${clientes.includes(x.c)?`<button class="psm psm-edit" onclick="mapaMarcar(${mapaVista.indexOf(x)})">Marcar no mapa</button>`:''}</div>`).join('');
+}
+function mapaResumo(){
+  const com=mapaVista.filter(x=>x.lugar),v=com.reduce((s,x)=>s+x.v,0),sem=mapaVista.length-com.length;
+  let t=`<b>${com.length}</b> cliente${com.length===1?'':'s'} no mapa, somando <b>${mapaFmt(v)}</b>.`;
+  if(sem)t+=` Mais ${sem} sem lugar (${mapaFmt(mapaVista.filter(x=>!x.lugar).reduce((s,x)=>s+x.v,0))}), na lista abaixo do mapa.`;
+  if(mapaPer==='tudo'&&mapaAntigos&&!mapaAntigos.pronto)t+=' Buscando as vendas mais antigas...';
+  if(mapaPer==='tudo'&&mapaAntigosErro)t+=' Não consegui buscar as vendas mais antigas, então a conta está só com os últimos meses.';
+  document.getElementById('mapa-resumo').innerHTML=t;
+}
+// ── CEP → coordenada (serviço gratuito, com limite de consultas: o que faltar continua depois) ──
+async function mapaBuscarCeps(){
+  if(mapaCepBusy||!mapaCepsBanco||!mapaObj)return;
+  const falta=[...new Set(mapaVista.filter(x=>!x.lugar||x.lugar.tipo==='bairro').map(x=>mapaCepDe(x.local||x.c)))].filter(c=>c&&!(c in mapaCeps));
+  if(!falta.length)return;
+  mapaCepBusy=true;let novos=0,parou=false;
+  for(const c of falta){
+    try{
+      const r=await fetch('https://cep.awesomeapi.com.br/json/'+c);
+      if(r.status===404||r.status===400)mapaCeps[c]=0;
+      else if(!r.ok)throw 0;
+      else{
+        const j=await r.json(),la=+j.lat,ln=+j.lng;
+        // sem rua conhecida, o serviço devolve o centro de Brasília: não serve
+        const centro=distKm(la,ln,-15.7783,-47.9291)<.4;
+        mapaCeps[c]=mapaPerto(la,ln)&&!centro?[+la.toFixed(5),+ln.toFixed(5)]:0;
+      }
+      novos++;
+    }catch(e){parou=true;break;}
+    await new Promise(r=>setTimeout(r,250));
+  }
+  mapaCepBusy=false;
+  if(novos){
+    lsave('slj_mapa_ceps',mapaCeps);
+    if(!mapaAlvo)mapaDesenhar();
+    sbUps('bling_tokens',[{id:6,access_token:JSON.stringify(mapaCeps),refresh_token:'mapa_ceps',expires_at:Date.now(),updated_at:new Date().toISOString()}]).catch(()=>{});
+  }
+  if(parou){clearTimeout(mapaCepTimer);mapaCepTimer=setTimeout(()=>{if(mapaNaPagina())mapaBuscarCeps();},300000);}
+}
+// ── Marcar ou corrigir o lugar de um cliente: grava a coordenada no link do Maps do cadastro ──
+function mapaMarcar(i){
+  const x=mapaVista[i];if(!x)return;
+  mapaCancelarLugar();
+  mapaAlvo=x;mapaObj.closePopup();
+  document.getElementById('mapa-df').classList.add('marcando');
+  mapaBarra();
+  if(x.pos)mapaObj.setView(x.pos,Math.max(mapaObj.getZoom(),14));
+  document.getElementById('mapa-df').scrollIntoView({block:'center',behavior:'smooth'});
+}
+function mapaBarra(){
+  const b=document.getElementById('mapa-marcar'),x=mapaAlvo;b.classList.toggle('on',!!x);if(!x)return;
+  const temLink=!!((x.local||x.c).maps||'').trim();
+  b.innerHTML=`<b>${escLoc(x.nome)}</b><br>${mapaAlvoPino?'Se não for aí, toque em outro lugar.'+(temLink?' Ao salvar, o link do Maps do cadastro é trocado por este ponto.':''):'Aproxime o mapa e toque no lugar certo.'}
+    <div style="display:flex;gap:6px;margin-top:8px">${mapaAlvoPino?'<button class="psm psm-pago" onclick="mapaSalvarLugar()">Salvar lugar</button>':''}<button class="psm" onclick="mapaCancelarLugar()">Cancelar</button></div>`;
+}
+function mapaPorPino(ll){
+  if(mapaAlvoPino)mapaAlvoPino.setLatLng(ll);
+  else mapaAlvoPino=L.circleMarker(ll,{radius:11,color:'#19532b',weight:4,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(mapaObj);
+  mapaBarra();
+}
+function mapaCancelarLugar(){
+  if(mapaAlvoPino){mapaAlvoPino.remove();mapaAlvoPino=null;}
+  mapaAlvo=null;document.getElementById('mapa-df').classList.remove('marcando');mapaBarra();
+}
+async function mapaSalvarLugar(){
+  const x=mapaAlvo;if(!x||!mapaAlvoPino)return;
+  const c=clientes.find(k=>k.id===x.c.id);if(!c){toast('Cliente não encontrado no cadastro.');return;}
+  const ll=mapaAlvoPino.getLatLng(),link='https://www.google.com/maps?q='+ll.lat.toFixed(6)+','+ll.lng.toFixed(6);
+  const muda=x.local?{locais:c.locais.map(l=>l&&l.nome===x.local.nome?{...l,maps:link}:l)}:{maps:link};
+  try{await sbPatch('clientes',`?id=eq.${c.id}`,muda);}
+  catch(e){toast('Não consegui salvar. Tente de novo.');return;}
+  Object.assign(c,muda);lsave('slj_cli_bk',clientes);
+  mapaCancelarLugar();mapaDesenhar();toast('✓ Lugar salvo no cadastro.');
+}
+
 // ── MODAL EDITAR PEDIDO ────────────────────────────────────────────────────
 let _editSaborAtual='laranja';
 
@@ -12650,6 +12979,7 @@ const FUNCOES_SO_ADMIN=[
   // dia e hora da mensagem da Kélita
   'msgSucoEditar','msgSucoDia','msgSucoSalvar','msgSucoLigar','msgSucoRemover',
   // notas mensais da higienização de caixas
+  'mapaMarcar','mapaSalvarLugar',
   'nfseAbrir','nfseMarcar','nfsePrevia','nfseEmitir','nfseConferir','nfseGuardarCertificado','nfseBaixarXml','nfseBaixarPdf','nfseCancelar','nfsePedirCancelar'];
 function podeAlterar(){return perfilAtual!=='gerente';}
 (function(){
