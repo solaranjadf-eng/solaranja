@@ -397,7 +397,7 @@ a{color:var(--orange);text-decoration:none}
 #mapa-df .leaflet-tile-pane{filter:grayscale(1) contrast(.9) brightness(1.08)}
 #mapa-df .leaflet-popup-content{margin:12px 14px;font-size:13px;line-height:1.45;color:var(--text2)}
 #mapa-df .leaflet-popup-content b{color:var(--text);font-size:14px}
-#mapa-df .leaflet-heatmap-layer{opacity:.85}
+#mapa-df .leaflet-heatmap-layer{opacity:.9}
 #mapa-regioes{max-height:calc(min(68vh,680px) - 62px);min-height:318px;overflow-y:auto}
 #mapa-df.marcando{cursor:crosshair}
 .mapa-legenda{position:absolute;left:10px;bottom:10px;z-index:600;background:rgba(255,255,255,.94);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;font-size:11px;color:var(--text2);pointer-events:none;width:200px}
@@ -771,7 +771,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/30-a</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/31-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -11942,7 +11942,7 @@ function renderRanking(){
 // ── MAPA DE VENDAS (v12/30-a) ──────────────────────────────────────────────
 // Lugar de cada cliente, nesta ordem: coordenada do link do Maps, CEP, ou o bairro escrito no cadastro (aproximado).
 // As coordenadas dos CEPs ficam guardadas em bling_tokens id=6 (refresh_token='mapa_ceps') para não consultar de novo.
-const MAPA_CORES=[[0,'#ffd36b'],[.3,'#ffa53a'],[.55,'#f86015'],[.8,'#c22a12'],[1,'#7a0f16']]; // vende menos → vende mais
+const MAPA_CORES=[[0,'#d7191c'],[.25,'#f98a2b'],[.5,'#ffdc33'],[.75,'#86c440'],[1,'#0b7a34']]; // vende menos → vende mais
 const MAPA_DF=[[-16.05,-48.016],[-16.05,-47.309],[-16.036,-47.31],[-16.036,-47.317],[-16.026,-47.322],[-16.02,-47.335],[-16.007,-47.348],[-16.008,-47.36],[-16.001,-47.37],[-15.978,-47.378],[-15.962,-47.377],[-15.959,-47.373],[-15.945,-47.37],[-15.937,-47.374],[-15.929,-47.362],[-15.922,-47.362],[-15.919,-47.369],[-15.908,-47.367],[-15.907,-47.375],[-15.887,-47.379],[-15.874,-47.372],[-15.852,-47.368],[-15.827,-47.366],[-15.824,-47.357],[-15.814,-47.354],[-15.795,-47.34],[-15.781,-47.336],[-15.772,-47.328],[-15.767,-47.329],[-15.746,-47.315],[-15.738,-47.314],[-15.719,-47.321],[-15.711,-47.314],[-15.697,-47.313],[-15.69,-47.319],[-15.684,-47.331],[-15.675,-47.327],[-15.653,-47.327],[-15.63,-47.334],[-15.619,-47.328],[-15.598,-47.322],[-15.597,-47.316],[-15.586,-47.322],[-15.59,-47.327],[-15.588,-47.335],[-15.579,-47.348],[-15.58,-47.361],[-15.576,-47.378],[-15.567,-47.381],[-15.567,-47.39],[-15.558,-47.394],[-15.547,-47.406],[-15.546,-47.418],[-15.502,-47.418],[-15.502,-48.2],[-15.623,-48.2],[-15.623,-48.218],[-15.642,-48.234],[-15.66,-48.235],[-15.667,-48.235],[-15.687,-48.241],[-15.697,-48.239],[-15.706,-48.241],[-15.71,-48.231],[-15.708,-48.223],[-15.713,-48.211],[-15.718,-48.208],[-15.75,-48.209],[-15.768,-48.217],[-15.778,-48.232],[-15.784,-48.232],[-15.797,-48.243],[-15.802,-48.257],[-15.808,-48.268],[-15.824,-48.281],[-15.831,-48.282],[-15.845,-48.286],[-15.86,-48.279],[-15.876,-48.277],[-15.884,-48.272],[-15.892,-48.276],[-15.899,-48.274],[-15.909,-48.275],[-15.919,-48.27],[-15.923,-48.275],[-15.93,-48.276],[-15.933,-48.269],[-15.928,-48.264],[-15.932,-48.256],[-15.94,-48.253],[-15.956,-48.251],[-15.967,-48.26],[-15.983,-48.258],[-15.985,-48.262],[-16.011,-48.272],[-16.022,-48.27],[-16.032,-48.272],[-16.042,-48.279],[-16.05,-48.278]]; // contorno do DF (IBGE)
 // [como aparece no cadastro, região, latitude, longitude, 1=ponto conhecido (não é centro de região)]. A ordem importa: o mais específico vem antes.
 const MAPA_LUGARES=[
@@ -11977,9 +11977,24 @@ function mapaCarregarLibs(){
   if(mapaLibs)return mapaLibs;
   const js=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s);});
   const css=document.createElement('link');css.rel='stylesheet';css.href='mapa/leaflet.css';document.head.appendChild(css);
-  mapaLibs=js('mapa/leaflet.js').then(()=>js('mapa/leaflet-heat.js'));
+  mapaLibs=js('mapa/leaflet.js').then(()=>js('mapa/leaflet-heat.js')).then(mapaPintura);
   mapaLibs.catch(()=>{mapaLibs=null;css.remove();});
   return mapaLibs;
+}
+// Pinta a mancha usando o gradiente inteiro: o ponto mais quente da tela fica verde e os outros descem até o vermelho.
+// O piso (MAPA_PESO) impede que um cliente pequeno, sozinho na tela, apareça como o mais quente.
+const MAPA_PESO=.45;
+function mapaPintura(){
+  simpleheat.prototype._colorize=function(px,cor){
+    let topo=MAPA_PESO*255;
+    for(let i=3;i<px.length;i+=4)if(px[i]>topo)topo=px[i];
+    for(let i=3;i<px.length;i+=4){
+      if(!px[i])continue;
+      const v=Math.pow(px[i]/topo,.6),j=Math.round(v*255)*4;
+      px[i-3]=cor[j];px[i-2]=cor[j+1];px[i-1]=cor[j+2];
+      px[i]=Math.round(Math.min(1,Math.pow(v/.27,1.6))*205);
+    }
+  };
 }
 async function mapaAbrir(){
   try{await mapaCarregarLibs();}
@@ -12077,8 +12092,11 @@ function mapaGrupos(){
 // Pontos menores no mapa afastado e maiores quando aproxima
 const mapaEscala=()=>Math.max(1,Math.min(1.6,1+(mapaObj.getZoom()-11)*.15));
 const mapaFmt=v=>mapaMed==='valor'?moeda(v):v.toLocaleString('pt-BR',{maximumFractionDigits:0})+' L';
-// Raiz quadrada: sem ela, um ou dois clientes grandes deixariam todos os outros da mesma cor
+const mapaCurto=v=>(mapaMed==='valor'?'R$ ':'')+Math.round(v).toLocaleString('pt-BR')+(mapaMed==='valor'?'':' L');
+// Raiz quadrada: sem ela, um ou dois clientes grandes deixariam todos os outros do mesmo tamanho
 const mapaForca=(v,max)=>max>0?Math.sqrt(v/max):0;
+// Cor pela posição na lista, do que mais vende ao que menos vende: assim todas as cores aparecem
+const mapaPosto=(i,n)=>n>1?1-i/(n-1):1;
 function mapaCor(t){
   let i=1;while(i<MAPA_CORES.length-1&&t>MAPA_CORES[i][0])i++;
   const [p0,c0]=MAPA_CORES[i-1],[p1,c1]=MAPA_CORES[i],f=Math.max(0,Math.min(1,(t-p0)/(p1-p0)));
@@ -12097,16 +12115,16 @@ function mapaDesenhar(enquadrar){
     x.pos=[x.lugar.lat+r*Math.sin(a),x.lugar.lng+r*Math.cos(a)];
   });
   if(mapaCalor){mapaCalor.remove();mapaCalor=null;}
-  if(mapaComCalor&&com.length)mapaCalor=L.heatLayer(com.map(x=>[...x.pos,Math.pow(x.v/max,.65)]),{radius:window.innerWidth<=768?18:25,blur:22,maxZoom:9,max:1,minOpacity:.15,gradient:Object.fromEntries(MAPA_CORES)}).addTo(mapaObj);
+  if(mapaComCalor&&com.length)mapaCalor=L.heatLayer(com.map(x=>[...x.pos,MAPA_PESO*Math.pow(x.v/max,.6)]),{radius:window.innerWidth<=768?18:25,blur:22,maxZoom:9,max:1,minOpacity:.004,gradient:Object.fromEntries(MAPA_CORES)}).addTo(mapaObj);
   mapaPontos.clearLayers();
   // do maior para o menor: os pequenos ficam por cima e continuam clicáveis
-  com.forEach(x=>{
+  com.forEach((x,i)=>{
     const t=mapaForca(x.v,max);
-    L.circleMarker(x.pos,{radius:(3.5+8*t)*mapaEscala(),t,color:'#fff',weight:2,fillColor:mapaCor(t),fillOpacity:.95})
+    L.circleMarker(x.pos,{radius:(3.5+8*t)*mapaEscala(),t,color:'#fff',weight:2,fillColor:mapaCor(mapaPosto(i,com.length)),fillOpacity:1})
       .bindTooltip(`<b>${escLoc(x.nome)}</b><br>${mapaFmt(x.v)}`).bindPopup(()=>mapaPopup(x)).addTo(mapaPontos);
   });
   const lv=document.getElementById('mapa-leg-val');
-  if(lv)lv.innerHTML=com.length?`<span>${mapaFmt(com[com.length-1].v)}</span><span>${mapaFmt(max)}</span>`:'';
+  if(lv)lv.innerHTML=com.length?`<span>${mapaCurto(com[com.length-1].v)}</span><span>${mapaCurto(com[Math.floor((com.length-1)/2)].v)}</span><span>${mapaCurto(max)}</span>`:'';
   mapaRegioes(com);mapaSemLugar(todos.filter(x=>!x.lugar));mapaResumo();
   if(enquadrar&&com.length)mapaEnquadrar(com);
 }
@@ -12123,7 +12141,7 @@ function mapaRegioes(com){
   const max=mapaRegs.length?mapaRegs[0].v:0,tot=mapaRegs.reduce((s,r)=>s+r.v,0);
   document.getElementById('mapa-regioes').innerHTML=mapaRegs.map((r,i)=>`<button class="mapa-reg" onclick="mapaIrRegiao(${i})">
       <span class="mapa-reg-l"><span>${escLoc(r.nome)}</span><span>${mapaFmt(r.v)}</span></span>
-      <span class="mapa-reg-b" style="display:block;width:${(r.v/max*100).toFixed(1)}%;background:${mapaCor(mapaForca(r.v,max))}"></span>
+      <span class="mapa-reg-b" style="display:block;width:${(r.v/max*100).toFixed(1)}%;background:${mapaCor(mapaPosto(i,mapaRegs.length))}"></span>
       <small>${r.l.length} cliente${r.l.length>1?'s':''} · ${(r.v/tot*100).toLocaleString('pt-BR',{maximumFractionDigits:1})}%</small></button>`).join('')||'<p style="font-size:13px;color:var(--text3)">Nenhuma venda no período.</p>';
 }
 function mapaIrRegiao(i){
