@@ -771,7 +771,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/31-e</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/31-f</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -11023,6 +11023,7 @@ async function cobCarregarCobrados(forcar){
   if(!forcar&&Date.now()-cobradosTs<60000)return;
   cobradosTs=Date.now();
   if(forcar)try{renderAvisoNota(true);}catch(e){}
+  if(forcar)try{renderAlertaCobranca();}catch(e){}
   try{
     const env=await sbGetAll('cobranca_envios','?order=created_at.asc,id&select=id,pedidos_ids,nfe_numero,boleto_nosso_numero,status,created_at,enviado_em,pago_em,erro');
     if(!env)return; // sem resposta: mantém as etiquetas que já estão na tela
@@ -14526,44 +14527,68 @@ function bolLerLinha(txt){
 }
 // Aviso no Início: boletos a pagar atrasados ou que vencem em até 3 dias
 // Alerta no Início: estabelecimentos com data específica de cobrança (coluna "Dia NF/Boleto")
-async function renderAlertaCobranca(){
-  const el=document.getElementById('dash-alerta-cobranca');if(!el)return;
-  try{
-    const h=new Date(Date.now()-3*3600000);
-    const ano=h.getUTCFullYear(),mes=h.getUTCMonth(),dia=h.getUTCDate();
-    const ultimo=new Date(Date.UTC(ano,mes+1,0)).getUTCDate();
-    const itens=[];
-    (cobrancas||[]).filter(c=>c.ativo!==false).forEach(c=>{
-      const dias=[...new Set((c.diasVencimento&&c.diasVencimento.length?c.diasVencimento:[c.diaVencimento]).map(Number).filter(n=>n>0&&n<=31))];
-      dias.forEach(d=>{
-        const alvo=cobDiaReal(d,ultimo);
-        const falta=alvo-dia;
-        if(falta>=0&&falta<=3)itens.push({c,dia:alvo,falta});
-      });
-      const ws=cobDiaSemana(c);
-      // semanal: avisa 3 dias antes e no dia (igual aos mensais)
-      if(ws!=null){const falta=(ws-new Date(Date.UTC(ano,mes,dia)).getUTCDay()+7)%7;if(falta<=3&&!itens.some(i=>i.c===c&&i.falta===falta))itens.push({c,dia:new Date(Date.UTC(ano,mes,dia+falta)).getUTCDate(),falta,semana:ws});}
+// Clientes cobrados desde "desde" (ISO). Conta boleto, "já cobrado" manual, cobrança pelo WhatsApp e nota já enviada.
+// Só reenvio de cobrança antiga (todos os pedidos já cobrados antes) não conta.
+// A mesma conta está na função avisos-whatsapp (Supabase): mudou aqui, mude lá.
+function cobCobradosDesde(envios,desde){
+  const t0=Date.parse(desde),antes=new Set(),r=new Set();
+  const vale=e=>e.status!=='cancelado'&&e.status!=='preparado'&&(e.status==='whatsapp'||e.status==='manual'||!!e.boleto_nosso_numero||!!(e.nfe_numero&&e.enviado_em));
+  const v=envios.filter(vale);
+  v.filter(e=>Date.parse(e.created_at)<t0).forEach(e=>(e.pedidos_ids||[]).forEach(i=>antes.add(String(i))));
+  v.filter(e=>Date.parse(e.created_at)>=t0).forEach(e=>{if(e.cliente_id&&(e.pedidos_ids||[]).some(i=>!antes.has(String(i))))r.add(String(e.cliente_id));});
+  return r;
+}
+// Avisos do dia de cobrança (hoje e até 3 dias antes), sem quem já foi cobrado desde que o aviso começou
+async function cobAvisosDia(){
+  const h=new Date(Date.now()-3*3600000);
+  const ano=h.getUTCFullYear(),mes=h.getUTCMonth(),dia=h.getUTCDate();
+  const ultimo=new Date(Date.UTC(ano,mes+1,0)).getUTCDate();
+  const itens=[];
+  (cobrancas||[]).filter(c=>c.ativo!==false).forEach(c=>{
+    const dias=[...new Set((c.diasVencimento&&c.diasVencimento.length?c.diasVencimento:[c.diaVencimento]).map(Number).filter(n=>n>0&&n<=31).map(d=>cobDiaReal(d,ultimo)))];
+    dias.forEach(alvo=>{
+      const falta=alvo-dia;
+      if(falta>=0&&falta<=3)itens.push({c,dia:alvo,falta});
     });
-    if(!itens.length){el.innerHTML='';return;}
-    // quem já recebeu o e-mail de cobrança hoje
-    let enviados=new Set();
-    try{
-      const ini=new Date(Date.UTC(ano,mes,dia,3)).toISOString();
-      const env=await sbGet('cobranca_envios','?enviado_em=gte.'+ini+'&select=cliente_id,status');
-      (env||[]).forEach(e=>{if(e.cliente_id&&e.status==='ok')enviados.add(String(e.cliente_id));});
-    }catch(e){}
-    const fez=c=>{const k=cobAcharCliente(c.nome,c.clienteId);return k&&enviados.has(String(k.id));};
-    itens.sort((a,b)=>a.falta-b.falta||String(a.c.nome).localeCompare(String(b.c.nome)));
-    const pend=itens.filter(i=>!(i.falta===0&&fez(i.c)));
-    el.innerHTML=pend.map(a=>{
-      const hojeA=a.falta===0;
-      const cor=hojeA?'var(--red)':'var(--orange)',bg=hojeA?'var(--red-bg)':'#FFF3CD',border=hojeA?'var(--red)':'#FBBF24';
-      const msg=hojeA
-        ?'🔴 <strong>HOJE '+(a.semana!=null?'('+COB_SEMANA[a.semana]+')':'dia '+a.dia)+'</strong> — Gerar boleto/NF para <strong>'+escLoc(a.c.nome)+'</strong>'
-        :a.semana!=null?'⚠ Em <strong>'+a.falta+' dia'+(a.falta>1?'s':'')+'</strong> ('+COB_SEMANA[a.semana]+') — Gerar boleto/NF para <strong>'+escLoc(a.c.nome)+'</strong>'
-        :'⚠ Em <strong>'+a.falta+' dia'+(a.falta>1?'s':'')+'</strong> (dia '+a.dia+') — Gerar boleto/NF para <strong>'+escLoc(a.c.nome)+'</strong>';
-      return '<div onclick="setTab(\'cobrancas\')" style="cursor:pointer;background:'+bg+';border:1px solid '+border+';border-radius:var(--radius);padding:10px 14px;margin-bottom:6px;font-size:13px;color:'+cor+'">'+msg+'</div>';
-    }).join('');
+    const ws=cobDiaSemana(c);
+    // semanal: avisa 3 dias antes e no dia (igual aos mensais)
+    if(ws!=null){const falta=(ws-new Date(Date.UTC(ano,mes,dia)).getUTCDay()+7)%7;if(falta<=3&&!itens.some(i=>i.c===c&&i.falta===falta))itens.push({c,dia:new Date(Date.UTC(ano,mes,dia+falta)).getUTCDate(),falta,semana:ws});}
+  });
+  if(!itens.length)return [];
+  let envios=[];
+  try{envios=await sbGetAll('cobranca_envios','?created_at=gte.'+new Date(Date.UTC(ano,mes,dia-45,3)).toISOString()+'&order=created_at.asc,id&select=id,cliente_id,pedidos_ids,status,nfe_numero,boleto_nosso_numero,created_at,enviado_em')||[];}catch(e){}
+  itens.forEach(i=>{i.cli=cobAcharCliente(i.c.nome,i.c.clienteId);});
+  return itens.filter(i=>!(i.cli&&cobCobradosDesde(envios,new Date(Date.UTC(ano,mes,dia+i.falta-3,3)).toISOString()).has(String(i.cli.id))))
+    .sort((a,b)=>a.falta-b.falta||String(a.c.nome).localeCompare(String(b.c.nome)));
+}
+function cobAvisosHtml(lista){
+  return lista.map(a=>{
+    const hojeA=a.falta===0;
+    const cor=hojeA?'var(--red)':'var(--orange)',bg=hojeA?'var(--red-bg)':'#FFF3CD',border=hojeA?'var(--red)':'#FBBF24';
+    const quando=hojeA?'🔴 <strong>HOJE '+(a.semana!=null?'('+COB_SEMANA[a.semana]+')':'dia '+a.dia)+'</strong>'
+      :'⚠ Em <strong>'+a.falta+' dia'+(a.falta>1?'s':'')+'</strong> ('+(a.semana!=null?COB_SEMANA[a.semana]:'dia '+a.dia)+')';
+    const abre=a.cli?'abrirPedidosCliente('+Number(a.cli.id)+')':"setTab('cobrancas')";
+    return '<div role="button" tabindex="0" title="'+(a.cli?'Ver os pedidos deste cliente':'Abrir Cobranças')+'" onclick="'+abre+'" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;background:'+bg+';border:1px solid '+border+';border-radius:var(--radius);padding:10px 14px;margin-bottom:6px;font-size:13px;color:'+cor+'"><span>'+quando+' — Gerar boleto/NF para <strong>'+escLoc(a.c.nome)+'</strong></span>'
+      +(a.cli?'<span style="white-space:nowrap;font-weight:700;font-size:12px">Ver pedidos ›</span>':'')+'</div>';
+  }).join('');
+}
+// Vai para Financeiro → Por cliente, com os pedidos dele abertos
+function abrirPedidosCliente(id){
+  const c=clientes.find(x=>String(x.id)===String(id));
+  if(!c){toast('Não encontrei esse cliente.');return;}
+  if(perfilAtual==='gerente'){verHistoricoCliente(c.id);return;} // a gerente não tem o Financeiro: abre a janela de pedidos
+  setTab('financeiro');
+  setFinAba('cliente',document.getElementById('fin-aba-cliente'));
+  selecionarClienteFin(c.id);
+  window.scrollTo(0,0);
+}
+let cobAvisosSeq=0;
+async function renderAlertaCobranca(){
+  const els=['dash-alerta-cobranca','alerta-vencimento-cob'].map(i=>document.getElementById(i)).filter(Boolean);if(!els.length)return;
+  const seq=++cobAvisosSeq;
+  try{
+    const html=cobAvisosHtml(await cobAvisosDia());
+    if(seq===cobAvisosSeq)els.forEach(el=>{el.innerHTML=html;}); // só a busca mais nova escreve na tela
   }catch(e){console.warn('[alerta cobranca]',e);}
 }
 
@@ -20149,37 +20174,8 @@ function salvarDiaVencimento(id,val){
   verificarAlertasVencimento();
 }
 
-function verificarAlertasVencimento(){
-  const el=document.getElementById('alerta-vencimento-cob');
-  if(!el) return;
-  const diaHoje=hoje.getDate();
-  const ultMes=cobUltimoDia(hoje.getFullYear(),hoje.getMonth());
-  const alertas=[];
-  cobrancas.filter(c=>c.ativo).forEach(c=>{
-    const dias=[...new Set((c.diasVencimento||[c.diaVencimento]).filter(Boolean).map(d=>cobDiaReal(d,ultMes)))];
-    dias.forEach(dia=>{
-      const diff=dia-diaHoje;
-      if(diff===0) alertas.push({nome:c.nome,dia,tipo:'hoje'});
-      else if(diff>0&&diff<=3) alertas.push({nome:c.nome,dia,tipo:'breve',diff});
-    });
-    const ws=cobDiaSemana(c);
-    if(ws!=null){const f=(ws-hoje.getDay()+7)%7;
-      if(f===0&&!alertas.some(a=>a.nome===c.nome&&a.tipo==='hoje'))alertas.push({nome:c.nome,dia:diaHoje,tipo:'hoje',semana:ws});
-      else if(f<=3&&!alertas.some(a=>a.nome===c.nome&&a.diff===f))alertas.push({nome:c.nome,dia:diaHoje+f,tipo:'breve',diff:f,semana:ws});}
-  });
-  if(!alertas.length){el.innerHTML='';return;}
-  alertas.sort((a,b)=>a.dia-b.dia);
-  el.innerHTML=alertas.map(a=>{
-    const cor=a.tipo==='hoje'?'var(--red)':'var(--orange)';
-    const bg=a.tipo==='hoje'?'var(--red-bg)':'#FFF3CD';
-    const border=a.tipo==='hoje'?'var(--red)':'#FBBF24';
-    const msg=a.tipo==='hoje'
-      ?'🔴 <strong>HOJE '+(a.semana!=null?'('+COB_SEMANA[a.semana]+')':'dia '+a.dia)+'</strong> — Gerar boleto/NF para <strong>'+a.nome+'</strong>'
-      :a.semana!=null?'⚠ Em <strong>'+a.diff+' dia'+(a.diff>1?'s':'')+'</strong> ('+COB_SEMANA[a.semana]+') — Gerar boleto/NF para <strong>'+a.nome+'</strong>'
-      :'⚠ Em <strong>'+a.diff+' dia'+(a.diff>1?'s':'')+'</strong> (dia '+a.dia+') — Gerar boleto/NF para <strong>'+a.nome+'</strong>';
-    return '<div style="background:'+bg+';border:1px solid '+border+';border-radius:var(--radius);padding:10px 14px;margin-bottom:6px;font-size:13px;color:'+cor+'">'+msg+'</div>';
-  }).join('');
-}
+// Mesmos avisos do Início, no topo da aba Cobranças
+function verificarAlertasVencimento(){renderAlertaCobranca();}
 
 // ── DIARISTAS ────────────────────────────────────────────────────────────────
 let diaristas=JSON.parse(localStorage.getItem('slj_diaristas')||'[]');
