@@ -385,6 +385,9 @@ a{color:var(--orange);text-decoration:none}
 .custo-card .pfw{margin:0;min-width:0}
 .custo-card .pfw label{display:block;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
 .custo-card .pfw input{width:100%;min-width:0;text-align:left;padding:8px 9px;font-size:14px}
+.custo-qtd{display:flex;align-items:center;gap:6px;padding:6px 14px 0;font-size:12px;font-weight:600;color:var(--text2)}
+.custo-qtd label{flex:1;margin:0;font:inherit;color:inherit;text-transform:none;letter-spacing:0}
+.custo-card .custo-qtd input{width:72px;height:32px;padding:4px 8px;font-size:14px;text-align:center}
 .custo-soma{display:flex;justify-content:space-between;align-items:center;margin:8px 14px 0;padding:8px 10px;background:var(--bg2,#F7F3EC);border-radius:8px;font-size:12px;font-weight:600;color:var(--text2)}
 .custo-soma span:last-child{font-size:15px;font-weight:800;color:var(--text)}
 .custo-card>div[style*="grid-template-columns:1fr 1fr"]{padding:0 14px 14px}
@@ -771,7 +774,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/31-f</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/31-g</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -10349,6 +10352,7 @@ function _renderCustosCards(){
         <div class="pfw"><label>${matLabel}</label><input type="number" id="cmat-${key}" step="0.01" min="0" inputmode="decimal" placeholder="R$ 0,00" value="${matVal}" oninput="atualizarCustoTotal('${key}','${s}','${t}')"></div>
         <div class="pfw"><label>Adesivo</label><input type="number" id="cade-${key}" step="0.01" min="0" inputmode="decimal" placeholder="R$ 0,00" value="${ade||''}" oninput="atualizarCustoTotal('${key}','${s}','${t}')"></div>
       </div>
+      ${isLaranja?`<div class="custo-qtd"><label for="cqtd-${key}">Quantidade de laranja</label><input type="number" id="cqtd-${key}" step="any" min="0" inputmode="decimal" placeholder="0" value="${parseFloat(cs.qtdLaranja)||''}"><span>un.</span></div>`:''}
       <div class="custo-soma">
         <span>Custo total por unidade</span>
         <span id="csomalbl-${key}">${moeda(total)}</span>
@@ -10494,13 +10498,15 @@ function salvarCustos(){
     const matEl=document.getElementById('cmat-'+key);
     const adeEl=document.getElementById('cade-'+key);
     const venEl=document.getElementById('cvenda-'+key);
+    const qtdEl=document.getElementById('cqtd-'+key); // quantidade de laranja: só anotação, não entra no custo
     if(!embEl&&!matEl)return; // not rendered
     if(isLaranja){
       custos[t]={
         embalagem:parseFloat(embEl?.value)||0,
         laranja:parseFloat(matEl?.value)||0,
         adesivo:parseFloat(adeEl?.value)||0,
-        venda:parseFloat(venEl?.value)||0
+        venda:parseFloat(venEl?.value)||0,
+        qtdLaranja:Math.max(0,parseFloat(qtdEl?qtdEl.value:custos[t]?.qtdLaranja)||0)
       };
     } else {
       const base=custos[t]||{};
