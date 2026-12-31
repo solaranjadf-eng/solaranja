@@ -397,6 +397,7 @@ a{color:var(--orange);text-decoration:none}
 #mapa-df .leaflet-tile-pane{filter:grayscale(1) contrast(.9) brightness(1.08)}
 #mapa-df .leaflet-popup-content{margin:12px 14px;font-size:13px;line-height:1.45;color:var(--text2)}
 #mapa-df .leaflet-popup-content b{color:var(--text);font-size:14px}
+#mapa-df .leaflet-heatmap-layer{opacity:.5}
 #mapa-regioes{max-height:calc(min(68vh,680px) - 62px);min-height:318px;overflow-y:auto}
 #mapa-df.marcando{cursor:crosshair}
 .mapa-legenda{position:absolute;left:10px;bottom:10px;z-index:600;background:rgba(255,255,255,.94);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;font-size:11px;color:var(--text2);pointer-events:none;width:200px}
@@ -770,7 +771,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/31-b</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/31-c</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2712,11 +2713,13 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <span style="width:8px"></span>
     <button class="fbtn active" data-med="valor" onclick="mapaMedida('valor')">Em R$</button>
     <button class="fbtn" data-med="litros" onclick="mapaMedida('litros')">Em litros</button>
+    <span style="width:8px"></span>
+    <button class="fbtn" id="mapa-btn-calor" onclick="mapaCamada()">Esconder mancha de calor</button>
   </div>
   <p id="mapa-resumo" style="font-size:13px;color:var(--text2);margin-bottom:10px"></p>
   <div class="mapa-grade">
     <div class="mapa-moldura">
-      <div id="mapa-df" role="region" aria-label="Mapa das vendas no Distrito Federal"></div>
+      <div id="mapa-df" role="region" aria-label="Mapa de calor das vendas no Distrito Federal"></div>
       <div class="mapa-marcar" id="mapa-marcar"></div>
       <div class="mapa-legenda" id="mapa-legenda"></div>
     </div>
@@ -11964,19 +11967,34 @@ const MAPA_LUGARES=[
   [/jardim botanico/,'Jardim Botânico',-15.8690,-47.7950],[/sao sebastiao/,'São Sebastião',-15.9020,-47.7740],[/itapoa\b|itapua\b/,'Itapoã',-15.7480,-47.7700],[/paranoa/,'Paranoá',-15.7740,-47.7790],
   [/varjao/,'Varjão',-15.7100,-47.8770],[/sobradinho/,'Sobradinho',-15.6530,-47.8000],[/planaltina/,'Planaltina',-15.6190,-47.6530],[/brazlandia/,'Brazlândia',-15.6750,-48.2010],
   [/valparaiso/,'Valparaíso (GO)',-16.0650,-47.9800],[/luziania/,'Luziânia (GO)',-16.2530,-47.9500]];
-let mapaObj=null,mapaPontos=null,mapaPer='4m',mapaMed='valor',mapaVista=[],mapaRegs=[];
+let mapaObj=null,mapaCalor=null,mapaPontos=null,mapaPer='4m',mapaMed='valor',mapaComCalor=true,mapaVista=[],mapaRegs=[];
 let mapaCeps=load('slj_mapa_ceps',{}),mapaCepsBanco=false,mapaCepBusy=false,mapaCepTimer=0,mapaLibs=null,mapaAntigos=null,mapaAntigosErro=false;
 let mapaAlvo=null,mapaAlvoPino=null;
 const mapaNaPagina=()=>!!document.getElementById('page-mapa')?.classList.contains('active');
 
 function mapaCarregarLibs(){
-  if(window.L)return Promise.resolve();
+  if(window.L&&L.heatLayer)return Promise.resolve();
   if(mapaLibs)return mapaLibs;
   const js=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s);});
   const css=document.createElement('link');css.rel='stylesheet';css.href='mapa/leaflet.css';document.head.appendChild(css);
-  mapaLibs=js('mapa/leaflet.js');
+  mapaLibs=js('mapa/leaflet.js').then(()=>js('mapa/leaflet-heat.js')).then(mapaPintura);
   mapaLibs.catch(()=>{mapaLibs=null;css.remove();});
   return mapaLibs;
+}
+// Pinta a mancha usando o gradiente inteiro: o ponto mais quente da tela fica verde e os outros descem até o vermelho.
+// O piso (MAPA_PESO) impede que um cliente pequeno, sozinho na tela, apareça como o mais quente.
+const MAPA_PESO=.45;
+function mapaPintura(){
+  simpleheat.prototype._colorize=function(px,cor){
+    let topo=MAPA_PESO*255;
+    for(let i=3;i<px.length;i+=4)if(px[i]>topo)topo=px[i];
+    for(let i=3;i<px.length;i+=4){
+      if(!px[i])continue;
+      const v=Math.pow(px[i]/topo,.6),j=Math.round(v*255)*4;
+      px[i-3]=cor[j];px[i-2]=cor[j+1];px[i-1]=cor[j+2];
+      px[i]=Math.round(Math.min(1,Math.pow(v/.27,1.6))*205);
+    }
+  };
 }
 async function mapaAbrir(){
   try{await mapaCarregarLibs();}
@@ -12013,6 +12031,10 @@ function mapaPeriodo(p){
 }
 function mapaMedida(m){
   mapaMed=m;document.querySelectorAll('#mapa-filtros [data-med]').forEach(b=>b.classList.toggle('active',b.dataset.med===m));
+  if(mapaObj)mapaDesenhar();
+}
+function mapaCamada(){
+  mapaComCalor=!mapaComCalor;document.getElementById('mapa-btn-calor').textContent=(mapaComCalor?'Esconder':'Mostrar')+' mancha de calor';
   if(mapaObj)mapaDesenhar();
 }
 // Vendas do período. O aparelho guarda ~120 dias; o que é mais antigo vem do banco uma vez.
@@ -12092,6 +12114,8 @@ function mapaDesenhar(enquadrar){
     const r=(x.lugar.tipo==='bairro'?.0022:.0004)*Math.sqrt(n),a=n*2.4;
     x.pos=[x.lugar.lat+r*Math.sin(a),x.lugar.lng+r*Math.cos(a)];
   });
+  if(mapaCalor){mapaCalor.remove();mapaCalor=null;}
+  if(mapaComCalor&&com.length)mapaCalor=L.heatLayer(com.map(x=>[...x.pos,MAPA_PESO*Math.pow(x.v/max,.6)]),{radius:window.innerWidth<=768?18:25,blur:22,maxZoom:9,max:1,minOpacity:.004,gradient:Object.fromEntries(MAPA_CORES)}).addTo(mapaObj);
   mapaPontos.clearLayers();
   // do maior para o menor: os pequenos ficam por cima e continuam clicáveis
   com.forEach((x,i)=>{
