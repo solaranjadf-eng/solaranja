@@ -771,7 +771,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/31-d</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/31-e</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -12000,14 +12000,15 @@ async function mapaAbrir(){
   try{await mapaCarregarLibs();}
   catch(e){document.getElementById('mapa-resumo').textContent='Não consegui abrir o mapa. Confira a internet e clique na aba de novo.';return;}
   if(!mapaNaPagina())return;
-  if(!mapaObj)mapaMontar();
+  const novo=!mapaObj; // só enquadra na primeira abertura: depois o zoom é de quem está usando
+  if(novo)mapaMontar();
   mapaObj.invalidateSize();
-  mapaDesenhar(true);
+  mapaDesenhar(novo);
   if(!mapaCepsBanco){
     try{
       const r=await sbGet('bling_tokens','?id=eq.6&refresh_token=eq.mapa_ceps');
       if(r&&r[0])mapaCeps={...mapaCeps,...JSON.parse(r[0].access_token||'{}')};
-      mapaCepsBanco=true;lsave('slj_mapa_ceps',mapaCeps);mapaDesenhar(true);
+      mapaCepsBanco=true;lsave('slj_mapa_ceps',mapaCeps);mapaDesenhar(novo);
     }catch(e){}
   }
   mapaBuscarCeps();
@@ -12027,7 +12028,7 @@ function mapaMontar(){
 }
 function mapaPeriodo(p){
   mapaPer=p;document.querySelectorAll('#mapa-filtros [data-per]').forEach(b=>b.classList.toggle('active',b.dataset.per===p));
-  if(mapaObj){mapaDesenhar(true);mapaBuscarCeps();}
+  if(mapaObj){mapaDesenhar();mapaBuscarCeps();}
 }
 function mapaMedida(m){
   mapaMed=m;document.querySelectorAll('#mapa-filtros [data-med]').forEach(b=>b.classList.toggle('active',b.dataset.med===m));
@@ -12047,7 +12048,7 @@ function mapaPedidos(){
     if(!mapaAntigos){
       mapaAntigos=[];mapaAntigosErro=false;
       sbGetAll('pedidos','?data=lt.'+dashMinLocal()+'&order=data,id&select=id,cliente_id,cliente_nome,itens,total,data,entregue,pago,local_entrega,brinde,troca,parceria,propaganda,perda')
-        .then(r=>{if(!r)throw 0;mapaAntigos=r.map(mapPedido);mapaAntigos.pronto=true;if(mapaNaPagina())mapaDesenhar(true);mapaBuscarCeps();})
+        .then(r=>{if(!r)throw 0;mapaAntigos=r.map(mapPedido);mapaAntigos.pronto=true;if(mapaNaPagina())mapaDesenhar();mapaBuscarCeps();})
         .catch(()=>{mapaAntigos=null;mapaAntigosErro=true;if(mapaNaPagina())mapaResumo();});
     }
     loc.push(...(mapaAntigos||[]));
