@@ -14576,6 +14576,7 @@ function cobAvisosHtml(lista){
 function abrirPedidosCliente(id){
   const c=clientes.find(x=>String(x.id)===String(id));
   if(!c){toast('Não encontrei esse cliente.');return;}
+  if(perfilAtual==='gerente'){verHistoricoCliente(c.id);return;} // a gerente não tem o Financeiro: abre a janela de pedidos
   setTab('financeiro');
   setFinAba('cliente',document.getElementById('fin-aba-cliente'));
   selecionarClienteFin(c.id);
