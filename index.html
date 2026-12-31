@@ -771,7 +771,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/31-c</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v12/31-d</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -16576,8 +16576,32 @@ async function nfeEmitirEsperar(nfe){
   if(l&&l.link)try{await sbPatch('cobranca_envios','?nfe_id=eq.'+encodeURIComponent(String(nfe.id)),{nfe_link:l.link});await cobCarregarCobrados(true);}catch(e){}
   return {emitida:!!(l&&(l.link||[5,6,7].includes(l.sit))),link:(l&&l.link)||null};
 }
+// Nota excluída no Bling: some de lá, mas continuava presa aos pedidos aqui e travava a emissão de outra.
+// Só vale para nota sem link (com link, a Sefaz autorizou) e quando o Bling responde 404 (não existe). Falha de consulta não libera nada.
+// Pergunta antes. O boleto da mesma cobrança, se houver, continua valendo. Devolve os ids das notas liberadas.
+async function nfeLiberarExcluidas(ids,idTela){
+  const set=new Set((ids||[]).map(String));
+  const env=await sbGet('cobranca_envios','?nfe_id=not.is.null&nfe_link=is.null&order=created_at.desc&limit=1000&select=id,pedidos_ids,status,nfe_id,nfe_numero,boleto_nosso_numero');
+  if(!Array.isArray(env))throw new Error('sem resposta do banco');
+  const linhas=env.filter(e=>e.nfe_id&&!['cancelado','erro'].includes(e.status)&&(e.pedidos_ids||[]).some(i=>set.has(String(i))));
+  const nids=[...new Set([...linhas.map(e=>String(e.nfe_id)),...(idTela?[String(idTela)]:[])])];
+  if(!nids.length)return [];
+  const token=await blingGetToken();if(!token)return [];
+  const fora=[];
+  for(const nid of nids){
+    const r=await blingFetch(BLING_WORKER+'/bling/nfe/'+nid+'?access_token='+encodeURIComponent(token));
+    if(r.status!==404)continue;
+    const doNid=linhas.filter(e=>String(e.nfe_id)===nid),num=(doNid[0]&&doNid[0].nfe_numero)||'';
+    if(!await confirmarSLJ('A NF-e'+(num?' nº '+num:'')+' desses pedidos não existe mais no Bling: ela foi excluída lá.\n\nLiberar os pedidos para emitir outra nota? Só libere se a nota excluída não chegou a ser autorizada pela Sefaz.','Liberar'))continue;
+    for(const e of doNid)await sbPatch('cobranca_envios','?id=eq.'+encodeURIComponent(e.id),{nfe_id:null,nfe_numero:null,erro:'NF-e '+num+' (Bling '+nid+') excluída no Bling',...(e.boleto_nosso_numero?{}:{status:'cancelado'})});
+    fora.push(nid);
+  }
+  if(fora.length){_nfeCache.rows=null;try{await cobCarregarCobrados(true);}catch(e){}}
+  return fora;
+}
 // Nota que esses pedidos já têm. Se ela ainda não foi emitida, devolve em "pendente" para emitir essa mesma, sem criar outra.
 async function nfeDosPedidos(ids){
+  await nfeLiberarExcluidas(ids);
   const set=new Set(ids.map(String));
   const env=await sbGet('cobranca_envios','?order=created_at.desc&limit=1000&select=id,pedidos_ids,status,nfe_id,nfe_numero');
   if(!Array.isArray(env))throw new Error('sem resposta do banco');
@@ -16957,6 +16981,14 @@ async function executarCobranca(){
     const vIso=document.getElementById('cob-venc').value,ve=cobVencErro(vIso);
     if(ve){errEl.style.display='block';errEl.textContent=ve+' Nada foi gerado.';return;}
     fx.vencStr=cobIsoParaBr(vIso);
+  }
+  if(gerarNF&&!(fx.nfe&&fx.nfe.link)){
+    btn.disabled=true;
+    try{
+      const fora=await nfeLiberarExcluidas(fx.pedIds,fx.nfe&&fx.nfe.id);
+      if(fx.nfe&&fora.includes(String(fx.nfe.id))){fx.nfe=null;fx.passos[0]={e:'pend',d:''};cobSalvarLocal();}
+    }catch(e){errEl.style.display='block';errEl.textContent='Não consegui conferir a nota desses pedidos no Bling. Nada foi gerado. Tente de novo.';return;}
+    finally{btn.disabled=false;}
   }
   if((gerarNF&&!fx.nfe)||(gerarBol&&!fx.boleto)){
     let _j;try{_j=await cobJaGerados(fx.pedIds,fx.id);}catch(e){errEl.style.display='block';errEl.textContent='Não consegui conferir se esses pedidos já têm NF-e/boleto. Nada foi gerado. Tente de novo.';return;}
