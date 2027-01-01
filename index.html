@@ -774,7 +774,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v01/01-a</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v01/01-b</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -1421,7 +1421,6 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <main class="page active" id="page-pedido">
   <div class="search-wrap"><span class="si">⊙</span><input type="search" id="busca" placeholder="Buscar por nome ou CNPJ..." oninput="filtrar()" autocomplete="off"></div>
   <button class="btn btn-outline btn-full" style="margin-bottom:10px" onclick="abrirColarPedidos()">📋 Colar a lista de pedidos do dia (lançar vários de uma vez)</button>
-  <div id="wpp-pedidos"></div>
   <p class="sec-label">Selecionar cliente</p>
   <div id="client-list"></div>
   <div id="order-area" style="display:none">
@@ -4360,7 +4359,6 @@ function setTab(t){
   localStorage.setItem('slj_aba_ativa', t);
   window._tabGen=(window._tabGen||0)+1; // conta trocas de aba (evita o boot sobrescrever a escolha do usuário)
   if(t==='notas')     renderNotas();
-  if(t==='pedido')    wppCarregar();
   if(t==='compras')   renderComprasCartao();
   if(t==='dash')     {_atualizarLabelMes();renderDash();}
   if(t==='dia')      {renderDia();fecharModal('edit');}
@@ -18086,32 +18084,6 @@ function colarResumo(){
   document.getElementById('colar-resumo').innerHTML='Selecionados: <b>'+sel.length+'</b> de '+colarLinhas.length+' · <b>'+moeda(tot)+'</b>'+(lista?'<br><span style="color:var(--text3)">Total a produzir: '+lista+'</span>':'');
   document.getElementById('colar-btn').disabled=colarLancando||!sel.length||!dataKey;
 }
-// Grava um pedido (linha colada ou lida do WhatsApp) e devolve os itens, para baixar o estoque depois
-async function colarGravarLinha(l,dataKey){
-  const cli=l.cli;const loc=l.local==='__principal__'?'':l.local;const ehPropaganda=cliPropaganda(cli);
-  const itens=l.itens.map(x=>({tam:x.tam,sabor:x.sabor||'laranja',qtd:x.qtd,preço:ehPropaganda?0:colarPrecoItem(cli,x)}));
-  const total=itens.reduce((s,i)=>s+i.preço*i.qtd,0);
-  const todoBrinde=ehPropaganda||(l.itens.length>0&&l.itens.every(x=>x.brinde));
-  const hora=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-  const _exPrev=pedidoMesclavel(cli,dataKey,loc,todoBrinde);
-  const numeroPedido=_exPrev?null:await getNextNumeroPedido();
-  const obsBase=(l.pago?'PAGO':'')+(l.itens.some(x=>x.brinde)&&!todoBrinde?(l.pago?' · ':'')+'Contém brinde':'');
-  const obsExtra=l.obs?l.obs.trim():'';
-  const obsFinal=[obsBase,obsExtra].filter(Boolean).join(' · ');
-  const payload={cliente_id:cli.id,cliente_nome:cli.nome,cnpj:cli.cnpj,tel:cli.tel||'',hora,obs:obsFinal,itens,total,precos:cli.precos,entregue:false,hora_entrega:null,data:dataKey,pago:todoBrinde,brinde:todoBrinde,foto:null,numero_pedido:numeroPedido,local_entrega:loc||null,troca:false,parceria:false,propaganda:ehPropaganda,itens_troca:null};
-  const exMesc=pedidoMesclavel(cli,dataKey,loc,todoBrinde);
-  if(exMesc){await mesclarEmPedidoExistente(exMesc,itens,obsExtra);l.det='somado ao pedido existente';}
-  else{
-  let res;
-  try{res=await sbPost('pedidos',[payload]);}catch(e1){const {parceria:_p,brinde:_b,propaganda:_g,...sem}=payload;try{res=await sbPost('pedidos',[sem]);}catch(e2){throw e1;}}
-  const ped=Array.isArray(res)?res[0]:res;
-  const obj=mapPedido({...ped,cliente_id:cli.id,cliente_nome:cli.nome,local_entrega:ped.local_entrega!==undefined?ped.local_entrega:(loc||null)});
-  if(dataKey===amanhaKey){pedidosAmanha.push(obj);lsave('slj_ped_amanha_bk',pedidosAmanha);}
-  else{pedidos.push(obj);lsave('slj_ped_bk',pedidos);}
-  rotaOrdem.push(obj.id);lsave('slj_rota_ordem',rotaOrdem);
-  }
-  return itens;
-}
 async function colarLancar(){
   if(colarLancando)return;
   const dataKey=document.getElementById('colar-data').value;
@@ -18125,7 +18097,28 @@ async function colarLancar(){
   for(const l of alvo){
     l.estado='run';colarRender();
     try{
-      const itens=await colarGravarLinha(l,dataKey);
+      const cli=l.cli;const loc=l.local==='__principal__'?'':l.local;const ehPropaganda=cliPropaganda(cli);
+      const itens=l.itens.map(x=>({tam:x.tam,sabor:x.sabor||'laranja',qtd:x.qtd,preço:ehPropaganda?0:colarPrecoItem(cli,x)}));
+      const total=itens.reduce((s,i)=>s+i.preço*i.qtd,0);
+      const todoBrinde=ehPropaganda||(l.itens.length>0&&l.itens.every(x=>x.brinde));
+      const hora=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+      const _exPrev=pedidoMesclavel(cli,dataKey,loc,todoBrinde);
+      const numeroPedido=_exPrev?null:await getNextNumeroPedido();
+      const obsBase=(l.pago?'PAGO':'')+(l.itens.some(x=>x.brinde)&&!todoBrinde?(l.pago?' · ':'')+'Contém brinde':'');
+      const obsExtra=l.obs?l.obs.trim():'';
+      const obsFinal=[obsBase,obsExtra].filter(Boolean).join(' · ');
+      const payload={cliente_id:cli.id,cliente_nome:cli.nome,cnpj:cli.cnpj,tel:cli.tel||'',hora,obs:obsFinal,itens,total,precos:cli.precos,entregue:false,hora_entrega:null,data:dataKey,pago:todoBrinde,brinde:todoBrinde,foto:null,numero_pedido:numeroPedido,local_entrega:loc||null,troca:false,parceria:false,propaganda:ehPropaganda,itens_troca:null};
+      const exMesc=pedidoMesclavel(cli,dataKey,loc,todoBrinde);
+      if(exMesc){await mesclarEmPedidoExistente(exMesc,itens,obsExtra);l.det='somado ao pedido existente';}
+      else{
+      let res;
+      try{res=await sbPost('pedidos',[payload]);}catch(e1){const {parceria:_p,brinde:_b,propaganda:_g,...sem}=payload;try{res=await sbPost('pedidos',[sem]);}catch(e2){throw e1;}}
+      const ped=Array.isArray(res)?res[0]:res;
+      const obj=mapPedido({...ped,cliente_id:cli.id,cliente_nome:cli.nome,local_entrega:ped.local_entrega!==undefined?ped.local_entrega:(loc||null)});
+      if(dataKey===amanhaKey){pedidosAmanha.push(obj);lsave('slj_ped_amanha_bk',pedidosAmanha);}
+      else{pedidos.push(obj);lsave('slj_ped_bk',pedidos);}
+      rotaOrdem.push(obj.id);lsave('slj_rota_ordem',rotaOrdem);
+      }
       itens.forEach(i=>{gastos[i.tam]=(gastos[i.tam]||0)+i.qtd;});
       l.estado='ok';l.sel=false;
     }catch(e){l.estado='err';l.det=String((e&&e.message)||'Erro ao salvar. Confira antes de tentar de novo.').slice(0,120);console.error('[colar]',e);}
@@ -18144,139 +18137,6 @@ async function colarLancar(){
   document.getElementById('colar-btn').textContent='Lançar pedidos';
   colarRender();
   toast('✓ '+ok+' pedido(s) lançado(s)'+(erro?' · '+erro+' com erro':''));
-}
-
-// ── Pedidos do WhatsApp: o que os clientes responderam no número da Kélita, para conferir e confirmar ──
-// O servidor lê as mensagens e grava a sugestão em wpp_pedidos; aqui nada vira pedido sem o toque em Confirmar.
-let wppLinhas=[],wppTs=0,wppBusy=false;
-const wppPode=()=>['admin','gerente'].includes(perfilAtual);
-function wppLinha(x,antes){
-  // mesma versão: mantém o que a pessoa já corrigiu na tela
-  if(antes&&antes.v===x.atualizado_em)return antes;
-  const cli=x.cliente_id?clientes.find(c=>String(c.id)===String(x.cliente_id))||null:null;
-  const l={id:x.id,v:x.atualizado_em,tipo:x.tipo,teste:!!x.teste,tel:x.telefone,texto:x.texto||'',motivo:x.motivo||'',cli,data:x.data||amanhaKey,local:'',localTxt:x.local||'',obs:x.obs||'',
-    itens:(x.itens||[]).map(i=>({qtd:Number(i.qtd)||0,tam:i.tam,sabor:i.sabor||'laranja'})),estado:'',det:'',mudou:!!antes};
-  colarAutoLocal(l);
-  return l;
-}
-async function wppCarregar(forcar){
-  if(!wppPode()||wppBusy||(!forcar&&Date.now()-wppTs<5000))return;
-  wppBusy=true;wppTs=Date.now();
-  try{
-    const desde=new Date(Date.now()-3*864e5).toISOString();
-    const r=await sbGet('wpp_pedidos','?situacao=eq.aberto&criado_em=gte.'+encodeURIComponent(desde)+'&order=criado_em&limit=200')||[];
-    const presos=wppLinhas.filter(l=>l.estado==='run');
-    wppLinhas=r.map(x=>wppLinha(x,wppLinhas.find(l=>l.id===x.id)));
-    presos.forEach(l=>{if(!wppLinhas.includes(l))wppLinhas.push(l);});
-    // não redesenha enquanto a pessoa digita num campo daqui
-    const f=document.activeElement,el=document.getElementById('wpp-pedidos');
-    if(!(el&&f&&el.contains(f)&&/^(INPUT|SELECT)$/.test(f.tagName)))wppRender();
-  }catch(e){console.warn('[wpp]',e);}
-  wppBusy=false;
-}
-setInterval(()=>{if(!document.hidden&&document.getElementById('page-pedido')?.classList.contains('active'))wppCarregar();},20000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.getElementById('page-pedido')?.classList.contains('active'))wppCarregar();});
-// Igual ao "Colar lista": bloqueado, sem preço, local, pedido que já existe
-function wppStatus(l){
-  if(!l.itens.length||l.itens.some(i=>!(i.qtd>0)))return {tipo:'erro',txt:'⚠ Coloque o que ele quer'};
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(l.data)||l.data<hojeKey)return {tipo:'erro',txt:'⚠ Escolha o dia da entrega'};
-  if(l.teste)return {tipo:'ok'};
-  return colarStatus({...l,estado:''},l.data);
-}
-function wppRender(){
-  const el=document.getElementById('wpp-pedidos');if(!el)return;
-  if(!wppPode()||!wppLinhas.length){el.innerHTML='';return;}
-  const nome=l=>l.teste?'TESTE':l.cli?(l.cli.apelido||l.cli.nome):'Telefone '+l.tel;
-  const nao=wppLinhas.filter(l=>l.tipo==='sem_pedido'),peds=wppLinhas.filter(l=>l.tipo!=='sem_pedido').sort((a,b)=>(a.tipo==='duvida')-(b.tipo==='duvida'));
-  const cp='padding:7px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:#fff;min-width:0';
-  const op=(v,t,s)=>'<option value="'+escLoc(v)+'"'+(String(v)===String(s)?' selected':'')+'>'+escLoc(t)+'</option>';
-  const card=l=>{
-    const id=Number(l.id),duv=l.tipo==='duvida',st=wppStatus(l),trava=st.tipo==='erro'||st.tipo==='sem',run=l.estado==='run';
-    const locs=l.cli?(Array.isArray(l.cli.locais)?l.cli.locais:[]).filter(x=>x&&x.nome):[];
-    const total=l.cli?l.itens.reduce((t,i)=>t+colarPreco(l.cli,i.tam,i.sabor)*i.qtd,0):0;
-    return '<div style="border-top:1px solid var(--border);padding:12px 0">'
-      +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="font-size:15px">'+escLoc(nome(l))+'</b>'
-      +'<span style="flex-shrink:0;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;'+(duv?'background:#FEF3C7;color:#92400E">Falar com o cliente':'background:#DCFCE7;color:#166534">Entendi o pedido')+'</span></div>'
-      +(l.texto?'<div style="white-space:pre-line;overflow-wrap:anywhere;background:var(--bg2);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px;color:var(--text2)">'+escLoc(l.texto)+'</div>':'')
-      +(l.motivo?'<div style="font-size:12px;font-weight:600;color:#9A3412;margin-bottom:6px">'+escLoc(l.motivo)+'</div>':'')
-      +(l.mudou?'<div style="font-size:12px;font-weight:600;color:#9A3412;margin-bottom:6px">O cliente mandou mais mensagens. Confira de novo.</div>':'')
-      +(!l.teste&&!l.cli?'<select aria-label="Cliente" onchange="wppMudar('+id+',\'cli\',this.value)" style="'+cp+';width:100%;margin-bottom:6px">'+op('','Escolha o cliente','')+[...clientes].filter(c=>c.ativo!==false).sort((a,b)=>(a.apelido||a.nome||'').localeCompare(b.apelido||b.nome||'')).map(c=>op(c.id,c.apelido||c.nome,'')).join('')+'</select>':'')
-      +l.itens.map((i,k)=>'<div style="display:flex;gap:6px;margin-bottom:6px">'
-        +'<input type="number" min="1" inputmode="numeric" aria-label="Quantidade" value="'+(i.qtd||'')+'" onchange="wppMudar('+id+',\'qtd\',this.value,'+k+')" style="'+cp+';width:68px">'
-        +'<select aria-label="Tamanho" onchange="wppMudar('+id+',\'tam\',this.value,'+k+')" style="'+cp+';flex:1">'+TAMS.map(t=>op(t,TL[t],i.tam)).join('')+'</select>'
-        +'<select aria-label="Sabor" onchange="wppMudar('+id+',\'sabor\',this.value,'+k+')" style="'+cp+';flex:1">'+_saboresList.map(x=>op(x.id,x.nome,i.sabor)).join('')+'</select>'
-        +'<button type="button" class="psm" aria-label="Tirar item" onclick="wppItem('+id+','+k+')" style="height:auto">✕</button></div>').join('')
-      +'<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px"><button type="button" class="psm" onclick="wppItem('+id+')">＋ Item</button>'
-      +'<label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px">Entrega <input type="date" value="'+escLoc(l.data)+'" min="'+hojeKey+'" onchange="wppMudar('+id+',\'data\',this.value)" style="'+cp+'"></label>'
-      +(l.data>=hojeKey?'<span style="font-size:12px;font-weight:700;color:var(--orange)">'+(l.data===hojeKey?'hoje':l.data===amanhaKey?'amanhã':new Date(l.data+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'}))+'</span>':'')
-      +(total?'<b style="margin-left:auto;font-size:14px">'+moeda(total)+'</b>':'')+'</div>'
-      +(locs.length?'<select aria-label="Local de entrega" onchange="wppMudar('+id+',\'local\',this.value)" style="'+cp+';width:100%;margin-bottom:6px">'+op('','Local de entrega',l.local)+op('__principal__','Endereço principal',l.local)+locs.map(x=>op(x.nome,x.nome,l.local)).join('')+'</select>':'')
-      +'<input type="text" aria-label="Observação" placeholder="Observação (opcional)" value="'+escLoc(l.obs)+'" onchange="wppMudar('+id+',\'obs\',this.value)" style="'+cp+';width:100%;box-sizing:border-box;margin-bottom:6px">'
-      +(st.txt?'<div style="font-size:12px;font-weight:600;color:'+(st.tipo==='dup'?'#9A3412':'#dc2626')+';margin-bottom:6px">'+escLoc(st.txt)+'</div>':'')
-      +(l.estado==='err'?'<div style="font-size:12px;font-weight:600;color:#dc2626;margin-bottom:6px">❌ '+escLoc(l.det)+'</div>':'')
-      +'<div style="display:flex;gap:8px"><button class="btn btn-primary" style="flex:1" '+(trava||run?'disabled':'')+' onclick="wppConfirmar('+id+')">'+(run?'Lançando...':'Confirmar pedido')+'</button>'
-      +'<button class="btn btn-outline" '+(run?'disabled':'')+' onclick="wppDescartar('+id+')">Não é pedido</button></div></div>';
-  };
-  el.innerHTML='<div class="card" style="margin-bottom:14px"><div class="card-title">Pedidos do WhatsApp ('+peds.length+')</div>'
-    +'<p style="font-size:12px;color:var(--text3);margin:0 0 10px">Lidos das respostas dos clientes. Só viram pedido depois que você confirmar.</p>'
-    +peds.map(card).join('')
-    +(nao.length?'<div style="border-top:1px solid var(--border);padding:12px 0 0"><b style="font-size:13px">Não vão querer</b>'+nao.map(l=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;font-size:13px"><span style="min-width:0;overflow-wrap:anywhere"><b>'+escLoc(nome(l))+'</b> <span style="color:var(--text3)">'+escLoc(l.texto.slice(0,120))+'</span></span><button class="psm" style="flex-shrink:0" onclick="wppDescartar('+Number(l.id)+')">Ok, visto</button></div>').join('')+'</div>':'')+'</div>';
-}
-const wppAchar=id=>wppLinhas.find(l=>l.id===id);
-function wppMudar(id,campo,v,k){
-  const l=wppAchar(id);if(!l||l.estado==='run')return;
-  if(campo==='cli'){l.cli=clientes.find(c=>String(c.id)===String(v))||null;l.local='';colarAutoLocal(l);}
-  else if(campo==='qtd')l.itens[k].qtd=Math.max(0,Math.min(5000,parseInt(v,10)||0));
-  else if(campo==='tam'||campo==='sabor')l.itens[k][campo]=v;
-  else l[campo]=v;
-  wppRender();
-}
-function wppItem(id,k){
-  const l=wppAchar(id);if(!l||l.estado==='run')return;
-  if(k===undefined)l.itens.push({qtd:0,tam:'300ml',sabor:'laranja'});else l.itens.splice(k,1);
-  wppRender();
-}
-// Marca no banco antes de lançar: se outro aparelho já resolveu, ou o cliente escreveu mais, não passa daqui
-async function wppResolver(l,situacao){
-  const r=await sbPatch('wpp_pedidos','?id=eq.'+Number(l.id)+'&situacao=eq.aberto&atualizado_em=eq.'+encodeURIComponent(l.v),{situacao});
-  return !!(r&&r.length);
-}
-async function wppConfirmar(id){
-  const l=wppAchar(id);if(!l||l.estado==='run')return;
-  const st=wppStatus(l);if(!['ok','dup'].includes(st.tipo)){toast(st.txt||'Confira o pedido.');return;}
-  const unidos=[];l.itens.forEach(i=>{const f=unidos.find(x=>x.tam===i.tam&&x.sabor===i.sabor);if(f)f.qtd+=i.qtd;else unidos.push({...i});});
-  l.itens=unidos;l.estado='run';wppRender();
-  let pego=false,salvo=false;
-  try{
-    pego=await wppResolver(l,'confirmado');
-    if(!pego){l.estado='';toast('Este pedido mudou ou já foi resolvido. Atualizei a lista.');await wppCarregar(true);wppRender();return;}
-    if(!l.teste){
-      const itens=await colarGravarLinha(l,l.data);salvo=true;
-      const hora=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-      setTimeout(async()=>{
-        try{await moverEstoque(estDiferenca(itens,[]),'saida','Pedido do WhatsApp — '+(l.cli.nome||''),hora);}catch(e){avisarEstoqueFalhou(e);}
-        verificarAlertasEstoque();
-      },100);
-      registrarAtividadePedido();atualizarBadges();renderRota();renderDia();salvarRotaOrdemBanco();
-    }
-    toast(l.teste?'✓ Teste certo. Nenhum pedido foi lançado.':'✓ Pedido de '+(l.cli.apelido||l.cli.nome)+' lançado.');
-  }catch(e){
-    console.error('[wpp]',e);
-    if(!salvo){
-      l.estado='err';l.det='Não lançou. Confira a aba Do Dia antes de tentar de novo.';
-      if(pego)await sbPatch('wpp_pedidos','?id=eq.'+Number(l.id)+'&situacao=eq.confirmado',{situacao:'aberto'}).catch(()=>{});
-      wppRender();return;
-    }
-  }
-  wppLinhas=wppLinhas.filter(x=>x!==l);wppRender();
-}
-async function wppDescartar(id){
-  const l=wppAchar(id);if(!l||l.estado==='run')return;
-  try{
-    if(await wppResolver(l,'descartado'))wppLinhas=wppLinhas.filter(x=>x!==l);
-    else{toast('O cliente mandou mais mensagens. Confira de novo.');await wppCarregar(true);}
-  }catch(e){toast('Não consegui salvar. Tente de novo.');}
-  wppRender();
 }
 
 // ── CICLOS DE COBRANÇA (vencimento fixo + período de pedidos) ─────────────────
