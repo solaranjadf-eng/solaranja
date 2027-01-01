@@ -1,5 +1,5 @@
 -- Pedidos lidos no WhatsApp da Kélita: o servidor guarda a mensagem do cliente, lê e monta uma sugestão;
--- só vira pedido quando alguém confirma na tela. Pode ser rodado de novo sem problema.
+-- a função manda a lista para a Kélita no WhatsApp e nada é lançado no sistema (regra do Xavier, 01/01/2027). Pode ser rodado de novo sem problema.
 
 -- Mensagens: ninguém lê pela tela, só o servidor. Texto e áudio somem depois de lidos (ver a função pedidos-whatsapp).
 create table if not exists public.wpp_mensagens (
@@ -61,3 +61,4 @@ begin
 end $$;
 create or replace trigger wpp_pedidos_resolve before update on public.wpp_pedidos
   for each row execute function public.wpp_pedidos_resolve();
+alter table public.wpp_pedidos add column if not exists avisado text, add column if not exists avisado_em timestamptz; -- última linha mandada à Kélita
