@@ -1,0 +1,63 @@
+-- Pedidos lidos no WhatsApp da Kélita: o servidor guarda a mensagem do cliente, lê e monta uma sugestão;
+-- só vira pedido quando alguém confirma na tela. Pode ser rodado de novo sem problema.
+
+-- Mensagens: ninguém lê pela tela, só o servidor. Texto e áudio somem depois de lidos (ver a função pedidos-whatsapp).
+create table if not exists public.wpp_mensagens (
+  wa_id text primary key,
+  telefone text not null,
+  cliente_ids bigint[] not null default '{}',
+  teste boolean not null default false,
+  tipo text not null check (tipo in ('texto','audio','arquivo')),
+  texto text,
+  audio_b64 text,
+  audio_mime text,
+  recebido_em timestamptz not null default now(),
+  lendo_em timestamptz,
+  lida_em timestamptz,
+  tentativas smallint not null default 0,
+  sugestao_id bigint
+);
+create index if not exists wpp_mensagens_por_ler on public.wpp_mensagens (recebido_em) where lida_em is null;
+alter table public.wpp_mensagens enable row level security;
+revoke all on public.wpp_mensagens from anon, authenticated;
+
+create table if not exists public.wpp_pedidos (
+  id bigint generated always as identity primary key,
+  telefone text not null,
+  cliente_id bigint,
+  teste boolean not null default false,
+  tipo text not null check (tipo in ('pedido','duvida','sem_pedido')),
+  texto text,
+  itens jsonb not null default '[]',
+  data date,
+  local text,
+  obs text,
+  motivo text,
+  situacao text not null default 'aberto' check (situacao in ('aberto','confirmado','descartado')),
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now(),
+  resolvido_em timestamptz,
+  resolvido_por text
+);
+create unique index if not exists wpp_pedidos_um_aberto on public.wpp_pedidos (telefone, teste) where situacao = 'aberto';
+alter table public.wpp_pedidos enable row level security;
+revoke all on public.wpp_pedidos from anon, authenticated;
+grant select, update (situacao) on public.wpp_pedidos to authenticated;
+drop policy if exists le on public.wpp_pedidos;
+create policy le on public.wpp_pedidos for select to authenticated using (public.papel() in ('admin','gerente'));
+drop policy if exists resolve on public.wpp_pedidos;
+create policy resolve on public.wpp_pedidos for update to authenticated
+  using (public.papel() in ('admin','gerente')) with check (public.papel() in ('admin','gerente'));
+
+-- Quem resolveu e quando: sempre do servidor.
+create or replace function public.wpp_pedidos_resolve() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.situacao is distinct from old.situacao then
+    new.resolvido_em := case when new.situacao = 'aberto' then null else now() end;
+    new.resolvido_por := case when new.situacao = 'aberto' then null else public.papel() end;
+  end if;
+  return new;
+end $$;
+create or replace trigger wpp_pedidos_resolve before update on public.wpp_pedidos
+  for each row execute function public.wpp_pedidos_resolve();
