@@ -416,6 +416,7 @@ a{color:var(--orange);text-decoration:none}
 #ent-mapa .leaflet-popup-content{margin:12px 14px;font-size:13px;line-height:1.45;color:var(--text2)}
 #ent-mapa .leaflet-popup-content b{color:var(--text);font-size:14px}
 #ent-mapa.marcando{cursor:crosshair}
+.ent-fabrica{background:radial-gradient(circle 13px at 16px 28px,#fff 96%,transparent);filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff)}
 #ent-lista{max-height:calc(min(68vh,680px) - 62px);min-height:318px;overflow-y:auto}
 .ent-l{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;background:none;border:none;padding:8px 6px;border-radius:var(--radius-sm);font-family:inherit;color:var(--text);font-size:13px;font-weight:700}
 button.ent-l{cursor:pointer}
@@ -822,7 +823,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v01/02-e</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v01/02-f</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -12564,7 +12565,10 @@ async function entAbrir(){
   if(!entNaPagina())return;
   if(!entMapa){
     entMapa=mapaBase('ent-mapa');
-    L.circleMarker([FABRICA_LAT,FABRICA_LNG],{radius:9,color:'#fff',weight:3,fillColor:'#F86015',fillOpacity:1}).bindTooltip('<b>Só Laranja</b><br>Saída das entregas').addTo(entMapa);
+    // O "O" da logo marca a fábrica, numa camada abaixo dos pontos para não esconder nenhuma entrega
+    entMapa.createPane('fabrica').style.zIndex=390;
+    L.marker([FABRICA_LAT,FABRICA_LNG],{pane:'fabrica',keyboard:false,alt:'Só Laranja',icon:L.icon({iconUrl:'marca/icone.png',iconSize:[32,44],iconAnchor:[16,28],tooltipAnchor:[14,-6],className:'ent-fabrica'})})
+      .bindTooltip('<b>Só Laranja</b><br>Saída das entregas').addTo(entMapa);
     entPontos=L.layerGroup().addTo(entMapa);
     entMapa.on('click',e=>{if(entAlvo)entPorPino(e.latlng);});
   }
@@ -12635,7 +12639,7 @@ function entDesenhar(){
     entMapa.fitBounds(L.latLngBounds([...com.map(x=>x.pos),[FABRICA_LAT,FABRICA_LNG]]).pad(.06),{maxZoom:15,animate:false});
   }
   const n=s=>entVista.filter(x=>x.st===s).length,leg=(c,t)=>`<span class="ent-leg"><b class="ent-cor" style="background:${c}"></b>${t}</span>`;
-  document.getElementById('ent-legenda').innerHTML=leg(ENT_COR.falta,'Falta entregar')+leg(ENT_COR.ok,'Entregue')+(n('nao')?leg(ENT_COR.nao,'Não entregue'):'')+leg('#F86015','Só Laranja');
+  document.getElementById('ent-legenda').innerHTML=leg(ENT_COR.falta,'Falta entregar')+leg(ENT_COR.ok,'Entregue')+(n('nao')?leg(ENT_COR.nao,'Não entregue'):'')+'<span class="ent-leg"><img src="marca/icone.png" alt="" style="width:12px;height:auto">Só Laranja</span>';
   const t=entVista.length||1;
   document.getElementById('ent-barra').innerHTML=`<i style="width:${n('ok')/t*100}%;background:${ENT_COR.ok}"></i><i style="width:${n('nao')/t*100}%;background:${ENT_COR.nao}"></i>`;
   // lista: primeiro o que não foi entregue, depois o que falta, e os entregues do mais recente para o mais antigo
