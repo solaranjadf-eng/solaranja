@@ -12455,7 +12455,7 @@ async function mapaGravarLugar(x,ll){
 // ── MAPA DAS ENTREGAS DO DIA (v01/02-a) ────────────────────────────────────
 // Cada pedido do dia é um ponto: cinza (falta), verde (entregue) ou vermelho (o entregador marcou "não entregue").
 // A tela busca os pedidos direto no banco a cada 15 segundos enquanto está aberta, sem mexer nas listas do resto do sistema.
-const ENT_COR={falta:'#8b9490',ok:'#1f9d4d',nao:'#d7191c'};
+const ENT_COR={falta:'#66706b',ok:'#1f9d4d',nao:'#d7191c'};
 let entMapa=null,entPontos=null,entVista=[],entDiaSel='',entDiaTela='',entTimer=0,entVez=0,entAssin='',entHora='',entErro=false,entEnquadrado='',entAlvo=null,entAlvoPino=null,entCli=null;
 const entNaPagina=()=>!!document.getElementById('page-entregas')?.classList.contains('active');
 // "Hoje" de verdade: a tela pode ficar aberta de um dia para o outro
