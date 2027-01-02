@@ -404,6 +404,23 @@ a{color:var(--orange);text-decoration:none}
 .doc-acoes{display:flex;gap:6px;flex-wrap:wrap}
 .doc-acoes .psm{height:34px;padding:0 14px;font-size:12px}
 /* MAPA DE VENDAS */
+#ent-mapa{height:min(68vh,680px);min-height:380px;background:#eef0ee;font-family:inherit}
+#ent-mapa .leaflet-tile-pane{filter:grayscale(1) contrast(.9) brightness(1.08)}
+#ent-mapa .leaflet-popup-content{margin:12px 14px;font-size:13px;line-height:1.45;color:var(--text2)}
+#ent-mapa .leaflet-popup-content b{color:var(--text);font-size:14px}
+#ent-mapa.marcando{cursor:crosshair}
+#ent-lista{max-height:calc(min(68vh,680px) - 62px);min-height:318px;overflow-y:auto}
+.ent-l{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;background:none;border:none;padding:8px 6px;border-radius:var(--radius-sm);font-family:inherit;color:var(--text);font-size:13px;font-weight:700}
+button.ent-l{cursor:pointer}
+button.ent-l:hover,button.ent-l:focus-visible{background:var(--bg2);outline:none}
+.ent-l i,.mapa-legenda .ent-cor{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;margin:3px 0 0}
+.ent-l>span{flex:1;min-width:0}
+.ent-l small{display:block;font-size:12px;font-weight:400;color:var(--text3)}
+.ent-barra{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#d5d9d6;margin:6px 0 12px}
+.ent-barra i{display:block;transition:width .4s}
+.mapa-legenda .ent-leg{display:flex;justify-content:flex-start;align-items:center;gap:7px;font-size:12px;padding:2px 0}
+.mapa-legenda .ent-cor{margin:0}
+@media(max-width:1000px){#ent-mapa{height:58vh}#ent-lista{max-height:none;min-height:0}}
 .mapa-grade{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
 .mapa-moldura{position:relative;z-index:0;isolation:isolate;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border)}
 #mapa-df{height:min(68vh,680px);min-height:380px;background:#eef0ee;font-family:inherit}
@@ -784,7 +801,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v01/01-d</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v01/02-a</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -805,6 +822,10 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button class="sidebar-item" onclick="setTab('rota')">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 1 8 8c0 5.4-8 14-8 14S4 15.4 4 10a8 8 0 0 1 8-8z"/></svg>
       <span>Rota</span>
+    </button>
+    <button class="sidebar-item" onclick="setTab('entregas')">
+      <svg viewBox="0 0 24 24"><path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13M15 6.5v13"/></svg>
+      <span>Mapa das entregas</span>
     </button>
     <button class="sidebar-item" onclick="setTab('entradas')">
       <svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M12 13v8M3 8l9 5 9-5"/><path d="M16 5.5l-9 5"/></svg>
@@ -942,6 +963,10 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button class="mobile-tab" onclick="setTab('rota')">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 1 8 8c0 5.4-8 14-8 14S4 15.4 4 10a8 8 0 0 1 8-8z"/></svg>
       Rota
+    </button>
+    <button class="mobile-tab" onclick="setTab('entregas')">
+      <svg viewBox="0 0 24 24"><path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13M15 6.5v13"/></svg>
+      Entregas
     </button>
     <button class="mobile-tab" onclick="setTab('entradas')">
       <svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M12 13v8M3 8l9 5 9-5"/><path d="M16 5.5l-9 5"/></svg>
@@ -2749,6 +2774,25 @@ html.ja-logado .loading-overlay{background:var(--creme)}
   <div class="card" style="margin-top:14px" id="mapa-sem-card"><div class="card-title">Sem lugar no mapa</div><div id="mapa-sem"></div></div>
 </main>
 
+<!-- MAPA DAS ENTREGAS: cada pedido do dia é um ponto, cinza até o entregador marcar -->
+<main class="page" id="page-entregas">
+  <div class="action-row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
+    <button class="fbtn active" id="ent-hoje" onclick="entDia('')">Hoje</button>
+    <input type="date" id="ent-data" aria-label="Escolher outro dia" onchange="entDia(this.value)" style="width:auto;flex:none;height:32px;font-size:13px;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0 8px;background:var(--bg)">
+  </div>
+  <p id="ent-resumo" role="status" style="font-size:15px;color:var(--text2);margin-bottom:0">Abrindo o mapa...</p>
+  <div class="ent-barra" id="ent-barra"></div>
+  <div class="mapa-grade">
+    <div class="mapa-moldura">
+      <div id="ent-mapa" role="region" aria-label="Mapa das entregas do dia"></div>
+      <div class="mapa-marcar" id="ent-marcar"></div>
+      <div class="mapa-legenda" id="ent-legenda" style="width:auto"></div>
+    </div>
+    <div class="card" style="margin:0"><div class="card-title">Entregas</div><div id="ent-lista"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px;display:none" id="ent-sem-card"><div class="card-title">Sem lugar no mapa</div><div id="ent-sem"></div></div>
+</main>
+
 <!-- MENSAGENS: dia e hora em que a Kélita pergunta ao cliente se vai querer suco -->
 <main class="page" id="page-mensagens">
   <div id="msg-suco"></div>
@@ -4330,7 +4374,7 @@ async function sincronizar(){
 function mapPedido(p){return{id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,tel:p.tel||'',hora:p.hora,obs:p.obs,itens:p.itens||[],itensTroca:p.itens_troca||[],total:p.total,precos:p.precos||{},entregue:p.entregue||false,horaEntrega:p.hora_entrega,entregaPor:p.entrega_por||null,data:p.data,pago:p.pago||false,pagoAuto:!!p.pago_auto,foto:p.foto||null,numeroPedido:p.numero_pedido||null,troca:p.troca||false,parceria:p.parceria||false,brinde:p.brinde||false,propaganda:p.propaganda||false,perda:p.perda||false,localEntrega:p.local_entrega||''};}
 
 // ── TABS ───────────────────────────────────────────────────────────────────
-const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','quilometragem':'Quilometragem','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','frutas':'Frutas e polpas','historico':'Histórico','ranking':'Ranking','mapa':'Mapa de vendas','clientes':'Clientes','mensagens':'Mensagens','nfse':'Nota Caixas','documentos':'Documentos','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
+const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','entregas':'Mapa das entregas','quilometragem':'Quilometragem','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','frutas':'Frutas e polpas','historico':'Histórico','ranking':'Ranking','mapa':'Mapa de vendas','clientes':'Clientes','mensagens':'Mensagens','nfse':'Nota Caixas','documentos':'Documentos','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
 
 function setTab(t){
   if(perfilAtual==='entregador')t='rota';
@@ -4375,6 +4419,7 @@ function setTab(t){
   if(t==='historico')renderHistorico();
   if(t==='ranking')renderRanking();
   if(t==='mapa')mapaAbrir();
+  if(t==='entregas')entAbrir();
   if(t==='clientes') renderClientes();
   if(t==='mensagens') renderMsgSuco();
   if(t==='nfse') nfseAbrir();
@@ -12166,22 +12211,30 @@ async function mapaAbrir(){
   if(novo)mapaMontar();
   mapaObj.invalidateSize();
   mapaDesenhar(novo);
-  if(!mapaCepsBanco){
-    try{
-      const r=await sbGet('bling_tokens','?id=eq.6&refresh_token=eq.mapa_ceps');
-      if(r&&r[0])mapaCeps={...mapaCeps,...JSON.parse(r[0].access_token||'{}')};
-      mapaCepsBanco=true;lsave('slj_mapa_ceps',mapaCeps);mapaDesenhar(novo);
-    }catch(e){}
-  }
+  if(await mapaLerCeps())mapaDesenhar(novo);
   mapaBuscarCeps();
 }
+// Lê do banco as coordenadas já achadas, uma vez. Devolve true quando acabou de ler.
+async function mapaLerCeps(){
+  if(mapaCepsBanco)return false;
+  try{
+    const r=await sbGet('bling_tokens','?id=eq.6&refresh_token=eq.mapa_ceps');
+    if(r&&r[0])mapaCeps={...mapaCeps,...JSON.parse(r[0].access_token||'{}')};
+    mapaCepsBanco=true;lsave('slj_mapa_ceps',mapaCeps);return true;
+  }catch(e){return false;}
+}
 function mapaAtualizar(){if(mapaNaPagina()&&mapaObj&&!mapaAlvo){mapaDesenhar();mapaBuscarCeps();}}
+// Mapa do DF vazio (ruas e contorno)
+function mapaBase(id){
+  const m=L.map(id,{zoomSnap:.5,minZoom:9,maxZoom:18,maxBounds:[[-16.7,-48.9],[-15,-46.8]]}).fitBounds([[-15.98,-48.15],[-15.68,-47.74]]);
+  m.attributionControl.setPrefix(false);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(m);
+  L.polygon([[[-20,-54],[-20,-42],[-12,-42],[-12,-54]],MAPA_DF],{stroke:false,fillColor:'#fff9ef',fillOpacity:.6,interactive:false}).addTo(m);
+  L.polygon(MAPA_DF,{color:'#19532b',weight:2,fill:false,interactive:false}).addTo(m);
+  return m;
+}
 function mapaMontar(){
-  mapaObj=L.map('mapa-df',{zoomSnap:.5,minZoom:9,maxZoom:18,maxBounds:[[-16.7,-48.9],[-15,-46.8]]}).fitBounds([[-15.98,-48.15],[-15.68,-47.74]]);
-  mapaObj.attributionControl.setPrefix(false);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(mapaObj);
-  L.polygon([[[-20,-54],[-20,-42],[-12,-42],[-12,-54]],MAPA_DF],{stroke:false,fillColor:'#fff9ef',fillOpacity:.6,interactive:false}).addTo(mapaObj);
-  L.polygon(MAPA_DF,{color:'#19532b',weight:2,fill:false,interactive:false}).addTo(mapaObj);
+  mapaObj=mapaBase('mapa-df');
   mapaPontos=L.layerGroup().addTo(mapaObj);
   mapaObj.on('click',e=>{if(mapaAlvo)mapaPorPino(e.latlng);});
   mapaObj.on('zoomend',()=>mapaPontos.eachLayer(m=>m.setRadius((3.5+8*m.options.t)*mapaEscala())));
@@ -12266,17 +12319,20 @@ function mapaCor(t){
   const h=(c,j)=>parseInt(c.slice(1+j*2,3+j*2),16);
   return 'rgb('+[0,1,2].map(j=>Math.round(h(c0,j)+(h(c1,j)-h(c0,j))*f)).join(',')+')';
 }
-function mapaDesenhar(enquadrar){
-  if(!mapaObj||!mapaNaPagina())return;
-  const todos=mapaGrupos(),com=todos.filter(x=>x.lugar),max=com.length?com[0].v:0;
-  mapaVista=todos;
-  // Quem cai exatamente no mesmo lugar abre em espiral, para um ponto não esconder o outro
+// Quem cai exatamente no mesmo lugar abre em espiral, para um ponto não esconder o outro
+function mapaEspalhar(com){
   const usados={};
   com.forEach(x=>{
     const k=x.lugar.lat.toFixed(4)+','+x.lugar.lng.toFixed(4),n=usados[k]=(usados[k]??-1)+1;
     const r=(x.lugar.tipo==='bairro'?.0022:.0004)*Math.sqrt(n),a=n*2.4;
     x.pos=[x.lugar.lat+r*Math.sin(a),x.lugar.lng+r*Math.cos(a)];
   });
+}
+function mapaDesenhar(enquadrar){
+  if(!mapaObj||!mapaNaPagina())return;
+  const todos=mapaGrupos(),com=todos.filter(x=>x.lugar),max=com.length?com[0].v:0;
+  mapaVista=todos;
+  mapaEspalhar(com);
   if(mapaCalor){mapaCalor.remove();mapaCalor=null;}
   if(mapaComCalor&&com.length)mapaCalor=L.heatLayer(com.map(x=>[...x.pos,MAPA_PESO*Math.pow(x.v/max,.6)]),{radius:window.innerWidth<=768?18:25,blur:22,maxZoom:9,max:1,minOpacity:.004,gradient:Object.fromEntries(MAPA_CORES)}).addTo(mapaObj);
   mapaPontos.clearLayers();
@@ -12327,8 +12383,9 @@ function mapaResumo(){
 }
 // ── CEP → coordenada (serviço gratuito, com limite de consultas: o que faltar continua depois) ──
 async function mapaBuscarCeps(){
-  if(mapaCepBusy||!mapaCepsBanco||!mapaObj)return;
-  const falta=[...new Set(mapaVista.filter(x=>!x.lugar||x.lugar.tipo==='bairro').map(x=>mapaCepDe(x.local||x.c)))].filter(c=>c&&!(c in mapaCeps));
+  const vista=entNaPagina()?entVista:mapaVista;
+  if(mapaCepBusy||!mapaCepsBanco)return;
+  const falta=[...new Set(vista.filter(x=>!x.lugar||x.lugar.tipo==='bairro').map(x=>mapaCepDe(x.local||x.c)))].filter(c=>c&&!(c in mapaCeps));
   if(!falta.length)return;
   mapaCepBusy=true;let novos=0,parou=false;
   for(const c of falta){
@@ -12350,9 +12407,10 @@ async function mapaBuscarCeps(){
   if(novos){
     lsave('slj_mapa_ceps',mapaCeps);
     if(!mapaAlvo)mapaDesenhar();
+    entDesenhar();
     sbUps('bling_tokens',[{id:6,access_token:JSON.stringify(mapaCeps),refresh_token:'mapa_ceps',expires_at:Date.now(),updated_at:new Date().toISOString()}]).catch(()=>{});
   }
-  if(parou){clearTimeout(mapaCepTimer);mapaCepTimer=setTimeout(()=>{if(mapaNaPagina())mapaBuscarCeps();},300000);}
+  if(parou){clearTimeout(mapaCepTimer);mapaCepTimer=setTimeout(()=>{if(mapaNaPagina()||entNaPagina())mapaBuscarCeps();},300000);}
 }
 // ── Marcar ou corrigir o lugar de um cliente: grava a coordenada no link do Maps do cadastro ──
 function mapaMarcar(i){
@@ -12381,13 +12439,167 @@ function mapaCancelarLugar(){
 }
 async function mapaSalvarLugar(){
   const x=mapaAlvo;if(!x||!mapaAlvoPino)return;
-  const c=clientes.find(k=>k.id===x.c.id);if(!c){toast('Cliente não encontrado no cadastro.');return;}
-  const ll=mapaAlvoPino.getLatLng(),link='https://www.google.com/maps?q='+ll.lat.toFixed(6)+','+ll.lng.toFixed(6);
+  if(!await mapaGravarLugar(x,mapaAlvoPino.getLatLng()))return;
+  mapaCancelarLugar();mapaDesenhar();toast('✓ Lugar salvo no cadastro.');
+}
+async function mapaGravarLugar(x,ll){
+  const c=clientes.find(k=>k.id===x.c.id);if(!c){toast('Cliente não encontrado no cadastro.');return false;}
+  const link='https://www.google.com/maps?q='+ll.lat.toFixed(6)+','+ll.lng.toFixed(6);
   const muda=x.local?{locais:c.locais.map(l=>l&&l.nome===x.local.nome?{...l,maps:link}:l)}:{maps:link};
   try{await sbPatch('clientes',`?id=eq.${c.id}`,muda);}
-  catch(e){toast('Não consegui salvar. Tente de novo.');return;}
+  catch(e){toast('Não consegui salvar. Tente de novo.');return false;}
   Object.assign(c,muda);lsave('slj_cli_bk',clientes);
-  mapaCancelarLugar();mapaDesenhar();toast('✓ Lugar salvo no cadastro.');
+  return true;
+}
+
+// ── MAPA DAS ENTREGAS DO DIA (v01/02-a) ────────────────────────────────────
+// Cada pedido do dia é um ponto: cinza (falta), verde (entregue) ou vermelho (o entregador marcou "não entregue").
+// A tela busca os pedidos direto no banco a cada 15 segundos enquanto está aberta, sem mexer nas listas do resto do sistema.
+const ENT_COR={falta:'#8b9490',ok:'#1f9d4d',nao:'#d7191c'};
+let entMapa=null,entPontos=null,entVista=[],entDiaSel='',entDiaTela='',entTimer=0,entVez=0,entAssin='',entHora='',entErro=false,entEnquadrado='',entAlvo=null,entAlvoPino=null,entCli=null;
+const entNaPagina=()=>!!document.getElementById('page-entregas')?.classList.contains('active');
+// "Hoje" de verdade: a tela pode ficar aberta de um dia para o outro
+const entHojeKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+async function entAbrir(){
+  try{await mapaCarregarLibs();}
+  catch(e){document.getElementById('ent-resumo').textContent='Não consegui abrir o mapa. Confira a internet e clique na aba de novo.';return;}
+  if(!entNaPagina())return;
+  if(!entMapa){
+    entMapa=mapaBase('ent-mapa');
+    L.circleMarker([FABRICA_LAT,FABRICA_LNG],{radius:9,color:'#fff',weight:3,fillColor:'#F86015',fillOpacity:1}).bindTooltip('<b>Só Laranja</b><br>Saída das entregas').addTo(entMapa);
+    entPontos=L.layerGroup().addTo(entMapa);
+    entMapa.on('click',e=>{if(entAlvo)entPorPino(e.latlng);});
+  }
+  entMapa.invalidateSize();
+  await mapaLerCeps();
+  entAssin='';entBuscar();
+  clearInterval(entTimer);
+  entTimer=setInterval(()=>{
+    if(!entNaPagina()){clearInterval(entTimer);return;}
+    if(!document.hidden)entBuscar();
+  },15000);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&entNaPagina()&&entMapa)entBuscar();});
+function entDia(d){
+  entDiaSel=d===entHojeKey()?'':d;
+  entCancelarLugar();
+  entVista=[];entAssin='';entHora='';entErro=false;entDiaTela='';
+  if(entPontos)entPontos.clearLayers();
+  document.getElementById('ent-resumo').textContent='Buscando as entregas...';
+  ['ent-barra','ent-lista','ent-legenda'].forEach(i=>{document.getElementById(i).innerHTML='';});
+  document.getElementById('ent-sem-card').style.display='none';
+  if(entMapa)entBuscar();
+}
+async function entBuscar(){
+  const dia=entDiaSel||entHojeKey(),vez=++entVez;
+  document.getElementById('ent-hoje').classList.toggle('active',!entDiaSel);
+  const inp=document.getElementById('ent-data');if(document.activeElement!==inp||!entDiaSel)inp.value=dia;
+  let r;
+  try{r=await sbGet('pedidos',`?data=eq.${dia}&perda=not.is.true&order=id&select=id,cliente_id,cliente_nome,hora,obs,itens,itens_troca,entregue,hora_entrega,entrega_por,data,local_entrega`);if(!r)throw 0;}
+  catch(e){if(vez===entVez){entErro=true;entResumo();}return;}
+  if(vez!==entVez)return; // trocou de dia no meio da busca
+  entErro=false;entHora=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const assin=dia+JSON.stringify(r);
+  if(assin===entAssin&&entCli===clientes){entResumo();return;} // nada mudou: não mexe no mapa nem fecha o balão aberto
+  entAssin=assin;entCli=clientes;entDiaTela=dia;
+  const cad=new Map(clientes.map(c=>[c.id,c]));
+  entVista=r.map(mapPedido).map(p=>{
+    const c=cad.get(p.clienteId)||{id:p.clienteId,nome:p.clienteNome||'Cliente'};
+    const local=p.localEntrega&&Array.isArray(c.locais)?c.locais.find(l=>l&&l.nome===p.localEntrega)||null:null;
+    const nao=String(p.obs||'').match(/(?:^|\| )\s*NÃO ENTREGUE(?: — ([^|]*))?/);
+    return{p,c,local,nome:(c.apelido||c.nome)+(p.localEntrega?' ('+p.localEntrega+')':''),st:p.entregue?'ok':nao?'nao':'falta',motivo:nao&&nao[1]?nao[1].trim():''};
+  });
+  entDesenhar();
+  mapaBuscarCeps();
+}
+const entDataBr=d=>d.slice(8,10)+'/'+d.slice(5,7);
+function entSituacao(x){
+  const quem=x.p.entregaPor?' por '+x.p.entregaPor:'';
+  return x.st==='ok'?'Entregue'+(x.p.horaEntrega?' às '+x.p.horaEntrega:'')+quem:x.st==='nao'?'Não entregue'+quem+(x.motivo?': '+x.motivo:''):'Falta entregar';
+}
+function entDesenhar(){
+  if(!entMapa||!entNaPagina()||!entDiaTela)return;
+  const aberto=entVista.find(x=>x.m&&x.m.isPopupOpen&&x.m.isPopupOpen())?.p.id??entPontos.aberto;
+  entVista.forEach(x=>{x.lugar=mapaLugarDe(x.c,x.local);});
+  const com=entVista.filter(x=>x.lugar),sem=entVista.filter(x=>!x.lugar);
+  mapaEspalhar(com);
+  entPontos.clearLayers();
+  // os que faltam ficam por cima dos entregues
+  [...com].sort((a,b)=>(a.st==='ok'?0:1)-(b.st==='ok'?0:1)).forEach(x=>{
+    x.m=L.circleMarker(x.pos,{radius:10,color:'#fff',weight:2.5,fillColor:ENT_COR[x.st],fillOpacity:1})
+      .bindTooltip(`<b>${escLoc(x.nome)}</b><br>${escLoc(entSituacao(x))}`).bindPopup(()=>entPopup(x)).addTo(entPontos);
+    x.m.on('popupopen',()=>{entPontos.aberto=x.p.id;});
+    x.m.on('popupclose',()=>{if(entPontos.aberto===x.p.id)entPontos.aberto=null;});
+  });
+  const re=aberto!=null&&com.find(x=>x.p.id===aberto);if(re)re.m.openPopup();
+  if(entEnquadrado!==entDiaTela&&com.length){ // só enquadra ao abrir ou trocar de dia: depois o zoom é de quem está usando
+    entEnquadrado=entDiaTela;
+    entMapa.fitBounds(L.latLngBounds([...com.map(x=>x.pos),[FABRICA_LAT,FABRICA_LNG]]).pad(.06),{maxZoom:15,animate:false});
+  }
+  const n=s=>entVista.filter(x=>x.st===s).length,leg=(c,t)=>`<span class="ent-leg"><b class="ent-cor" style="background:${c}"></b>${t}</span>`;
+  document.getElementById('ent-legenda').innerHTML=leg(ENT_COR.falta,'Falta entregar')+leg(ENT_COR.ok,'Entregue')+(n('nao')?leg(ENT_COR.nao,'Não entregue'):'')+leg('#F86015','Só Laranja');
+  const t=entVista.length||1;
+  document.getElementById('ent-barra').innerHTML=`<i style="width:${n('ok')/t*100}%;background:${ENT_COR.ok}"></i><i style="width:${n('nao')/t*100}%;background:${ENT_COR.nao}"></i>`;
+  // lista: primeiro o que não foi entregue, depois o que falta, e os entregues do mais recente para o mais antigo
+  const peso={nao:0,falta:1,ok:2};
+  document.getElementById('ent-lista').innerHTML=[...entVista].sort((a,b)=>peso[a.st]-peso[b.st]||(a.st==='ok'?String(b.p.horaEntrega||'').localeCompare(String(a.p.horaEntrega||'')):0)).map(x=>{
+    const d=`<i style="background:${ENT_COR[x.st]}"></i><span>${escLoc(x.nome)}<small>${escLoc(entSituacao(x))}</small></span>`;
+    return x.lugar?`<button class="ent-l" onclick="entIr(${Number(x.p.id)})">${d}</button>`:`<div class="ent-l">${d}</div>`;
+  }).join('')||'<p style="font-size:13px;color:var(--text3)">Nenhuma entrega neste dia.</p>';
+  document.getElementById('ent-sem-card').style.display=sem.length?'':'none';
+  document.getElementById('ent-sem').innerHTML='<p style="font-size:13px;color:var(--text2);margin-bottom:8px">O cadastro destes clientes não diz onde ficam. Clique em "Marcar no mapa" e toque no lugar certo: fica salvo para as próximas entregas.</p>'+
+    sem.map(x=>`<div class="mapa-sem"><span>${escLoc(x.nome)}<small>${escLoc(entSituacao(x))}</small></span>${clientes.includes(x.c)?`<button class="psm psm-edit" onclick="entMarcar(${Number(x.p.id)})">Marcar no mapa</button>`:''}</div>`).join('');
+  entResumo();
+}
+function entResumo(){
+  const el=document.getElementById('ent-resumo'),dia=entDiaTela;
+  if(!dia){if(entErro)el.textContent='Não consegui buscar as entregas. Vou tentar de novo em alguns segundos.';return;}
+  const t=entVista.length,ok=entVista.filter(x=>x.st==='ok').length,nao=entVista.filter(x=>x.st==='nao').length,falta=t-ok-nao;
+  const quando=dia===entHojeKey()?'hoje':'em '+entDataBr(dia);
+  let h=!t?`Nenhuma entrega ${quando}.`:`<b>${ok} de ${t}</b> ${t===1?'entrega feita':'entregas feitas'} ${quando}.`+(falta?` ${falta===1?'Falta':'Faltam'} <b>${falta}</b>.`:'')+(nao?` <b style="color:var(--red)">${nao} não ${nao===1?'entregue':'entregues'}</b>.`:'');
+  h+=` <span style="font-size:12px;color:var(--text3)">${entErro?'Sem conexão agora. Mostrando o que havia às '+entHora+'.':'Atualizado às '+entHora+'.'}</span>`;
+  el.innerHTML=h;
+}
+function entPopup(x){
+  const como={link:'',cep:'Lugar pelo CEP do cadastro.',bairro:'Lugar aproximado, pelo bairro.'}[x.lugar.tipo];
+  const itens=x.p.itens.map(it=>itemLabelPedido(it,x.p.itens)+' × '+it.qtd).concat((x.p.itensTroca||[]).map(it=>'Troca: '+itemLabel(it)+' × '+it.qtd));
+  return `<b>${escLoc(x.nome)}</b><br><span style="color:${ENT_COR[x.st]};font-weight:700">${escLoc(entSituacao(x))}</span><br>${escLoc(itens.join(', '))}
+    ${como?`<div style="font-size:11px;color:var(--text3);margin-top:4px">${como}</div>`:''}
+    ${clientes.includes(x.c)?`<div style="margin-top:8px"><button class="psm psm-edit" onclick="entMarcar(${Number(x.p.id)})">Corrigir lugar</button></div>`:''}`;
+}
+const entAchar=id=>entVista.find(x=>x.p.id===id);
+function entIr(id){
+  const x=entAchar(id);if(!x||!x.m)return;
+  entMapa.setView(x.pos,Math.max(entMapa.getZoom(),14),{animate:false});x.m.openPopup();
+  if(window.innerWidth<=1000)document.getElementById('ent-mapa').scrollIntoView({block:'center',behavior:'smooth'});
+}
+function entMarcar(id){
+  const x=entAchar(id);if(!x)return;
+  entCancelarLugar();entAlvo=x;entMapa.closePopup();
+  document.getElementById('ent-mapa').classList.add('marcando');entBarraLugar();
+  if(x.lugar&&x.pos)entMapa.setView(x.pos,Math.max(entMapa.getZoom(),14));
+  document.getElementById('ent-mapa').scrollIntoView({block:'center',behavior:'smooth'});
+}
+function entBarraLugar(){
+  const b=document.getElementById('ent-marcar'),x=entAlvo;b.classList.toggle('on',!!x);if(!x)return;
+  const temLink=!!((x.local||x.c).maps||'').trim();
+  b.innerHTML=`<b>${escLoc(x.nome)}</b><br>${entAlvoPino?'Se não for aí, toque em outro lugar.'+(temLink?' Ao salvar, o link do Maps do cadastro é trocado por este ponto.':''):'Aproxime o mapa e toque no lugar certo.'}
+    <div style="display:flex;gap:6px;margin-top:8px">${entAlvoPino?'<button class="psm psm-pago" onclick="entSalvarLugar()">Salvar lugar</button>':''}<button class="psm" onclick="entCancelarLugar()">Cancelar</button></div>`;
+}
+function entPorPino(ll){
+  if(entAlvoPino)entAlvoPino.setLatLng(ll);
+  else entAlvoPino=L.circleMarker(ll,{radius:11,color:'#19532b',weight:4,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(entMapa);
+  entBarraLugar();
+}
+function entCancelarLugar(){
+  if(entAlvoPino){entAlvoPino.remove();entAlvoPino=null;}
+  entAlvo=null;document.getElementById('ent-mapa').classList.remove('marcando');entBarraLugar();
+}
+async function entSalvarLugar(){
+  const x=entAlvo;if(!x||!entAlvoPino)return;
+  if(!await mapaGravarLugar(x,entAlvoPino.getLatLng()))return;
+  // a sincronização pode ter trocado a lista de clientes desde o desenho: refaz com o cadastro atual
+  entCancelarLugar();entAssin='';entBuscar();toast('✓ Lugar salvo no cadastro.');
 }
 
 // ── MODAL EDITAR PEDIDO ────────────────────────────────────────────────────
