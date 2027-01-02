@@ -2593,44 +2593,12 @@ if(metaDiaria>0) setTimeout(()=>document.getElementById('meta-input').value=meta
 if(diasInativo) setTimeout(()=>document.getElementById('dias-inativo').value=diasInativo,500);
 TAMS.forEach(t=>{setTimeout(()=>{const el=document.getElementById('min-'+t);if(el&&estMinimos[t]>0)el.value=estMinimos[t];},500);});
 
-// ── CLIENTES PADRÃO ────────────────────────────────────────────────────────
-const CLIENTES_PADRAO=[
-  {id:1,nome:'Ministério Minas e Energia',cnpj:'17.420.211/0001-86',tel:'',bairro:'Esplanada',regiao:'Plano Piloto',endereco:'Esplanada dos Ministérios',aniver:'',minimo:null,preços:{'200ml':6.50,'300ml':null,'500ml':null,'1L':null,'5L':null}},
-  {id:2,nome:'Churrasquindo Parque Cidade',cnpj:'54.726.121/0001-44',tel:'',bairro:'Parque Cidade',regiao:'Plano Piloto',endereco:'',aniver:'',minimo:null,preços:{'200ml':6.30,'300ml':null,'500ml':null,'1L':null,'5L':null}},
-  {id:3,nome:'Space Café',cnpj:'00.171.304/0001-11',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':6.50,'300ml':null,'500ml':null,'1L':null,'5L':null}},
-  {id:4,nome:'Escola Canadense de Brasília',cnpj:'28.580.065/0027-01',tel:'',bairro:'Asa Sul',regiao:'Plano Piloto',endereco:'',aniver:'',minimo:null,preços:{'200ml':6.50,'300ml':null,'500ml':null,'1L':62.00,'5L':null}},
-  {id:5,nome:'Fada Café Doceira',cnpj:'29.454.713/0001-07',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':6.30,'300ml':null,'500ml':null,'1L':14.00,'5L':null}},
-  {id:6,nome:'M&G Mercados Autônomos',cnpj:'49.742.856/0001-21',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':6.10,'300ml':null,'500ml':null,'1L':null,'5L':null}},
-  {id:7,nome:'Sal e Brasa BSB',cnpj:'35.375.167/0001-11',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':null,'300ml':null,'500ml':null,'1L':null,'5L':55.00}},
-  {id:8,nome:'Goldmen Hotel Brasília',cnpj:'65.194.914/0001-86',tel:'',bairro:'Asa Norte',regiao:'Plano Piloto',endereco:'',aniver:'',minimo:null,preços:{'200ml':null,'300ml':null,'500ml':null,'1L':null,'5L':55.00}},
-  {id:9,nome:'Pé de Queijo',cnpj:'61.549.675/0001-89',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':6.50,'300ml':null,'500ml':null,'1L':null,'5L':null}},
-  {id:10,nome:'Garagem na Brasa',cnpj:'55.314.301/0001-81',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':6.50,'300ml':null,'500ml':null,'1L':null,'5L':null}},
-  {id:11,nome:'Oficina de Tortas',cnpj:'38.380.943/0001-60',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':6.30,'300ml':null,'500ml':null,'1L':null,'5L':null}},
-  {id:12,nome:'De Vitto Pasta e Pizza',cnpj:'54.294.243/0001-09',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':null,'300ml':null,'500ml':null,'1L':null,'5L':55.00}},
-  {id:13,nome:'Churrasquinho do Casal',cnpj:'41.719.497/0001-80',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':6.50,'300ml':null,'500ml':null,'1L':14.00,'5L':null}},
-  {id:14,nome:'MSS Restaurante',cnpj:'46.929.708/0001-22',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':null,'300ml':null,'500ml':null,'1L':61.00,'5L':null}},
-  {id:15,nome:'O Gaúcho da Vila',cnpj:'37.759.037/0001-08',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':null,'300ml':null,'500ml':null,'1L':62.00,'5L':null}},
-  {id:16,nome:'Restaurante Sabor Amigo',cnpj:'24.332.602/0001-04',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':6.50,'300ml':null,'500ml':null,'1L':null,'5L':null}},
-  {id:17,nome:'Padaria Milenium',cnpj:'47.144.196/0001-51',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':null,'300ml':null,'500ml':null,'1L':14.00,'5L':null}},
-  {id:18,nome:'Casa do Pão',cnpj:'59.474.990/0001-42',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':null,'300ml':null,'500ml':null,'1L':60.00,'5L':null}},
-  {id:19,nome:'Restaurante Mais Você',cnpj:'58.092.050/0001-26',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':null,'300ml':null,'500ml':null,'1L':62.00,'5L':null}},
-  {id:20,nome:'Ulisses Café e Pizzaria',cnpj:'51.953.809/0001-79',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':6.50,'300ml':null,'500ml':null,'1L':null,'5L':null}},
-  {id:21,nome:'Distribuidora 215 Norte',cnpj:'28.389.705/0001-61',tel:'',bairro:'Asa Norte',regiao:'Plano Piloto',endereco:'',aniver:'',minimo:null,preços:{'200ml':6.50,'300ml':null,'500ml':null,'1L':14.00,'5L':null}},
-  {id:22,nome:'Roneys Gastro Bar',cnpj:'32.339.192/0001-51',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':6.50,'300ml':9.50,'500ml':null,'1L':14.00,'5L':null}},
-  {id:23,nome:'Lord Burger Guará',cnpj:'43.988.486/0001-20',tel:'',bairro:'Guará',regiao:'Guará',endereco:'',aniver:'',minimo:null,preços:{'200ml':5.50,'300ml':null,'500ml':null,'1L':null,'5L':null}},
-  {id:24,nome:'Lord Burger Sudoeste',cnpj:'17.292.482/0001-01',tel:'',bairro:'Sudoeste',regiao:'Plano Piloto',endereco:'',aniver:'',minimo:null,preços:{'200ml':5.50,'300ml':null,'500ml':null,'1L':null,'5L':null}},
-  {id:25,nome:'Du Pará Açaí',cnpj:'19.579.876/0001-62',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':6.30,'300ml':null,'500ml':null,'1L':null,'5L':null}},
-  {id:26,nome:'Rock\'s Grill',cnpj:'09.674.465/0003-64',tel:'',bairro:'',regiao:'',endereco:'',maps:'',aniver:'',minimo:null,preços:{'200ml':null,'300ml':null,'500ml':58.00,'1L':null,'5L':null}},
-  {id:27,nome:'Avenida JK',cnpj:'09.674.465/0007-98',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':null,'300ml':null,'500ml':null,'1L':62.00,'5L':null}},
-  {id:28,nome:'Restaurante Afeto',cnpj:'43.093.256/0001-01',tel:'',bairro:'',regiao:'',endereco:'',aniver:'',minimo:null,preços:{'200ml':null,'300ml':null,'500ml':null,'1L':62.00,'5L':null}},
-];
-
 // ── SINCRONIZAR ────────────────────────────────────────────────────────────
 async function sincronizar(){
   setSyncStatus('loading','Sincronizando...');
   // NÃO limpar dados aqui — usar o que está em memória
   // Só carregar do localStorage se arrays estiverem vazios
-  if(!clientes.length) clientes=load('slj_cli_bk',CLIENTES_PADRAO);
+  if(!clientes.length) clientes=load('slj_cli_bk',[]);
   if(!pedidos.length)  pedidos=load('slj_ped_bk',[]);
   document.getElementById('loading').classList.add('hidden');
   try{
@@ -2654,13 +2622,7 @@ async function sincronizar(){
           malPagador,bloqueado};
       });
       lsave('slj_cli_bk',clientes);
-    }else{
-      await sbUps('clientes',CLIENTES_PADRAO.map(c=>({id:c.id,nome:c.nome,cnpj:c.cnpj,tel:c.tel||'',
-        bairro:c.bairro||'',regiao:c.regiao||'',endereco:c.endereco||'',
-        maps:'',aniver:c.aniver||'',minimo:c.minimo,precos:c.precos})));
-      clientes=[...CLIENTES_PADRAO];
-      lsave('slj_cli_bk',clientes);
-    }
+    } // lista vazia ou falha: fica com o que o aparelho já tem, sem gravar nada no banco
     const dbP=await sbGet('pedidos',`?data=eq.${hojeKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,numero_pedido,foto`);
     const dbPOntem=await sbGet('pedidos',`?data=eq.${ontemKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,numero_pedido,foto`);
     const dbPAmanha=await sbGet('pedidos',`?data=eq.${amanhaKey}&order=id&select=id,cliente_id,cliente_nome,cnpj,tel,hora,obs,itens,total,precos,entregue,hora_entrega,data,pago,numero_pedido,foto`);
@@ -8566,7 +8528,7 @@ function iniciarSistema(){
       }
     }).catch(()=>{});
   }
-  clientes=load('slj_cli_bk',CLIENTES_PADRAO);
+  clientes=load('slj_cli_bk',[]);
   pedidos=load('slj_ped_bk',[]).filter(p=>p.data===hojeKey);
   const cacheOntem=load('slj_ped_ontem_bk',[]);
   pedidosOntem=cacheOntem.filter(p=>p.data===ontemKey);
@@ -8602,7 +8564,7 @@ function iniciarSistema(){
 }
 
 function iniciarSistemaEntregador(){
-  clientes=load('slj_cli_bk',CLIENTES_PADRAO);
+  clientes=load('slj_cli_bk',[]);
   pedidos=load('slj_ped_bk',[]);
   const cacheOntem=load('slj_ped_ontem_bk',[]);
   pedidosOntem=cacheOntem.filter(p=>p.data===ontemKey);
