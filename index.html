@@ -297,6 +297,13 @@ label{font-size:11px;font-weight:600;color:var(--text3);display:block;margin-bot
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--header);color:#fff;padding:8px 15px;border-radius:var(--radius);font-size:12px;font-weight:500;z-index:9999;opacity:0;transition:all .22s;max-width:280px;text-align:center;box-shadow:var(--shadow-md)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 /* EMPTY */
+.pre-l{padding:10px 0;border-top:1px solid var(--border);font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.pre-l:first-of-type{border-top:none}
+.pre-l small{display:block;font-size:12px;color:var(--text3);margin-top:2px}
+.pre-l small.pre-mot{color:#9A3412;font-weight:600}
+.pre-l small.pre-ok{color:#166534;font-weight:600}
+.pre-sub{font-size:13px;font-weight:700;margin:14px 0 2px;padding-top:10px;border-top:2px solid var(--border)}
+.pre-tot{margin-top:10px;padding:9px 12px;border-radius:var(--radius-sm);background:var(--bg2);font-size:14px;font-weight:700}
 .empty{text-align:center;padding:34px 20px;color:var(--text3)}
 .empty-icon{font-size:24px;display:block;margin-bottom:7px;opacity:.28}
 .empty p{font-size:13px}
@@ -815,7 +822,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v01/02-d</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v01/02-e</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -828,6 +835,10 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button class="sidebar-item" onclick="setTab('pedido')">
       <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
       <span>Novo Pedido</span>
+    </button>
+    <button class="sidebar-item" onclick="setTab('prelista')">
+      <svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 10h7M9 13.5h4"/></svg>
+      <span>Pré-lista</span>
     </button>
     <button class="sidebar-item" id="tab-dia" onclick="setTab('dia')">
       <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
@@ -969,6 +980,10 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button class="mobile-tab" onclick="setTab('pedido')">
       <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
       Pedido
+    </button>
+    <button class="mobile-tab" onclick="setTab('prelista')">
+      <svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 10h7M9 13.5h4"/></svg>
+      Pré-lista
     </button>
     <button class="mobile-tab" id="mtab-dia" onclick="setTab('dia')">
       <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
@@ -2788,6 +2803,13 @@ html.ja-logado .loading-overlay{background:var(--creme)}
   <div class="card" style="margin-top:14px" id="mapa-sem-card"><div class="card-title">Sem lugar no mapa</div><div id="mapa-sem"></div></div>
 </main>
 
+<!-- PRÉ-LISTA: o que os clientes responderam para a Kélita no WhatsApp. Só mostra, não lança nada -->
+<main class="page" id="page-prelista">
+  <p style="font-size:14px;color:var(--text2);margin-bottom:4px">O que os clientes responderam para a Kélita no WhatsApp. <b>Nada daqui é lançado sozinho no sistema.</b></p>
+  <p id="pre-hora" role="status" style="font-size:12px;color:var(--text3);margin-bottom:14px">Buscando...</p>
+  <div id="pre-lista"></div>
+</main>
+
 <!-- MAPA DAS ENTREGAS: cada pedido do dia é um ponto, cinza até o entregador marcar -->
 <main class="page" id="page-entregas">
   <div class="action-row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
@@ -4388,7 +4410,7 @@ async function sincronizar(){
 function mapPedido(p){return{id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,tel:p.tel||'',hora:p.hora,obs:p.obs,itens:p.itens||[],itensTroca:p.itens_troca||[],total:p.total,precos:p.precos||{},entregue:p.entregue||false,horaEntrega:p.hora_entrega,entregaPor:p.entrega_por||null,data:p.data,pago:p.pago||false,pagoAuto:!!p.pago_auto,foto:p.foto||null,numeroPedido:p.numero_pedido||null,troca:p.troca||false,parceria:p.parceria||false,brinde:p.brinde||false,propaganda:p.propaganda||false,perda:p.perda||false,localEntrega:p.local_entrega||''};}
 
 // ── TABS ───────────────────────────────────────────────────────────────────
-const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','entregas':'Mapa das entregas','quilometragem':'Quilometragem','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','frutas':'Frutas e polpas','historico':'Histórico','ranking':'Ranking','mapa':'Mapa de vendas','clientes':'Clientes','mensagens':'Mensagens','nfse':'Nota Caixas','documentos':'Documentos','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
+const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','prelista':'Pré-lista','dia':'Do Dia','rota':'Rota','entregas':'Mapa das entregas','quilometragem':'Quilometragem','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','frutas':'Frutas e polpas','historico':'Histórico','ranking':'Ranking','mapa':'Mapa de vendas','clientes':'Clientes','mensagens':'Mensagens','nfse':'Nota Caixas','documentos':'Documentos','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
 
 function setTab(t){
   if(perfilAtual==='entregador')t='rota';
@@ -4434,6 +4456,7 @@ function setTab(t){
   if(t==='ranking')renderRanking();
   if(t==='mapa')mapaAbrir();
   if(t==='entregas')entAbrir();
+  if(t==='prelista')preAbrir();
   if(t==='clientes') renderClientes();
   if(t==='mensagens') renderMsgSuco();
   if(t==='nfse') nfseAbrir();
@@ -12475,6 +12498,66 @@ let entMapa=null,entPontos=null,entVista=[],entDiaSel='',entDiaTela='',entTimer=
 const entNaPagina=()=>!!document.getElementById('page-entregas')?.classList.contains('active');
 // "Hoje" de verdade: a tela pode ficar aberta de um dia para o outro
 const entHojeKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+// ── Pré-lista: respostas lidas no WhatsApp da Kélita (tabela wpp_pedidos, quem grava é o servidor) ──
+// Só mostra: não cria pedido, não mexe em estoque nem em vendas (regra do Xavier, 01/01/2027).
+let preTimer=null,preOcupado=false;
+const preNaPagina=()=>!!document.getElementById('page-prelista')?.classList.contains('active');
+const preHoje=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});
+const preItens=l=>[...l].sort((a,b)=>((a.sabor||'laranja')!=='laranja')-((b.sabor||'laranja')!=='laranja')||TAMS.indexOf(b.tam)-TAMS.indexOf(a.tam))
+  .map(i=>'('+Number(i.qtd)+')'+(i.tam==='copo200ml'?'copo 200ml':i.tam)+((i.sabor||'laranja')!=='laranja'?' '+String(SL[i.sabor]).toLowerCase():'')).join(' + ');
+function preAbrir(){
+  preBuscar();
+  clearInterval(preTimer);
+  preTimer=setInterval(()=>{
+    if(!preNaPagina()){clearInterval(preTimer);return;}
+    if(!document.hidden)preBuscar();
+  },20000);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&preNaPagina())preBuscar();});
+async function preBuscar(){
+  if(preOcupado||!emGestao())return;
+  preOcupado=true;
+  const hora=document.getElementById('pre-hora');
+  try{
+    const desde=new Date(Date.now()-15*864e5).toISOString(),hj=preHoje();
+    const r=await sbGet('wpp_pedidos','?select=id,telefone,cliente_id,tipo,itens,data,local,obs,motivo,atualizado_em&teste=eq.false&criado_em=gte.'+encodeURIComponent(desde)+'&order=criado_em&limit=500')||[];
+    const ids=[...new Set(r.map(x=>x.cliente_id).filter(Boolean))];
+    const of=ids.length?await sbGet('pedidos','?select=cliente_id,data&data=gte.'+hj+'&cliente_id=in.('+ids.join(',')+')')||[]:[];
+    document.getElementById('pre-lista').innerHTML=preHtml(r,new Set(of.map(p=>p.cliente_id+'|'+p.data)),hj);
+    hora.textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'. A lista se atualiza sozinha.';
+  }catch(e){console.warn('[pre-lista]',e);hora.textContent='Não consegui atualizar agora. Vou tentar de novo em instantes.';}
+  preOcupado=false;
+}
+function preHtml(linhas,lancados,hj){
+  // um pedido para dois dias aparece nos dois
+  const dias={};
+  linhas.forEach(x=>{
+    const it=Array.isArray(x.itens)?x.itens:[];
+    [...new Set(it.length?it.map(i=>i.data||x.data):[x.data])].forEach(d=>{if(d&&d>=hj)(dias[d]=dias[d]||[]).push({...x,itens:it.filter(i=>(i.data||x.data)===d)});});
+  });
+  const chaves=Object.keys(dias).sort();
+  if(!chaves.length)return '<div class="card"><div class="empty"><p>Nenhum cliente respondeu ainda.<br>Quando responderem, os pedidos aparecem aqui.</p></div></div>';
+  const am=new Date(Date.parse(hj+'T12:00:00Z')+864e5).toISOString().slice(0,10);
+  const titulo=d=>{const t=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'});return d===hj?'Hoje, '+t:d===am?'Amanhã, '+t:t[0].toUpperCase()+t.slice(1);};
+  const linha=(x,d)=>{
+    const c=x.cliente_id?clientes.find(c=>String(c.id)===String(x.cliente_id)):null,nome=String(c?(c.apelido||c.nome):'Telefone '+x.telefone).toUpperCase();
+    const quando=new Date(x.atualizado_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',' às');
+    return '<div class="pre-l"><b>'+escLoc(nome)+'</b>'+(x.itens.length?': '+escLoc(preItens(x.itens)):'')
+      +(x.motivo?'<small'+(x.tipo==='duvida'?' class="pre-mot"':'')+'>'+escLoc(x.motivo)+'</small>':'')
+      +(x.local||x.obs?'<small>'+escLoc([x.local&&'Local: '+x.local,x.obs].filter(Boolean).join(' · '))+'</small>':'')
+      +(lancados.has(x.cliente_id+'|'+d)?'<small class="pre-ok">✓ Já tem pedido lançado para este dia</small>':'')
+      +'<small>Respondeu '+quando+'</small></div>';
+  };
+  return chaves.map(d=>{
+    const de=t=>dias[d].filter(x=>x.tipo===t),ped=de('pedido'),duv=de('duvida'),nao=de('sem_pedido'),soma={};
+    ped.forEach(x=>x.itens.forEach(i=>{const k=i.tam+'|'+(i.sabor||'laranja');(soma[k]=soma[k]||{...i,qtd:0}).qtd+=Number(i.qtd)||0;}));
+    const bloco=(t,l)=>l.length?'<div class="pre-sub">'+t+'</div>'+l.map(x=>linha(x,d)).join(''):'';
+    return '<div class="card" style="margin-bottom:14px"><div class="card-title">'+escLoc(titulo(d))+'</div>'
+      +ped.map(x=>linha(x,d)).join('')
+      +(ped.length?'<div class="pre-tot">Total: '+escLoc(preItens(Object.values(soma)))+(duv.length?' <span style="font-weight:400;color:var(--text3)">(sem contar as dúvidas)</span>':'')+'</div>':'')
+      +bloco('⚠ Em dúvida, verificar com o cliente',duv)+bloco('Não vão querer',nao)+'</div>';
+  }).join('');
+}
 async function entAbrir(){
   try{await mapaCarregarLibs();}
   catch(e){document.getElementById('ent-resumo').textContent='Não consegui abrir o mapa. Confira a internet e clique na aba de novo.';return;}
@@ -13503,7 +13586,7 @@ function podeAlterar(){return perfilAtual!=='gerente';}
   document.head.appendChild(st);
 })();
 
-const ABAS_GERENTE_TABS=['dash','pedido','dia','rota','entradas','producao','clientes','orcamento','notas','compras'];
+const ABAS_GERENTE_TABS=['dash','pedido','prelista','dia','rota','entradas','producao','clientes','orcamento','notas','compras'];
 
 function aplicarPerfil(perfil){
   document.body.classList.toggle('so-consulta',perfil==='gerente');

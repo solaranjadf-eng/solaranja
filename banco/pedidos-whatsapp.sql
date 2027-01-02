@@ -62,3 +62,17 @@ end $$;
 create or replace trigger wpp_pedidos_resolve before update on public.wpp_pedidos
   for each row execute function public.wpp_pedidos_resolve();
 alter table public.wpp_pedidos add column if not exists avisado text, add column if not exists avisado_em timestamptz; -- última linha mandada à Kélita
+
+-- Como cada cliente fala nos pedidos ("o grande", "o de sempre"): só a função pedidos-whatsapp usa.
+create table if not exists public.wpp_apelidos (
+  cliente_id bigint not null references public.clientes(id) on delete cascade,
+  tipo text not null check (tipo in ('tam','sabor','sempre')),
+  expressao text not null,
+  valor jsonb not null,
+  vezes int not null default 1,
+  atualizado_em timestamptz not null default now(),
+  primary key (cliente_id, tipo, expressao)
+);
+alter table public.wpp_apelidos enable row level security;
+revoke all on public.wpp_apelidos from anon, authenticated;
+alter table public.wpp_pedidos add column if not exists falas jsonb, add column if not exists aprendido_em timestamptz;
