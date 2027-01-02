@@ -815,7 +815,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v01/02-c</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v01/02-d</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -2834,6 +2834,12 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <!-- CLIENTES -->
 <main class="page" id="page-clientes">
   <div id="cli-alerta-parou"></div>
+  <p class="sec-label">Cadastrados (<span id="total-clientes">0</span>)</p>
+  <div class="search-wrap" style="margin-bottom:10px">
+    <span class="si">⊙</span>
+    <input type="search" id="cli-busca" placeholder="Buscar por nome, CNPJ ou bairro..." oninput="renderClientes()" autocomplete="off">
+  </div>
+  <div id="clientes-list" style="margin-bottom:14px"></div>
   <div class="card">
     <div class="card-title">Novo Cliente</div>
     <div class="form-group"><label>Nome / Estabelecimento</label><input type="text" id="new-nome" placeholder="Ex: Padaria Pão Quente" autocomplete="off"></div>
@@ -2876,12 +2882,6 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button class="btn btn-outline" onclick="exportarClientes()" style="flex:1">Exportar (.csv)</button>
     <button class="btn btn-primary" onclick="importarDoBlIng()" style="flex:1">⬇ Importar do Bling</button>
   </div>
-  <p class="sec-label">Cadastrados (<span id="total-clientes">0</span>)</p>
-  <div class="search-wrap" style="margin-bottom:10px">
-    <span class="si">⊙</span>
-    <input type="search" id="cli-busca" placeholder="Buscar por nome, CNPJ ou bairro..." oninput="renderClientes()" autocomplete="off">
-  </div>
-  <div id="clientes-list"></div>
 
 </main>
 
@@ -13102,16 +13102,17 @@ function renderClientes(){
   try{renderAlertaParou();}catch(e){}
   if(!document.getElementById('nc-locais').innerHTML)renderNcLocais();
   renderNcPrecos();
-  const busca=(document.getElementById('cli-busca')?.value||'').toLowerCase().trim();
+  const busca=rankNorm(document.getElementById('cli-busca')?.value).trim();
   const filtrados=busca?clientes.filter(c=>
-    c.nome.toLowerCase().includes(busca)||
-    (c.cnpj||'').toLowerCase().includes(busca)||
-    (c.bairro||'').toLowerCase().includes(busca)||
-    (c.regiao||'').toLowerCase().includes(busca)||
+    rankNorm(c.nome).includes(busca)||
+    rankNorm(c.cnpj).includes(busca)||
+    rankNorm(c.bairro).includes(busca)||
+    rankNorm(c.regiao).includes(busca)||
     (c.tel||'').includes(busca)
   ):clientes;
   document.getElementById('total-clientes').textContent=busca?`${filtrados.length}/${clientes.length}`:clientes.length;
   const el=document.getElementById('clientes-list');
+  if(!busca){el.innerHTML='';return;} // a lista só aparece quando busca (pedido do Xavier, 02/01)
   el.innerHTML=filtrados.length?filtrados.map(c=>{
     const deb=clienteDebitoTotal(c.id);const inativo=isInativo(c.id);
     return`<div class="client-item${inativo?' inativo':''}${c.bloqueado?' bloqueado-item':''}" style="cursor:default;align-items:flex-start">
@@ -13130,7 +13131,7 @@ function renderClientes(){
         <button class="psm" style="background:var(--blue-bg);color:var(--blue)" onclick="verHistoricoPrecos(${c.id})">Preços</button>
         <button class="psm psm-del" onclick="delCliente(${c.id})">Remover</button>
       </div>
-    </div>`;}).join(''):(busca?'<div class="empty"><span class="empty-icon">⊙</span><p>Nenhum cliente encontrado para "<strong>'+busca+'</strong>".</p></div>':'<div class="empty"><span class="empty-icon">○</span><p>Nenhum cliente.</p></div>');
+    </div>`;}).join(''):'<div class="empty"><span class="empty-icon">⊙</span><p>Nenhum cliente encontrado para "<strong>'+escLoc(document.getElementById('cli-busca').value.trim())+'</strong>".</p></div>';
 }
 
 async function addCliente(){
