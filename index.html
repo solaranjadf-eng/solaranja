@@ -393,6 +393,16 @@ a{color:var(--orange);text-decoration:none}
 .custo-card>div[style*="grid-template-columns:1fr 1fr"]{padding:0 14px 14px}
 @media(max-width:420px){.custo-row{grid-template-columns:1fr 1fr 1fr;gap:6px}.custo-card .pfw input{padding:7px 6px;font-size:13px}}
 .prod-label{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px}
+/* DOCUMENTOS */
+.doc-topo{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 12px}
+.doc-topo input{flex:1;min-width:200px}
+.doc-pastas{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.doc-item{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border)}
+.doc-nome{flex:1 1 220px;min-width:0;background:none;border:none;padding:0;text-align:left;cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;color:var(--text);overflow-wrap:anywhere}
+.doc-nome:hover,.doc-nome:focus-visible{color:var(--od);text-decoration:underline}
+.doc-nome small{display:block;font-size:12px;font-weight:500;color:var(--text3);margin-top:2px}
+.doc-acoes{display:flex;gap:6px;flex-wrap:wrap}
+.doc-acoes .psm{height:34px;padding:0 14px;font-size:12px}
 /* MAPA DE VENDAS */
 .mapa-grade{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
 .mapa-moldura{position:relative;z-index:0;isolation:isolate;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border)}
@@ -774,7 +784,7 @@ html.ja-logado .loading-overlay{background:var(--creme)}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sidebar-logo">
-      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v01/01-c</span>
+      <img src="marca/logo-creme.png" alt="Só Laranja" class="sidebar-logo-img"><span style="font-size:9px;color:#9CA3AF;margin-left:4px" id="app-versao">v01/01-d</span>
     </div>
     <div class="sidebar-date" id="header-date" style="margin-left:8px;display:none"></div>
   </div>
@@ -861,6 +871,10 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button class="sidebar-item" onclick="setTab('nfse')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>
       <span>Nota Caixas</span>
+    </button>
+    <button class="sidebar-item" onclick="setTab('documentos')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span>Documentos</span>
     </button>
     <button class="sidebar-item" onclick="setTab('orcamento')">
       <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
@@ -984,6 +998,10 @@ html.ja-logado .loading-overlay{background:var(--creme)}
     <button class="mobile-tab" onclick="setTab('nfse')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>
       Nota Caixas
+    </button>
+    <button class="mobile-tab" onclick="setTab('documentos')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      Documentos
     </button>
   </div>
 </div>
@@ -2741,6 +2759,20 @@ html.ja-logado .loading-overlay{background:var(--creme)}
   <div id="nfse-caixas"></div>
 </main>
 
+<!-- DOCUMENTOS: contrato social, alvará, licenças... só o administrador vê -->
+<main class="page" id="page-documentos">
+  <div class="card">
+    <div class="card-title">Documentos da empresa</div>
+    <input type="file" id="doc-arq" multiple accept="image/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx" style="display:none" onchange="docEscolher(this)">
+    <div class="doc-topo">
+      <button class="btn btn-primary" onclick="document.getElementById('doc-arq').click()">＋ Guardar documento</button>
+      <input type="search" id="doc-busca" placeholder="Procurar pelo nome" aria-label="Procurar documento" oninput="docMostrar()">
+    </div>
+    <div id="doc-pastas" class="doc-pastas"></div>
+    <div id="doc-lista" aria-live="polite"></div>
+  </div>
+</main>
+
 <!-- CLIENTES -->
 <main class="page" id="page-clientes">
   <div id="cli-alerta-parou"></div>
@@ -4298,7 +4330,7 @@ async function sincronizar(){
 function mapPedido(p){return{id:p.id,clienteId:p.cliente_id,clienteNome:p.cliente_nome,cnpj:p.cnpj,tel:p.tel||'',hora:p.hora,obs:p.obs,itens:p.itens||[],itensTroca:p.itens_troca||[],total:p.total,precos:p.precos||{},entregue:p.entregue||false,horaEntrega:p.hora_entrega,entregaPor:p.entrega_por||null,data:p.data,pago:p.pago||false,pagoAuto:!!p.pago_auto,foto:p.foto||null,numeroPedido:p.numero_pedido||null,troca:p.troca||false,parceria:p.parceria||false,brinde:p.brinde||false,propaganda:p.propaganda||false,perda:p.perda||false,localEntrega:p.local_entrega||''};}
 
 // ── TABS ───────────────────────────────────────────────────────────────────
-const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','quilometragem':'Quilometragem','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','frutas':'Frutas e polpas','historico':'Histórico','ranking':'Ranking','mapa':'Mapa de vendas','clientes':'Clientes','mensagens':'Mensagens','nfse':'Nota Caixas','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
+const TAB_LABELS={'dash':'Início','pedido':'Novo Pedido','dia':'Do Dia','rota':'Rota','quilometragem':'Quilometragem','entradas':'Entrada de Materiais','resumo':'Resumo','producao':'Produção','financeiro':'Financeiro','estoque':'Estoque','custos':'Custos','laranjas':'Laranjas','frutas':'Frutas e polpas','historico':'Histórico','ranking':'Ranking','mapa':'Mapa de vendas','clientes':'Clientes','mensagens':'Mensagens','nfse':'Nota Caixas','documentos':'Documentos','cobrancas':'Cobranças','colaboradores':'Colaboradores','orcamento':'Orçamento','notas':'Anotações','compras':'Compras'};
 
 function setTab(t){
   if(perfilAtual==='entregador')t='rota';
@@ -4346,6 +4378,7 @@ function setTab(t){
   if(t==='clientes') renderClientes();
   if(t==='mensagens') renderMsgSuco();
   if(t==='nfse') nfseAbrir();
+  if(t==='documentos') docAbrir();
 }
 
 // ── DASHBOARD ──────────────────────────────────────────────────────────────
@@ -11908,6 +11941,166 @@ function renderRanking(){
     </div>`;}).join('');
 }
 
+// ── DOCUMENTOS DA EMPRESA (v01/01-d) ───────────────────────────────────────
+// Lista na tabela documentos; arquivos no espaço fechado "documentos" do Supabase (banco/documentos.sql).
+// Nada fica guardado no aparelho nem no código: cada abertura pede um link que vale poucos minutos.
+const DOC_PASTAS=['Empresa','Licenças e alvarás','Carro','Contratos','Fornecedores','Outros'];
+const DOC_MAX=20*1024*1024,DOC_EXT=/\.(pdf|jpe?g|png|webp|heic|heif|gif|docx?|xlsx?)$/i;
+const DOC_URL=SB_URL.replace(/\/rest\/v1$/,'/storage/v1');
+let docs=null,docPasta='',docFila=[],docEditando=null,docGravando=false;const docProntos=new Map();
+const docPlano=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const docTam=b=>b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const docExt=n=>((/\.[a-z0-9]+$/i.exec(n||'')||[''])[0]).toLowerCase();
+const docArquivo=d=>nomeArquivoSeguro(d.nome)+docExt(d.caminho);
+async function docStorage(metodo,rota,corpo,tipo){
+  const r=await sbFetch(DOC_URL+rota,{method:metodo,headers:{'apikey':SB_KEY,'Content-Type':tipo||'application/json'},body:tipo?corpo:JSON.stringify(corpo)});
+  if(!r.ok)throw new Error((await r.text()).slice(0,200)||('HTTP '+r.status));
+  return r.json();
+}
+async function docAbrir(){
+  if(!docs)document.getElementById('doc-lista').innerHTML='<div class="empty"><p>Carregando...</p></div>';
+  try{docs=await sbGetAll('documentos','?select=*&order=nome.asc,id.asc')||[];docMostrar();}
+  catch(e){
+    console.warn('Documentos:',e);
+    if(docs)toast('⚠ Não consegui atualizar a lista. Confira a internet.');
+    else document.getElementById('doc-lista').innerHTML='<div class="empty"><p>Não consegui carregar os documentos. Confira a internet.</p><button class="btn btn-outline" style="margin-top:10px" onclick="docAbrir()">Tentar de novo</button></div>';
+  }
+}
+function docPastas(){return [...new Set([...DOC_PASTAS,...(docs||[]).map(d=>d.pasta)])];}
+function docMostrar(){
+  if(!docs)return;
+  const usadas=docPastas().filter(p=>docs.some(d=>d.pasta===p));
+  if(docPasta&&!usadas.includes(docPasta))docPasta='';
+  const bp=document.getElementById('doc-pastas');
+  bp.innerHTML=docs.length?['',...usadas].map(p=>`<button class="fbtn${p===docPasta?' active':''}" data-pasta="${escLoc(p)}">${p?escLoc(p):'Todas'} (${p?docs.filter(d=>d.pasta===p).length:docs.length})</button>`).join(''):'';
+  bp.querySelectorAll('button').forEach(b=>b.onclick=()=>{docPasta=b.dataset.pasta;docMostrar();});
+  const q=docPlano(document.getElementById('doc-busca').value.trim());
+  const lista=docs.filter(d=>(!docPasta||d.pasta===docPasta)&&(!q||docPlano(d.nome+' '+d.pasta).includes(q)));
+  const el=document.getElementById('doc-lista');
+  if(!docs.length){el.innerHTML='<div class="empty"><p>Nenhum documento guardado ainda. Toque em "Guardar documento" e escolha um PDF ou uma foto.</p></div>';return;}
+  if(!lista.length){el.innerHTML='<div class="empty"><p>Nenhum documento com esse nome.</p></div>';return;}
+  const manda=!!navigator.canShare;
+  el.innerHTML=usadas.filter(p=>lista.some(d=>d.pasta===p)).map(p=>`<div class="det-grupo"><span>${escLoc(p)}</span></div>`+lista.filter(d=>d.pasta===p).map(d=>`<div class="doc-item">
+    <button class="doc-nome" onclick="docVer('${d.id}')">${escLoc(d.nome)}<small>${docExt(d.caminho).slice(1).toUpperCase()} · ${docTam(d.tamanho)} · guardado em ${new Date(d.criado_em).toLocaleDateString('pt-BR')}</small></button>
+    <div class="doc-acoes">
+      <button class="psm" onclick="docBaixar('${d.id}')">Baixar</button>
+      ${manda?`<button class="psm" onclick="docMandar('${d.id}')">Enviar</button>`:''}
+      <button class="psm" onclick="docEditar('${d.id}')">Editar</button>
+      <button class="psm psm-del" onclick="docExcluir('${d.id}')">Excluir</button>
+    </div></div>`).join('')).join('');
+}
+// ── abrir, baixar e enviar ──
+async function docLink(d){
+  const r=await docStorage('POST','/object/sign/documentos/'+d.caminho,{expiresIn:300});
+  if(!r.signedURL)throw new Error('sem link');
+  return DOC_URL+r.signedURL;
+}
+async function docVer(id){
+  const d=docs.find(x=>x.id===id);if(!d)return;
+  if(!/\.(pdf|jpe?g|png|webp|gif)$/i.test(d.caminho))return docBaixar(id); // Word, Excel e HEIC o navegador não mostra
+  const w=window.open('','_blank'); // abre já no toque, senão o celular bloqueia
+  try{const u=await docLink(d);if(w){w.opener=null;w.location.replace(u);}else location.href=u;}
+  catch(e){console.warn('Documento:',e);if(w)w.close();toast('⚠ Não consegui abrir. Confira a internet.');}
+}
+async function docBaixar(id){
+  const d=docs.find(x=>x.id===id);if(!d)return;
+  try{
+    const a=document.createElement('a');a.href=await docLink(d)+'&download='+encodeURIComponent(docArquivo(d));
+    document.body.appendChild(a);a.click();a.remove();
+  }catch(e){console.warn('Documento:',e);toast('⚠ Não consegui baixar. Confira a internet.');}
+}
+async function docMandar(id){
+  const d=docs.find(x=>x.id===id);if(!d)return;
+  let f=docProntos.get(id);
+  try{
+    if(!f){
+      toast('Preparando o arquivo...');
+      const r=await fetch(await docLink(d));if(!r.ok)throw new Error('HTTP '+r.status);
+      f=new File([await r.blob()],docArquivo(d),{type:d.tipo||'application/octet-stream'});
+    }
+    if(!navigator.canShare({files:[f]})){toast('Este aparelho não envia esse tipo de arquivo. Use Baixar.');return;}
+    await navigator.share({files:[f]});
+    docProntos.delete(id);
+  }catch(e){
+    if(e&&e.name==='AbortError'){docProntos.delete(id);return;} // a pessoa desistiu
+    if(e&&e.name==='NotAllowedError'){docProntos.clear();docProntos.set(id,f);toast('Arquivo pronto. Toque em Enviar de novo.');return;}
+    console.warn('Documento:',e);toast('⚠ Não consegui enviar. Use Baixar.');
+  }
+}
+// ── guardar e editar ──
+function docEscolher(inp){
+  const todos=[...inp.files];inp.value='';
+  const bons=todos.filter(f=>f.size>0&&f.size<=DOC_MAX&&DOC_EXT.test(f.name));
+  const fora=todos.filter(f=>!bons.includes(f));
+  if(fora.length)toast(fora.some(f=>f.size>DOC_MAX)?'⚠ Arquivo maior que 20 MB não entra: '+fora[0].name:'⚠ Só aceita PDF, foto, Word ou Excel: '+fora[0].name);
+  if(!bons.length)return;
+  docFila=bons.map(f=>({arq:f,nome:f.name.replace(/\.[^.]+$/,'').replace(/_/g,' ')}));docEditando=null;docJanela();
+}
+function docEditar(id){const d=docs.find(x=>x.id===id);if(!d)return;docEditando=d;docFila=[{nome:d.nome}];docJanela();}
+function docJanela(){
+  let m=document.getElementById('modal-doc');
+  if(!m){m=document.createElement('div');m.className='modal-bg';m.id='modal-doc';document.body.appendChild(m);}
+  const sel=docEditando?docEditando.pasta:(docPasta||'Empresa');
+  m.innerHTML=`<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="doc-jan-tit"><div class="modal-handle"></div>
+    <div class="modal-title" id="doc-jan-tit">${docEditando?'Editar documento':docFila.length>1?'Guardar '+docFila.length+' documentos':'Guardar documento'}</div>
+    <div class="form-group"><label for="doc-pasta">Pasta</label><select id="doc-pasta" onchange="document.getElementById('doc-nova-g').style.display=this.value==='+'?'':'none'">${docPastas().map(p=>`<option value="${escLoc(p)}"${p===sel?' selected':''}>${escLoc(p)}</option>`).join('')}<option value="+">＋ Nova pasta</option></select></div>
+    <div class="form-group" id="doc-nova-g" style="display:none"><label for="doc-nova">Nome da nova pasta</label><input type="text" id="doc-nova" maxlength="60"></div>
+    ${docFila.map((x,i)=>`<div class="form-group"><label for="doc-n${i}">Nome do documento</label><input type="text" id="doc-n${i}" maxlength="200" value="${escLoc(x.nome)}">${x.arq?`<small style="display:block;font-size:12px;color:var(--text3);margin-top:3px;overflow-wrap:anywhere">${escLoc(x.arq.name)} · ${docTam(x.arq.size)}</small>`:''}</div>`).join('')}
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-outline" style="flex:1" onclick="docFechar()">Cancelar</button><button class="btn btn-primary" style="flex:1" id="doc-ok" onclick="docSalvar()">${docEditando?'Salvar':'Guardar'}</button></div></div>`;
+  m.classList.add('open');
+}
+function docFechar(){if(docGravando)return;fecharModal('doc');docFila=[];docEditando=null;}
+async function docSalvar(){
+  if(docGravando)return;
+  let pasta=document.getElementById('doc-pasta').value;
+  if(pasta==='+'){
+    pasta=document.getElementById('doc-nova').value.trim().replace(/\s+/g,' ');
+    if(!pasta){toast('Escreva o nome da nova pasta.');return;}
+    pasta=docPastas().find(p=>docPlano(p)===docPlano(pasta))||pasta;
+  }
+  docFila.forEach((x,i)=>{x.nome=document.getElementById('doc-n'+i).value.trim();});
+  if(docFila.some(x=>!x.nome)){toast('Escreva o nome do documento.');return;}
+  const ok=document.getElementById('doc-ok'),total=docFila.length,edit=docEditando;
+  docGravando=true;ok.disabled=true;
+  let erro=null;
+  try{
+    if(edit){
+      ok.textContent='Salvando...';
+      const r=await sbPatch('documentos','?id=eq.'+edit.id,{nome:docFila[0].nome,pasta});
+      if(!r||!r.length)throw new Error('nada mudou');
+      Object.assign(edit,r[0]);docProntos.delete(edit.id);
+    }else for(let n=1;docFila.length;n++){ // o que já subiu sai da fila: tentar de novo não repete
+      ok.textContent=total>1?`Guardando ${n} de ${total}...`:'Guardando...';
+      const x=docFila[0],tipo=x.arq.type||'application/octet-stream';
+      const caminho=crypto.randomUUID()+docExt(x.arq.name);
+      await docStorage('POST','/object/documentos/'+caminho,x.arq,tipo);
+      let r;
+      try{r=await sbPost('documentos',{nome:x.nome,pasta,caminho,tipo,tamanho:x.arq.size});}
+      catch(e){docStorage('DELETE','/object/documentos',{prefixes:[caminho]}).catch(()=>{});throw e;}
+      docs=[...(docs||[]),r[0]];docFila.shift();
+    }
+  }catch(e){erro=e;console.warn('Documento:',e);}
+  docGravando=false;
+  if(docs)docs.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  if(erro){
+    toast('⚠ Não consegui salvar. Confira a internet e tente de novo.');
+    if(docFila.length<total){docMostrar();docJanela();const s=document.getElementById('doc-pasta');if([...s.options].some(o=>o.value===pasta))s.value=pasta;}
+    else{ok.disabled=false;ok.textContent=edit?'Salvar':'Guardar';}
+    return;
+  }
+  docFechar();docPasta=pasta;document.getElementById('doc-busca').value='';docMostrar();
+  toast(edit?'✓ Documento atualizado.':total>1?'✓ '+total+' documentos guardados.':'✓ Documento guardado.');
+}
+async function docExcluir(id){
+  const d=docs.find(x=>x.id===id);if(!d)return;
+  if(!await confirmarSLJ('Excluir "'+d.nome+'"?\nO arquivo é apagado de vez e não dá para recuperar.','Excluir'))return;
+  try{
+    await docStorage('DELETE','/object/documentos',{prefixes:[d.caminho]}); // o arquivo primeiro: se falhar, ele continua na lista
+    await sbDel('documentos','?id=eq.'+d.id);
+    docs=docs.filter(x=>x.id!==id);docProntos.delete(id);docMostrar();toast('✓ Documento excluído.');
+  }catch(e){console.warn('Documento:',e);toast('⚠ Não consegui excluir. Tente de novo.');}
+}
+
 // ── MAPA DE VENDAS (v12/30-a) ──────────────────────────────────────────────
 // Lugar de cada cliente, nesta ordem: coordenada do link do Maps, CEP, ou o bairro escrito no cadastro (aproximado).
 // As coordenadas dos CEPs ficam guardadas em bling_tokens id=6 (refresh_token='mapa_ceps') para não consultar de novo.
@@ -12968,7 +13161,9 @@ const FUNCOES_SO_ADMIN=[
   'msgSucoEditar','msgSucoDia','msgSucoSalvar','msgSucoLigar','msgSucoRemover',
   // notas mensais da higienização de caixas
   'mapaMarcar','mapaSalvarLugar',
-  'nfseAbrir','nfseMarcar','nfsePrevia','nfseEmitir','nfseConferir','nfseGuardarCertificado','nfseBaixarXml','nfseBaixarPdf','nfseCancelar','nfsePedirCancelar'];
+  'nfseAbrir','nfseMarcar','nfsePrevia','nfseEmitir','nfseConferir','nfseGuardarCertificado','nfseBaixarXml','nfseBaixarPdf','nfseCancelar','nfsePedirCancelar',
+  // documentos da empresa
+  'docAbrir','docEscolher','docVer','docBaixar','docMandar','docEditar','docSalvar','docExcluir'];
 function podeAlterar(){return perfilAtual!=='gerente';}
 (function(){
   FUNCOES_SO_ADMIN.forEach(n=>{
